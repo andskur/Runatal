@@ -16,6 +16,7 @@ struct RunatalApp: App {
     var body: some Scene {
         WindowGroup {
             MenuView()
+                .migrationErrorAlert()
         }
     }
 }

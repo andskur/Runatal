@@ -122,14 +122,14 @@ struct MenuView: View {
         #endif
         .onAppear {
             #if os(macOS)
-            selectedRune = runesController.loadedRunes[0]
-            selectedRunePoem = runesPoemController.loadedRunePoems[0]
+            selectedRune = runesController.loadedRunes.first
+            selectedRunePoem = runesPoemController.loadedRunePoems.first
             #else
             let isiPhone =  UIDevice.current.userInterfaceIdiom.rawValue == 0 ? true : false
             
             if !isiPhone {
-                selectedRune = runesController.loadedRunes[0]
-                selectedRunePoem = runesPoemController.loadedRunePoems[0]
+                selectedRune = runesController.loadedRunes.first
+                selectedRunePoem = runesPoemController.loadedRunePoems.first
             }
             #endif
         }

@@ -19,6 +19,11 @@ jobs:
       - name: Show runner Xcode version
         run: xcodebuild -version
 
+      - name: Validate bundled JSON assets strictly
+        run: |
+          python3 -m json.tool Assets/ElderFuthark.json > /dev/null
+          python3 -m json.tool Assets/RunePoems.json > /dev/null
+
       - name: Build and Test
         run: >-
           xcodebuild test
