@@ -22,6 +22,7 @@
 		A14E27C52A812F1100DAC15E /* Note.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C32A812F1100DAC15E /* Note.swift */; };
 		A14E27C72A8197FD00DAC15E /* RuneStropheNotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C62A8197FD00DAC15E /* RuneStropheNotesView.swift */; };
 		A14E27CA2A82381700DAC15E /* TranslationUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C92A82381700DAC15E /* TranslationUnitTests.swift */; };
+		A14E27CB2A82381700DAC15E /* DataMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27CC2A82381700DAC15E /* DataMigrationTests.swift */; };
 		A153C74B2A7980F600B055B1 /* RunatalWatchOsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A153C74A2A7980F600B055B1 /* RunatalWatchOsApp.swift */; };
 		A153C74D2A7980F600B055B1 /* RunesListWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A153C74C2A7980F600B055B1 /* RunesListWatchView.swift */; };
 		A153C74F2A7980F700B055B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A153C74E2A7980F700B055B1 /* Assets.xcassets */; };
@@ -121,6 +122,7 @@
 		A14E27C32A812F1100DAC15E /* Note.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Note.swift; sourceTree = "<group>"; };
 		A14E27C62A8197FD00DAC15E /* RuneStropheNotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuneStropheNotesView.swift; sourceTree = "<group>"; };
 		A14E27C92A82381700DAC15E /* TranslationUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationUnitTests.swift; sourceTree = "<group>"; };
+		A14E27CC2A82381700DAC15E /* DataMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataMigrationTests.swift; sourceTree = "<group>"; };
 		A153C7482A7980F600B055B1 /* RunatalWatchOs Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "RunatalWatchOs Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A153C74A2A7980F600B055B1 /* RunatalWatchOsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunatalWatchOsApp.swift; sourceTree = "<group>"; };
 		A153C74C2A7980F600B055B1 /* RunesListWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunesListWatchView.swift; sourceTree = "<group>"; };
@@ -326,6 +328,7 @@
 				A1EF267A2A77ADE600BA9F69 /* RunesControllerTests.swift */,
 				A1EF26842A77B03D00BA9F69 /* Runatal.xctestplan */,
 				A14E27C92A82381700DAC15E /* TranslationUnitTests.swift */,
+				A14E27CC2A82381700DAC15E /* DataMigrationTests.swift */,
 			);
 			path = UnitTests;
 			sourceTree = "<group>";
@@ -554,6 +557,7 @@
 			files = (
 				A1EF267B2A77ADE600BA9F69 /* RunesControllerTests.swift in Sources */,
 				A14E27CA2A82381700DAC15E /* TranslationUnitTests.swift in Sources */,
+				A14E27CB2A82381700DAC15E /* DataMigrationTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
