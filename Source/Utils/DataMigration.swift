@@ -30,6 +30,7 @@ class DataMigration: ObservableObject {
     }
 
     /// Runs the full Core Data migration from bundled JSON assets and records any error for UI display.
+    /// Migration intentionally runs on every launch so bundled JSON updates always refresh Core Data.
     func migrateAll(
         bundle: Bundle = .main,
         context: NSManagedObjectContext = CoreDataManager.shared.viewContext
@@ -80,28 +81,10 @@ class DataMigration: ObservableObject {
         }
     }
 
-    static func migrateRunes(
-        bundle: Bundle = .main,
-        context: NSManagedObjectContext = CoreDataManager.shared.viewContext
-    ) throws {
-        let runesData = try loadJSON([RuneJSON].self, fromResource: "ElderFuthark", bundle: bundle)
-        try saveRunes(runesData, in: context)
-    }
-
-    static func migrateRunePoems(
-        bundle: Bundle = .main,
-        context: NSManagedObjectContext = CoreDataManager.shared.viewContext
-    ) throws {
-        let runePoemsData = try loadJSON([RunePoemJSON].self, fromResource: "RunePoems", bundle: bundle)
-        try saveRunePoems(runePoemsData, in: context)
-    }
-
     private static func saveRunes(
         _ runesData: [RuneJSON],
-        in context: NSManagedObjectContext,
-        userDefaults: UserDefaults = .standard
+        in context: NSManagedObjectContext
     ) throws {
-        let migrationKey = "hasMigratedRunes"
         var index: Int16 = 0
 
         for runeData in runesData {
@@ -118,16 +101,12 @@ class DataMigration: ObservableObject {
         }
 
         try context.save()
-        userDefaults.set(true, forKey: migrationKey)
     }
 
     private static func saveRunePoems(
         _ runePoemsData: [RunePoemJSON],
-        in context: NSManagedObjectContext,
-        userDefaults: UserDefaults = .standard
+        in context: NSManagedObjectContext
     ) throws {
-        let migrationKey = "hasMigratedRunePoems"
-
         var runeDictionary: [String: Rune] = [:]
         let runesFetchRequest = NSFetchRequest<Rune>(entityName: "Rune")
         let runes = try context.fetch(runesFetchRequest)
@@ -168,7 +147,6 @@ class DataMigration: ObservableObject {
         }
 
         try context.save()
-        userDefaults.set(true, forKey: migrationKey)
     }
 }
 
