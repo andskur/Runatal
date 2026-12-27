@@ -5,19 +5,19 @@
 build/
 DerivedData/
 *.xcworkspace/
+xcuserdata/
+*.xcuserdatad/
 
-# Swift Package Manager
+# Swift Package Manager / Local dev staging
 /*.swiftpm/
 /Packages/
 /.build/
-
-# Generated files
-/Sources/*/Generated/
+/LocalPackages/
+/Resources/Packs/
+*.wpk
+*.wpk.minisig
 
 # Other
 /.env
 /.vscode
-
 /Products/
-
-/Runatal.xcodeproj/xcuserdata/an.xcuserdatad/xcdebugger/
