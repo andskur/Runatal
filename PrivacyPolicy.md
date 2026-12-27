@@ -8,9 +8,10 @@ Runatal collects no personal data, usage data, or analytics. The app works compl
 
 ## Runatal Rune Keyboard Extension
 
-The Runatal rune keyboard extension does not request Open Access (`RequestsOpenAccess` is set to `false`), has no network access, and never records, transmits, or shares anything you type. It stores only two local interface preferences on your device using standard `UserDefaults`:
+The Runatal rune keyboard extension does not request Open Access (`RequestsOpenAccess` is set to `false`), has no network access, and never records, transmits, or shares anything you type. It stores only three local interface preferences on your device using standard `UserDefaults`:
 
-- The last selected rune alphabet (Elder Futhark, Younger Futhark, or Anglo-Saxon runes)
+- The last selected rune alphabet (Elder Futhark, Younger Futhark, Medieval runes, or Anglo-Saxon runes)
+- The last selected Younger Futhark form (long-branch or short-twig)
 - Whether Latin letter hints are shown under the runes
 
 ## External Links

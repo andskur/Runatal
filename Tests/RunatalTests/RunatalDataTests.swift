@@ -157,7 +157,9 @@ final class RunatalDataTests: XCTestCase {
 
         let mappings: [(scriptId: String, keys: [RuneKey])] = [
             ("elder-futhark", RuneKeyboardTables.elder),
-            ("younger-futhark.long-branch", RuneKeyboardTables.younger),
+            ("younger-futhark.long-branch", RuneKeyboardTables.youngerLongBranch),
+            ("younger-futhark.short-twig", RuneKeyboardTables.youngerShortTwig),
+            ("medieval-runes", RuneKeyboardTables.medieval),
             ("anglo-frisian-futhorc", RuneKeyboardTables.angloSaxon),
         ]
 
@@ -171,23 +173,123 @@ final class RunatalDataTests: XCTestCase {
             }
         }
 
-        // Ensure no hand-invented alternates exist on Elder Futhark letters without data variants.
-        let elderById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.elder.map { ($0.id, $0) })
-        XCTAssertTrue(try XCTUnwrap(elderById["elder.ansuz"]).alternates.isEmpty)
-        XCTAssertTrue(try XCTUnwrap(elderById["elder.algiz"]).alternates.isEmpty)
-
-        // Ensure short-twig forms present in wurda-alphabet stay on Younger Futhark keys.
-        let youngerById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.younger.map { ($0.id, $0) })
-        XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.ass"]).alternates.contains("ᚭ"))
-        XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.hagall"]).alternates.contains("ᚽ"))
-        XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.sol"]).alternates.contains("ᛌ"))
-        XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.tyr"]).alternates.contains("ᛐ"))
-        XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.yr"]).alternates.contains("ᛧ"))
+        // Staveless is intentionally left out of the keyboard.
+        XCTAssertFalse(RuneKeyboardRow.allCases.map(\.rawValue).contains("staveless"))
 
         // Ensure description-only runes fall back to their description name instead of a bare translit glyph.
         let angloById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.angloSaxon.map { ($0.id, $0) })
         let cealc = try XCTUnwrap(angloById["fu.cealc"])
         XCTAssertNotEqual(cealc.spokenName, cealc.latin)
+    }
+
+    func testEveryKeyboardKeyAndItsForms() throws {
+        let expectedElder: [(String, [String])] = [
+            ("ᚠ", []), ("ᚢ", []), ("ᚦ", []), ("ᚨ", ["ᛡ"]),
+            ("ᚱ", []), ("ᚲ", ["ᚴ"]), ("ᚷ", []), ("ᚹ", []),
+            ("ᚺ", ["ᚻ"]), ("ᚾ", []), ("ᛁ", []), ("ᛃ", []),
+            ("ᛇ", []), ("ᛈ", []), ("ᛉ", ["ᛣ", "ᛯ"]), ("ᛊ", ["ᛋ"]),
+            ("ᛏ", []), ("ᛒ", []), ("ᛖ", []), ("ᛗ", []),
+            ("ᛚ", []), ("ᛜ", ["ᛝ"]), ("ᛟ", []), ("ᛞ", []),
+        ]
+        XCTAssertEqual(RuneKeyboardTables.elder.count, expectedElder.count)
+        for (key, expected) in zip(RuneKeyboardTables.elder, expectedElder) {
+            XCTAssertEqual(key.rune, expected.0, "Elder rune mismatch for \(key.id)")
+            XCTAssertEqual(key.alternates, expected.1, "Elder forms mismatch for \(key.id) (\(key.rune))")
+        }
+
+        let expectedYoungerLB: [(String, [String])] = [
+            ("ᚠ", []), ("ᚢ", []), ("ᚦ", []), ("ᚬ", ["ᚭ"]),
+            ("ᚱ", []), ("ᚴ", []),
+            ("ᚼ", ["ᚽ"]), ("ᚾ", ["ᚿ"]), ("ᛁ", []), ("ᛅ", ["ᛆ"]), ("ᛋ", ["ᛌ"]),
+            ("ᛏ", ["ᛐ"]), ("ᛒ", ["ᛓ"]), ("ᛘ", ["ᛙ"]), ("ᛚ", []), ("ᛦ", ["ᛧ"]),
+        ]
+        XCTAssertEqual(RuneKeyboardTables.youngerLongBranch.count, expectedYoungerLB.count)
+        for (key, expected) in zip(RuneKeyboardTables.youngerLongBranch, expectedYoungerLB) {
+            XCTAssertEqual(key.rune, expected.0, "Younger LB rune mismatch for \(key.id)")
+            XCTAssertEqual(key.alternates, expected.1, "Younger LB forms mismatch for \(key.id) (\(key.rune))")
+        }
+
+        let expectedYoungerST: [(String, [String])] = [
+            ("ᚠ", []), ("ᚢ", []), ("ᚦ", []), ("ᚭ", ["ᚬ"]),
+            ("ᚱ", []), ("ᚴ", []),
+            ("ᚽ", ["ᚼ"]), ("ᚿ", ["ᚾ"]), ("ᛁ", []), ("ᛆ", ["ᛅ"]), ("ᛌ", ["ᛋ"]),
+            ("ᛐ", ["ᛏ"]), ("ᛓ", ["ᛒ"]), ("ᛙ", ["ᛘ"]), ("ᛚ", []), ("ᛧ", ["ᛦ"]),
+        ]
+        XCTAssertEqual(RuneKeyboardTables.youngerShortTwig.count, expectedYoungerST.count)
+        for (key, expected) in zip(RuneKeyboardTables.youngerShortTwig, expectedYoungerST) {
+            XCTAssertEqual(key.rune, expected.0, "Younger ST rune mismatch for \(key.id)")
+            XCTAssertEqual(key.alternates, expected.1, "Younger ST forms mismatch for \(key.id) (\(key.rune))")
+        }
+
+        XCTAssertEqual(RuneKeyboardTables.medieval.count, 29)
+        for key in RuneKeyboardTables.medieval {
+            XCTAssertEqual(key.alternates, [], "Medieval forms mismatch for \(key.id)")
+        }
+
+        let expectedAngloAlts: [String: [String]] = [
+            "fu.haegl": ["ᚺ"],
+            "fu.ger": ["ᛄ"],
+        ]
+        XCTAssertEqual(RuneKeyboardTables.angloSaxon.count, 31)
+        for key in RuneKeyboardTables.angloSaxon {
+            XCTAssertEqual(key.alternates, expectedAngloAlts[key.id] ?? [], "Anglo-Saxon forms mismatch for \(key.id)")
+        }
+    }
+
+    func testKeyboardRowSplitsAndConstantHeightAcrossAllSwitches() throws {
+        XCTAssertEqual(RuneKeyboardRow.elder.rows().map(\.count), [8, 8, 8])
+        XCTAssertEqual(RuneKeyboardRow.younger.rows(youngerForm: .longBranch).map(\.count), [6, 5, 5])
+        XCTAssertEqual(RuneKeyboardRow.younger.rows(youngerForm: .shortTwig).map(\.count), [6, 5, 5])
+        XCTAssertEqual(RuneKeyboardRow.medieval.rows().map(\.count), [10, 10, 9])
+        XCTAssertEqual(RuneKeyboardRow.angloSaxon.rows().map(\.count), [11, 10, 10])
+
+        let viewports = [
+            KeyboardViewport(width: 375, isPad: false, isLandscape: false, isCompactWidth: true),
+            KeyboardViewport(width: 402, isPad: false, isLandscape: false, isCompactWidth: true),
+            KeyboardViewport(width: 874, isPad: false, isLandscape: true, isCompactWidth: true),
+            KeyboardViewport(width: 1032, isPad: true, isLandscape: false, isCompactWidth: false),
+            KeyboardViewport(width: 1376, isPad: true, isLandscape: true, isCompactWidth: false),
+        ]
+
+        for vp in viewports {
+            let expectedHeight = RuneKeyboardMetrics.height(for: vp)
+            for row in RuneKeyboardRow.allCases {
+                let forms: [RuneKeyboardYoungerForm] = (row == .younger) ? RuneKeyboardYoungerForm.allCases : [.longBranch]
+                for form in forms {
+                    for showLatin in [true, false] {
+                        let layout = RuneKeyboardLayout.compute(
+                            viewport: vp,
+                            row: row,
+                            youngerForm: form,
+                            showLatin: showLatin,
+                            needsGlobeKey: true
+                        )
+                        XCTAssertEqual(layout.bounds.height, expectedHeight, "height changed for \(row) \(form) latin=\(showLatin)")
+                        XCTAssertEqual(layout.runeKeys.count, row.keys(youngerForm: form).count)
+                        XCTAssertEqual(Set(layout.runeKeys.map(\.rowIndex)), [0, 1, 2], "must always have 3 rows for \(row)")
+                        for pk in layout.runeKeys {
+                            XCTAssertTrue(layout.bounds.contains(pk.frame), "key \(pk.key.id) clipped on \(vp.width)x\(expectedHeight)")
+                            let bubble = layout.bubbleFrame(for: pk.frame)
+                            XCTAssertTrue(layout.bounds.contains(bubble), "bubble clipped for \(pk.key.id) on \(vp.width)x\(expectedHeight)")
+                            if !pk.key.alternates.isEmpty {
+                                let geom = layout.alternatesGeometry(for: pk.frame, optionCount: 1 + pk.key.alternates.count)
+                                XCTAssertTrue(layout.bounds.contains(geom.container), "alternates clipped for \(pk.key.id) on \(vp.width)x\(expectedHeight)")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Verify iPhone SE (375 pt) key widths across all 4 alphabets.
+        let se = KeyboardViewport(width: 375, isPad: false, isLandscape: false, isCompactWidth: true)
+        for row in RuneKeyboardRow.allCases {
+            let layout = RuneKeyboardLayout.compute(viewport: se, row: row, youngerForm: .longBranch, showLatin: true, needsGlobeKey: true)
+            let minVisual = layout.runeKeys.map(\.frame.width).min() ?? 0
+            let minHit = layout.runeKeys.map(\.hitFrame.width).min() ?? 0
+            XCTAssertGreaterThanOrEqual(minVisual, 29.0, "\(row.title) visual width too small on SE: \(minVisual)")
+            XCTAssertGreaterThanOrEqual(minHit, 33.0, "\(row.title) hit width too small on SE: \(minHit)")
+        }
     }
 
     @MainActor
@@ -268,45 +370,83 @@ final class RunatalDataTests: XCTestCase {
         }
     }
 
-    func testKeyboardLongPressKeepsAlternatesPopupOpenOnLift() throws {
-        let keyWithAlts = try XCTUnwrap(RuneKeyboardRow.elder.keys.first { !$0.alternates.isEmpty })
-        let otherKey = try XCTUnwrap(RuneKeyboardRow.elder.keys.first { $0.id != keyWithAlts.id && $0.alternates.isEmpty })
-        let altForm = try XCTUnwrap(keyWithAlts.alternates.first)
+    func testKeyboardTouchEngineTapSlideHoldAndFastTyping() throws {
+        let iphoneVP = KeyboardViewport(width: 402, isPad: false, isLandscape: false, isCompactWidth: true)
+        let ipadVP = KeyboardViewport(width: 1032, isPad: true, isLandscape: false, isCompactWidth: false)
+        let layout = RuneKeyboardLayout.compute(viewport: iphoneVP, row: .elder, youngerForm: .longBranch, showLatin: true, needsGlobeKey: true)
+        let ipadLayout = RuneKeyboardLayout.compute(viewport: ipadVP, row: .elder, youngerForm: .longBranch, showLatin: true, needsGlobeKey: true)
 
-        var state = RuneKeyPressState()
+        let fehu = try XCTUnwrap(layout.runeKeys.first { $0.key.id == "elder.fehu" })
+        let uruz = try XCTUnwrap(layout.runeKeys.first { $0.key.id == "elder.uruz" })
+        let algiz = try XCTUnwrap(layout.runeKeys.first { $0.key.id == "elder.algiz" })
+        let ipadFehu = try XCTUnwrap(ipadLayout.runeKeys.first { $0.key.id == "elder.fehu" })
 
-        // Short tap inserts the primary rune.
-        state.beginPress(key: keyWithAlts)
-        XCTAssertEqual(state.endPress(key: keyWithAlts, withinBounds: true), keyWithAlts.rune)
-        XCTAssertNil(state.activeAlternatesKey)
+        var engine = RuneKeyboardTouchEngine()
 
-        // Long press opens alternates popup, and lifting the finger keeps it open without inserting.
-        state.beginPress(key: keyWithAlts)
-        XCTAssertTrue(state.triggerLongPress(key: keyWithAlts))
-        XCTAssertEqual(state.activeAlternatesKey, keyWithAlts)
-        XCTAssertNil(state.endPress(key: keyWithAlts, withinBounds: true))
-        XCTAssertEqual(state.activeAlternatesKey, keyWithAlts)
+        // iPhone touch down shows bubble immediately and plays click; release inserts rune.
+        let downEffects = engine.touchBegan(id: 1, at: CGPoint(x: fehu.frame.midX, y: fehu.frame.midY), layout: layout)
+        XCTAssertEqual(downEffects, [.playClick])
+        XCTAssertEqual(engine.activeBubble?.key.rune, "ᚠ")
+        let upEffects = engine.touchEnded(id: 1, at: CGPoint(x: fehu.frame.midX, y: fehu.frame.midY), layout: layout)
+        XCTAssertEqual(upEffects, [.cancelHoldTimer, .insert("ᚠ")])
+        XCTAssertNil(engine.activeBubble)
 
-        // Selecting an alternate inserts that form and dismisses the popup.
-        XCTAssertEqual(state.selectAlternate(altForm), altForm)
-        XCTAssertNil(state.activeAlternatesKey)
+        // iPad touch down shows NO bubble (key darkens instead).
+        _ = engine.touchBegan(id: 2, at: CGPoint(x: ipadFehu.frame.midX, y: ipadFehu.frame.midY), layout: ipadLayout)
+        XCTAssertNil(engine.activeBubble)
+        XCTAssertEqual(engine.pressedRuneKeyId, "elder.fehu")
+        _ = engine.touchEnded(id: 2, at: CGPoint(x: ipadFehu.frame.midX, y: ipadFehu.frame.midY), layout: ipadLayout)
 
-        // Tapping another key while popup is open dismisses it without inserting.
-        state.beginPress(key: keyWithAlts)
-        XCTAssertTrue(state.triggerLongPress(key: keyWithAlts))
-        state.beginPress(key: otherKey)
-        XCTAssertNil(state.endPress(key: otherKey, withinBounds: true))
-        XCTAssertNil(state.activeAlternatesKey)
+        // Slide to neighbor moves bubble and inserts neighbor on release.
+        _ = engine.touchBegan(id: 3, at: CGPoint(x: fehu.frame.midX, y: fehu.frame.midY), layout: layout)
+        _ = engine.touchMoved(id: 3, to: CGPoint(x: uruz.frame.midX, y: uruz.frame.midY), layout: layout)
+        XCTAssertEqual(engine.activeBubble?.key.rune, "ᚢ")
+        let slideUp = engine.touchEnded(id: 3, at: CGPoint(x: uruz.frame.midX, y: uruz.frame.midY), layout: layout)
+        XCTAssertEqual(slideUp, [.cancelHoldTimer, .insert("ᚢ")])
 
-        // Long press on a key without alternates does not open a popup and still inserts on lift.
-        state.beginPress(key: otherKey)
-        XCTAssertFalse(state.triggerLongPress(key: otherKey))
-        XCTAssertNil(state.activeAlternatesKey)
-        XCTAssertEqual(state.endPress(key: otherKey, withinBounds: true), otherKey.rune)
+        // Slide far away cancels bubble and inserts nothing.
+        _ = engine.touchBegan(id: 4, at: CGPoint(x: fehu.frame.midX, y: fehu.frame.midY), layout: layout)
+        _ = engine.touchMoved(id: 4, to: CGPoint(x: fehu.frame.midX, y: -120), layout: layout)
+        XCTAssertNil(engine.activeBubble)
+        let cancelUp = engine.touchEnded(id: 4, at: CGPoint(x: fehu.frame.midX, y: -120), layout: layout)
+        XCTAssertEqual(cancelUp, [.cancelHoldTimer])
 
-        // Dragging outside key bounds cancels insertion.
-        state.beginPress(key: otherKey)
-        XCTAssertNil(state.endPress(key: otherKey, withinBounds: false))
-        XCTAssertNil(state.activeAlternatesKey)
+        // Hold on algiz: original selected first; releasing on original inserts algiz.
+        let holdStart = engine.touchBegan(id: 5, at: CGPoint(x: algiz.frame.midX, y: algiz.frame.midY), layout: layout)
+        XCTAssertEqual(holdStart, [.playClick, .scheduleHoldTimer(touchID: 5, keyID: "elder.algiz")])
+        XCTAssertTrue(engine.holdTimerFired(touchID: 5, keyID: "elder.algiz", layout: layout))
+        XCTAssertNil(engine.activeBubble)
+        XCTAssertEqual(engine.activeAlternates?.options, ["ᛉ", "ᛣ", "ᛯ"])
+        XCTAssertEqual(engine.activeAlternates?.selectedIndex, 0)
+        let origUp = engine.touchEnded(id: 5, at: CGPoint(x: algiz.frame.midX, y: algiz.frame.midY), layout: layout)
+        XCTAssertEqual(origUp, [.insert("ᛉ")])
+        XCTAssertNil(engine.activeAlternates)
+
+        // Hold on algiz, slide to ᛣ, release inserts ᛣ.
+        _ = engine.touchBegan(id: 6, at: CGPoint(x: algiz.frame.midX, y: algiz.frame.midY), layout: layout)
+        XCTAssertTrue(engine.holdTimerFired(touchID: 6, keyID: "elder.algiz", layout: layout))
+        let alt1Frame = try XCTUnwrap(engine.activeAlternates?.itemFrames[1])
+        _ = engine.touchMoved(id: 6, to: CGPoint(x: alt1Frame.midX, y: alt1Frame.midY), layout: layout)
+        XCTAssertEqual(engine.activeAlternates?.selectedIndex, 1)
+        let altUp = engine.touchEnded(id: 6, at: CGPoint(x: alt1Frame.midX, y: alt1Frame.midY), layout: layout)
+        XCTAssertEqual(altUp, [.insert("ᛣ")])
+        XCTAssertNil(engine.activeAlternates)
+
+        // Hold on algiz, slide well away immediately closes popup and inserts nothing.
+        _ = engine.touchBegan(id: 7, at: CGPoint(x: algiz.frame.midX, y: algiz.frame.midY), layout: layout)
+        XCTAssertTrue(engine.holdTimerFired(touchID: 7, keyID: "elder.algiz", layout: layout))
+        _ = engine.touchMoved(id: 7, to: CGPoint(x: 10, y: 260), layout: layout)
+        XCTAssertNil(engine.activeAlternates)
+        let farUp = engine.touchEnded(id: 7, at: CGPoint(x: 10, y: 260), layout: layout)
+        XCTAssertEqual(farUp, [.cancelHoldTimer])
+
+        // Two-thumb fast typing rollover: pressing second key commits first without dropping it.
+        _ = engine.touchBegan(id: 10, at: CGPoint(x: fehu.frame.midX, y: fehu.frame.midY), layout: layout)
+        let secondDown = engine.touchBegan(id: 11, at: CGPoint(x: uruz.frame.midX, y: uruz.frame.midY), layout: layout)
+        XCTAssertEqual(secondDown, [.cancelHoldTimer, .insert("ᚠ"), .playClick])
+        let firstLift = engine.touchEnded(id: 10, at: CGPoint(x: fehu.frame.midX, y: fehu.frame.midY), layout: layout)
+        XCTAssertEqual(firstLift, [])
+        let secondLift = engine.touchEnded(id: 11, at: CGPoint(x: uruz.frame.midX, y: uruz.frame.midY), layout: layout)
+        XCTAssertEqual(secondLift, [.cancelHoldTimer, .insert("ᚢ")])
     }
 }
