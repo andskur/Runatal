@@ -55,8 +55,10 @@ public struct RuneDetailView: View {
 
     private func heroPanel(name: String, index: Int, total: Int) -> some View {
         let gloss = block.meaning?.meanings["en"]?.gloss
-        let status = block.meaning?.status ?? (name.hasPrefix("*") ? "reconstructed" : "attested")
-        let uncertainName = block.names.first(where: { !($0.description ?? false) })?.uncertain ?? false
+        let status = block.meaning?.status
+        let primaryEntry = RunatalStore.primaryNameEntry(for: block)
+        let uncertainName = primaryEntry?.uncertain ?? false
+        let isDescriptionName = primaryEntry?.description ?? false
         let sounds = block.sounds.joined(separator: ", ")
 
         return HStack(alignment: .center, spacing: WurdaSpace.s4) {
@@ -73,6 +75,9 @@ public struct RuneDetailView: View {
                         .foregroundStyle(WurdaColor.runePanelFg)
                     if uncertainName {
                         RunatalStatusPill("uncertain")
+                    }
+                    if isDescriptionName {
+                        RunatalStatusPill("description")
                     }
                 }
                 if let gloss, !gloss.isEmpty {
@@ -91,7 +96,9 @@ public struct RuneDetailView: View {
                     Text("Rune \(index) of \(total)")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.runePanelMeta)
-                    RunatalStatusPill(status, isAttested: status == "attested")
+                    if let status, !status.isEmpty {
+                        RunatalStatusPill(status, isAttested: status == "attested")
+                    }
                 }
             }
             Spacer(minLength: 0)
@@ -225,7 +232,11 @@ public struct RuneDetailView: View {
                                 .foregroundStyle(WurdaColor.textSecondary)
                         }
                         Spacer()
-                        RunatalStatusPill(link.status, isAttested: link.status == "attested")
+                        if link.isUncertainName {
+                            RunatalStatusPill("uncertain")
+                        } else if let status = link.status, !status.isEmpty {
+                            RunatalStatusPill(status, isAttested: status == "attested")
+                        }
                     }
                     .contentShape(Rectangle())
                 }

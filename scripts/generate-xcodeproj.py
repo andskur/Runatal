@@ -127,7 +127,7 @@ def build_pbxproj() -> str:
     watch_res_bfs = add_bf("1302", [(watch_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])
-    kb_res_bfs = add_bf("1402", [(kb_font_ref, "NotoSansRunic-Regular.ttf")])
+    kb_res_bfs = add_bf("1402", [(kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
 
     test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
 

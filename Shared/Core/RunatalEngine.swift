@@ -302,13 +302,13 @@ public final class RunatalEngine: Sendable {
     }
 
     /// Opens bundled packs with signature verification.
-    /// Inscriptions are always verified with `.signed`. During `runatal-2` staging,
-    /// `rune-lore` verifies its `.minisig` whenever present; at Phase C release it
-    /// flips to strictly `.signed`.
+    /// Both inscription packs and rune-lore require a valid `.minisig` signature by default.
+    /// Unsigned rune-lore is permitted only when a caller explicitly passes
+    /// `requireSignedRuneLore: false` (tests or DEBUG staging builds).
     public static func open(
         runeLoreURL: URL?,
         inscriptionURLs: [URL],
-        requireSignedRuneLore: Bool = false
+        requireSignedRuneLore: Bool = true
     ) throws -> RunatalEngine {
         guard let runeLoreURL else {
             throw RunatalLoadError.missingRuneLorePack
@@ -348,12 +348,27 @@ public final class RunatalEngine: Sendable {
         )
     }
 
-    public static func loadBundled(bundle: Bundle = .main) async throws -> RunatalEngine {
+    public static func loadBundled(
+        bundle: Bundle = .main,
+        requireSignedRuneLore: Bool = RunatalEngine.defaultRequireSignedRuneLore
+    ) async throws -> RunatalEngine {
         let found = discoverPacks(in: bundle)
         return try await Task.detached(priority: .userInitiated) {
-            try RunatalEngine.open(runeLoreURL: found.runeLore, inscriptionURLs: found.inscriptions)
+            try RunatalEngine.open(
+                runeLoreURL: found.runeLore,
+                inscriptionURLs: found.inscriptions,
+                requireSignedRuneLore: requireSignedRuneLore
+            )
         }.value
     }
+
+    // RUNE-LORE-STAGE-DEP: Release builds always require a signed rune-lore pack.
+    // DEBUG staging builds may open the local dev pack until the signed release ships.
+    #if DEBUG
+    public static let defaultRequireSignedRuneLore = false
+    #else
+    public static let defaultRequireSignedRuneLore = true
+    #endif
 }
 
 public enum RunatalLoadError: LocalizedError, Sendable {

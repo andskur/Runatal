@@ -5,6 +5,9 @@ import XCTest
 final class RunatalDataTests: XCTestCase {
     private static func makeEngine() throws -> RunatalEngine {
         guard let dir = ProcessInfo.processInfo.environment["RUNATAL_PACKS_DIR"] else {
+            if ProcessInfo.processInfo.environment["CI"] != nil {
+                XCTFail("RUNATAL_PACKS_DIR must be set in CI")
+            }
             throw XCTSkip("RUNATAL_PACKS_DIR not set")
         }
         let base = URL(fileURLWithPath: dir)
@@ -168,7 +171,12 @@ final class RunatalDataTests: XCTestCase {
             }
         }
 
-        // Verify required long-press alternates are present on key runes.
+        // Ensure no hand-invented alternates exist on Elder Futhark letters without data variants.
+        let elderById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.elder.map { ($0.id, $0) })
+        XCTAssertTrue(try XCTUnwrap(elderById["elder.ansuz"]).alternates.isEmpty)
+        XCTAssertTrue(try XCTUnwrap(elderById["elder.algiz"]).alternates.isEmpty)
+
+        // Ensure short-twig forms present in wurda-alphabet stay on Younger Futhark keys.
         let youngerById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.younger.map { ($0.id, $0) })
         XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.ass"]).alternates.contains("ᚭ"))
         XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.hagall"]).alternates.contains("ᚽ"))
@@ -176,10 +184,71 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.tyr"]).alternates.contains("ᛐ"))
         XCTAssertTrue(try XCTUnwrap(youngerById["yf-lb.yr"]).alternates.contains("ᛧ"))
 
-        let elderById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.elder.map { ($0.id, $0) })
-        XCTAssertTrue(try XCTUnwrap(elderById["elder.hagalaz"]).alternates.contains("ᚻ"))
-        XCTAssertTrue(try XCTUnwrap(elderById["elder.sowilo"]).alternates.contains("ᛋ"))
-        XCTAssertTrue(try XCTUnwrap(elderById["elder.ingwaz"]).alternates.contains("ᛝ"))
+        // Ensure description-only runes fall back to their description name instead of a bare translit glyph.
+        let angloById = Dictionary(uniqueKeysWithValues: RuneKeyboardTables.angloSaxon.map { ($0.id, $0) })
+        let cealc = try XCTUnwrap(angloById["fu.cealc"])
+        XCTAssertNotEqual(cealc.spokenName, cealc.latin)
+    }
+
+    @MainActor
+    func testOpenRuneDrivesPhoneNavigationPathAndHandlesIndirectScripts() throws {
+        let store = try Self.makeStore()
+        store.openRune(letterId: "med.kaun")
+        XCTAssertEqual(store.selectedTab, .runes)
+        XCTAssertEqual(store.runesPath, ["med.kaun"])
+        XCTAssertEqual(store.selectedRuneId, "med.kaun")
+
+        store.openRune(letterId: "elder.fehu")
+        XCTAssertEqual(store.runesPath, ["med.kaun", "elder.fehu"])
+        XCTAssertEqual(store.selectedScriptTab, .elder)
+
+        store.openRune(letterId: "yf-sl.fe")
+        XCTAssertEqual(store.runesPath.last, "yf-sl.fe")
+        XCTAssertEqual(store.selectedScriptTab, .younger)
+
+        store.openPoem(id: "icelandic")
+        XCTAssertEqual(store.selectedTab, .poems)
+        XCTAssertEqual(store.poemsPath, ["icelandic"])
+    }
+
+    @MainActor
+    func testDescriptionNamePreservesUncertainFlagFromPack() throws {
+        let store = try Self.makeStore()
+        let cealc = try XCTUnwrap(store.runeBlock(for: "fu.cealc"))
+        let entry = try XCTUnwrap(RunatalStore.primaryNameEntry(for: cealc))
+        XCTAssertEqual(entry.description, true)
+        XCTAssertEqual(entry.uncertain, true)
+        let letter = try XCTUnwrap(store.letters(for: "anglo-frisian-futhorc").first { $0.id == "fu.cealc" })
+        XCTAssertTrue(RunatalStore.isUncertainName(for: letter))
+    }
+
+    func testSignedRuneLoreRequiredRejectsMissingAndTamperedSignature() throws {
+        guard let dir = ProcessInfo.processInfo.environment["RUNATAL_PACKS_DIR"] else {
+            if ProcessInfo.processInfo.environment["CI"] != nil {
+                XCTFail("RUNATAL_PACKS_DIR must be set in CI")
+            }
+            throw XCTSkip("RUNATAL_PACKS_DIR not set")
+        }
+        let base = URL(fileURLWithPath: dir)
+        let items = try FileManager.default.contentsOfDirectory(at: base, includingPropertiesForKeys: nil)
+        let rl = try XCTUnwrap(items.first { $0.lastPathComponent.hasPrefix("wurda-rune-lore-") && $0.pathExtension == "wpk" })
+        let ins = items
+            .filter { $0.lastPathComponent.hasPrefix("wurda-inscriptions-") && $0.pathExtension == "wpk" }
+            .sorted { $0.lastPathComponent < $1.lastPathComponent }
+
+        // Unsigned rune-lore pack must fail under strict default.
+        let tmpDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("runatal-sig-test-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmpDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpDir) }
+        let unsignedRL = tmpDir.appendingPathComponent(rl.lastPathComponent)
+        try FileManager.default.copyItem(at: rl, to: unsignedRL)
+        XCTAssertThrowsError(try RunatalEngine.open(runeLoreURL: unsignedRL, inscriptionURLs: ins, requireSignedRuneLore: true))
+
+        // Tampered signature must fail.
+        let badSig = URL(fileURLWithPath: unsignedRL.path + ".minisig")
+        try Data("untrusted comment: fake\nAAAA\n".utf8).write(to: badSig)
+        XCTAssertThrowsError(try RunatalEngine.open(runeLoreURL: unsignedRL, inscriptionURLs: ins, requireSignedRuneLore: true))
     }
 
     func testLegacyDatabaseCleanerRemovesOldSQLiteFiles() throws {

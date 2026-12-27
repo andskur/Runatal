@@ -11,7 +11,9 @@ struct RuneKeyboardView: View {
     @Environment(\.colorScheme) private var colorScheme
 
     @State private var activeAlternatesKey: RuneKey?
-    @State private var deleteTimer: Timer?
+    @State private var deleteTask: Task<Void, Never>?
+    @State private var isDeleteDown: Bool = false
+    @State private var didRepeatDelete: Bool = false
 
     let needsGlobeKey: Bool
     let onInsert: (String) -> Void
@@ -75,7 +77,7 @@ struct RuneKeyboardView: View {
             }
         }
         .onDisappear {
-            stopDeleteRepeat()
+            cancelDelete()
         }
     }
 
@@ -273,18 +275,24 @@ struct RuneKeyboardView: View {
                 .frame(width: 48, height: 42)
                 .background(RoundedRectangle(cornerRadius: 7).fill(keyFill))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(keyBorder, lineWidth: 1))
-                .onTapGesture {
-                    onDelete()
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { _ in
+                            beginDeletePress()
+                        }
+                        .onEnded { _ in
+                            endDeletePress()
+                        }
+                )
+                .onDisappear {
+                    cancelDelete()
                 }
-                .onLongPressGesture(minimumDuration: 0.35, pressing: { pressing in
-                    if pressing {
-                        startDeleteRepeat()
-                    } else {
-                        stopDeleteRepeat()
-                    }
-                }, perform: {})
                 .accessibilityLabel("Delete")
                 .accessibilityAddTraits(.isButton)
+                .accessibilityAction {
+                    onDelete()
+                }
 
             Button(action: onReturn) {
                 Image(systemName: "return")
@@ -314,18 +322,34 @@ struct RuneKeyboardView: View {
         .accessibilityLabel(spoken)
     }
 
-    private func startDeleteRepeat() {
-        stopDeleteRepeat()
-        onDelete()
-        deleteTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { _ in
-            Task { @MainActor in
+    private func beginDeletePress() {
+        guard !isDeleteDown else { return }
+        isDeleteDown = true
+        didRepeatDelete = false
+        deleteTask?.cancel()
+        deleteTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled, isDeleteDown else { return }
+            didRepeatDelete = true
+            while !Task.isCancelled && isDeleteDown {
                 onDelete()
+                try? await Task.sleep(nanoseconds: 80_000_000)
             }
         }
     }
 
-    private func stopDeleteRepeat() {
-        deleteTimer?.invalidate()
-        deleteTimer = nil
+    private func endDeletePress() {
+        let shouldSingleDelete = isDeleteDown && !didRepeatDelete
+        cancelDelete()
+        if shouldSingleDelete {
+            onDelete()
+        }
+    }
+
+    private func cancelDelete() {
+        isDeleteDown = false
+        didRepeatDelete = false
+        deleteTask?.cancel()
+        deleteTask = nil
     }
 }

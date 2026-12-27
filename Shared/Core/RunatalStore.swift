@@ -74,10 +74,10 @@ public final class RunatalStore {
 
     public var selectedRuneId: String?
     public var selectedPoemId: String?
+    public var runesPath: [String] = []
+    public var poemsPath: [String] = []
+    public var findsPath: [String] = []
     #if DEBUG
-    public var debugPushRuneId: String?
-    public var debugPushPoemId: String?
-    public var debugPushFindId: String?
     public var debugWriteLanguage: WriteLanguage?
     public var debugWriteText: String?
     #endif
@@ -209,6 +209,9 @@ public final class RunatalStore {
             case "younger-futhark.short-twig":
                 selectedScriptTab = .younger
                 youngerForm = .shortTwig
+            case "younger-futhark.staveless", "medieval-runes":
+                selectedScriptTab = .younger
+                youngerForm = .longBranch
             case "anglo-frisian-futhorc":
                 selectedScriptTab = .angloSaxon
             default:
@@ -217,31 +220,38 @@ public final class RunatalStore {
         }
         selectedRuneId = letterId
         selectedTab = .runes
+        if runesPath.last != letterId {
+            runesPath.append(letterId)
+        }
     }
 
     public func openPoem(id: String) {
         selectedPoemId = id
         selectedTab = .poems
+        if poemsPath.last != id {
+            poemsPath.append(id)
+        }
+    }
+
+    nonisolated public static func primaryNameEntry(for letter: ScriptLetter) -> ScriptLetterName? {
+        let names = letter.names ?? []
+        return names.first(where: { !($0.description ?? false) }) ?? names.first
     }
 
     nonisolated public static func primaryName(for letter: ScriptLetter) -> String {
-        let names = letter.names ?? []
-        if let hist = names.first(where: { !($0.description ?? false) }) {
-            return hist.name
-        }
-        return names.first?.name ?? letter.translit
+        primaryNameEntry(for: letter)?.name ?? letter.translit
     }
 
     nonisolated public static func isUncertainName(for letter: ScriptLetter) -> Bool {
-        let names = letter.names ?? []
-        return names.first(where: { !($0.description ?? false) })?.uncertain ?? false
+        primaryNameEntry(for: letter)?.uncertain ?? false
+    }
+
+    nonisolated public static func primaryNameEntry(for block: RuneBlock) -> ScriptLetterName? {
+        block.names.first(where: { !($0.description ?? false) }) ?? block.names.first
     }
 
     nonisolated public static func primaryName(for block: RuneBlock) -> String {
-        if let hist = block.names.first(where: { !($0.description ?? false) }) {
-            return hist.name
-        }
-        return block.names.first?.name ?? block.translit
+        primaryNameEntry(for: block)?.name ?? block.translit
     }
 
     nonisolated public static func spokenName(for letter: ScriptLetter) -> String {
@@ -423,17 +433,13 @@ public final class RunatalStore {
         }
         if let runeId = value(after: "--rune") {
             openRune(letterId: runeId)
-            selectedTab = .runes
-            debugPushRuneId = runeId
         }
         if let poemId = value(after: "--poem") {
-            selectedPoemId = poemId
-            selectedTab = .poems
-            debugPushPoemId = poemId
+            openPoem(id: poemId)
         }
         if let findId = value(after: "--find") {
             selectedTab = .finds
-            debugPushFindId = findId
+            findsPath = [findId]
         }
         if let langRaw = value(after: "--write-lang"), let lang = WriteLanguage(rawValue: langRaw) {
             selectedTab = .write

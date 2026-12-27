@@ -16,34 +16,6 @@ import tomllib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT_PATH = ROOT / "Keyboard" / "Generated" / "RuneKeyboardTables.swift"
 
-# Historical/regional long-press alternates explicitly specified for the keyboard,
-# combined with distinct variant glyphs present in wurda-alphabet.
-EXTRA_ALTERNATES: dict[str, dict[str, list[str]]] = {
-    "elder-futhark": {
-        "ᚲ": ["ᚴ"],
-        "ᚨ": ["ᛡ"],
-        "ᚺ": ["ᚻ"],
-        "ᛊ": ["ᛋ"],
-        "ᛉ": ["ᛣ", "ᛯ"],
-        "ᛜ": ["ᛝ"],
-    },
-    "younger-futhark.long-branch": {
-        "ᚬ": ["ᚭ"],
-        "ᚼ": ["ᚽ"],
-        "ᚾ": ["ᚿ"],
-        "ᛅ": ["ᛆ"],
-        "ᛋ": ["ᛌ"],
-        "ᛏ": ["ᛐ"],
-        "ᛒ": ["ᛓ"],
-        "ᛘ": ["ᛙ"],
-        "ᛦ": ["ᛧ"],
-    },
-    "anglo-frisian-futhorc": {
-        "ᚻ": ["ᚺ"],
-        "ᛡ": ["ᛄ"],
-    },
-}
-
 
 def swift_str(value: str) -> str:
     escaped = value.replace("\\", "\\\\").replace('"', '\\"')
@@ -55,13 +27,18 @@ def load_keys(alphabet_root: pathlib.Path, script_id: str, short_twig_map: dict[
     with path.open("rb") as f:
         data = tomllib.load(f)
 
-    extras = EXTRA_ALTERNATES.get(script_id, {})
     keys: list[dict] = []
     for letter in data["letter"]:
         ch = letter["char"]
         translit = letter.get("translit", "")
-        names = [n["name"] for n in letter.get("names", []) if not n.get("description", False)]
-        spoken = names[0] if names else translit
+        all_names = letter.get("names", [])
+        historical_names = [n["name"] for n in all_names if not n.get("description", False)]
+        fallback_names = [n["name"] for n in all_names]
+        spoken = (
+            historical_names[0]
+            if historical_names
+            else (fallback_names[0] if fallback_names else translit)
+        )
 
         alts: list[str] = []
         if short_twig_map:
@@ -72,9 +49,6 @@ def load_keys(alphabet_root: pathlib.Path, script_id: str, short_twig_map: dict[
             vc = v.get("char")
             if vc and vc != ch and vc not in alts:
                 alts.append(vc)
-        for ec in extras.get(ch, []):
-            if ec != ch and ec not in alts:
-                alts.append(ec)
 
         keys.append({
             "letter_id": letter["id"],

@@ -52,6 +52,7 @@
 		140100000000000000000002 /* RuneKeyboardView.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyboardView.swift */; };
 		140100000000000000000003 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardTables.swift */; };
 		140200000000000000000001 /* NotoSansRunic-Regular.ttf */ = {isa = PBXBuildFile; fileRef = 201300000000000000000001 /* NotoSansRunic-Regular.ttf */; };
+		140200000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		150100000000000000000001 /* RunatalDataTests.swift */ = {isa = PBXBuildFile; fileRef = 201400000000000000000001 /* RunatalDataTests.swift */; };
 		150100000000000000000002 /* LegacyDatabaseCleaner.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000001 /* LegacyDatabaseCleaner.swift */; };
 		150100000000000000000003 /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000002 /* RuneRelationsResolver.swift */; };
@@ -480,6 +481,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				140200000000000000000001,
+				140200000000000000000002,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

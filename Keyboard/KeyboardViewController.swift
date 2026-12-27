@@ -4,13 +4,11 @@ import UIKit
 
 final class KeyboardViewController: UIInputViewController {
     private var hostingController: UIHostingController<RuneKeyboardView>?
+    private var lastNeedsGlobeKey: Bool?
 
-    override func viewDidLoad() {
-        super.viewDidLoad()
-        Self.registerRunicFontOnce()
-
-        let root = RuneKeyboardView(
-            needsGlobeKey: needsInputModeSwitchKey,
+    private func makeRootView(needsGlobeKey: Bool) -> RuneKeyboardView {
+        RuneKeyboardView(
+            needsGlobeKey: needsGlobeKey,
             onInsert: { [weak self] text in
                 self?.textDocumentProxy.insertText(text)
             },
@@ -24,8 +22,15 @@ final class KeyboardViewController: UIInputViewController {
                 self?.advanceToNextInputMode()
             }
         )
+    }
 
-        let host = UIHostingController(rootView: root)
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        Self.registerRunicFontOnce()
+
+        let initialGlobe = needsInputModeSwitchKey
+        lastNeedsGlobeKey = initialGlobe
+        let host = UIHostingController(rootView: makeRootView(needsGlobeKey: initialGlobe))
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         addChild(host)
@@ -38,6 +43,15 @@ final class KeyboardViewController: UIInputViewController {
         ])
         host.didMove(toParent: self)
         self.hostingController = host
+    }
+
+    override func viewWillLayoutSubviews() {
+        super.viewWillLayoutSubviews()
+        let currentGlobe = needsInputModeSwitchKey
+        if currentGlobe != lastNeedsGlobeKey {
+            lastNeedsGlobeKey = currentGlobe
+            hostingController?.rootView = makeRootView(needsGlobeKey: currentGlobe)
+        }
     }
 
     private static let fontOnce: Bool = {

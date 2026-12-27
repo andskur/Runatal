@@ -87,28 +87,14 @@ public struct RunatalRootView: View {
     private var tabShell: some View {
         @Bindable var bindable = store
         return TabView(selection: $bindable.selectedTab) {
-            NavigationStack {
+            NavigationStack(path: $bindable.runesPath) {
                 RunesView(useSplitLayout: false)
-                    #if DEBUG
-                    .navigationDestination(item: $bindable.debugPushRuneId) { id in
-                        if let block = store.runeBlock(for: id) {
-                            RuneDetailView(block: block)
-                        }
-                    }
-                    #endif
             }
             .tabItem { Label { Text(AppTab.runes.title) } icon: { Image("RuneTabIcon") } }
             .tag(AppTab.runes)
 
-            NavigationStack {
+            NavigationStack(path: $bindable.poemsPath) {
                 PoemsView(useSplitLayout: false)
-                    #if DEBUG
-                    .navigationDestination(item: $bindable.debugPushPoemId) { id in
-                        if let poem = store.loadedPoems[id] {
-                            PoemDetailView(poem: poem, sideBySide: false)
-                        }
-                    }
-                    #endif
             }
             .tabItem { Label(AppTab.poems.title, systemImage: AppTab.poems.systemImage) }
             .tag(AppTab.poems)
@@ -119,15 +105,8 @@ public struct RunatalRootView: View {
             .tabItem { Label(AppTab.write.title, systemImage: AppTab.write.systemImage) }
             .tag(AppTab.write)
 
-            NavigationStack {
+            NavigationStack(path: $bindable.findsPath) {
                 FindsView()
-                    #if DEBUG
-                    .navigationDestination(item: $bindable.debugPushFindId) { id in
-                        if let find = store.finds.first(where: { $0.id == id }) {
-                            FindDetailView(find: find)
-                        }
-                    }
-                    #endif
             }
             .tabItem { Label(AppTab.finds.title, systemImage: AppTab.finds.systemImage) }
             .tag(AppTab.finds)

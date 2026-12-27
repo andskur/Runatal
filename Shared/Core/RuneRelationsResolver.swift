@@ -10,7 +10,9 @@ public struct ResolvedRuneLink: Identifiable, Hashable, Sendable {
     public let scriptId: String
     public let runeChar: String?
     public let name: String?
-    public let status: String
+    public let status: String?
+    public let isUncertainName: Bool
+    public let isDescriptionName: Bool
     public let kind: String
     public let sources: [String]
     public let note: String?
@@ -60,15 +62,17 @@ public enum RuneRelationsResolver {
         func append(_ rel: RuneLinkSummary, viaLongBranch: Bool) {
             guard !seen.contains(rel.letterId) else { return }
             seen.insert(rel.letterId)
-            let isReconstructed = rel.name?.hasPrefix("*") == true
-                || rel.scriptId == "elder-futhark"
+            let target = lookup(rel.letterId)
+            let primaryName = target?.names.first(where: { !($0.description ?? false) }) ?? target?.names.first
             result.append(
                 ResolvedRuneLink(
                     letterId: rel.letterId,
                     scriptId: rel.scriptId,
                     runeChar: rel.char,
-                    name: rel.name,
-                    status: isReconstructed ? "reconstructed" : "attested",
+                    name: rel.name ?? primaryName?.name,
+                    status: target?.meaning?.status,
+                    isUncertainName: primaryName?.uncertain ?? false,
+                    isDescriptionName: primaryName?.description ?? false,
                     kind: rel.kind.rawValue,
                     sources: rel.sources,
                     note: rel.note,

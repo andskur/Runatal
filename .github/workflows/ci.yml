@@ -100,7 +100,9 @@ jobs:
           git -C /tmp/wurda-rune-lore checkout "${WURDA_RUNE_LORE_REF}"
           ./scripts/fetch-packs.sh
           curl -fsSL -o /tmp/non.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk"
+          echo "0d7d8b9046f40b0cece7599d86fd523925d25d41cf927aea564eb183ca245a64  /tmp/non.wpk" | shasum -a 256 -c -
           curl -fsSL -o /tmp/gem-pro.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk"
+          echo "31629cc663c1408b14a251d6878e9f76ee0de342876592b913d2a5574c0179bd  /tmp/gem-pro.wpk" | shasum -a 256 -c -
           (cd /tmp/wurda && cargo build --locked --release --features authoring --bin wurda)
           /tmp/wurda/target/release/wurda build rune-lore --corpus /tmp/wurda-rune-lore --lexicon /tmp/non.wpk --lexicon /tmp/gem-pro.wpk --data-version 2026.12.27-1 --out /tmp/rl-out
           WURDA_RUNE_LORE_PACK_PATH=/tmp/rl-out/wurda-rune-lore-2026.12.27-1.wpk ./scripts/fetch-packs.sh
@@ -157,7 +159,9 @@ jobs:
           git -C /tmp/wurda-rune-lore checkout "${WURDA_RUNE_LORE_REF}"
           ./scripts/fetch-packs.sh
           curl -fsSL -o /tmp/non.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk"
+          echo "0d7d8b9046f40b0cece7599d86fd523925d25d41cf927aea564eb183ca245a64  /tmp/non.wpk" | shasum -a 256 -c -
           curl -fsSL -o /tmp/gem-pro.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk"
+          echo "31629cc663c1408b14a251d6878e9f76ee0de342876592b913d2a5574c0179bd  /tmp/gem-pro.wpk" | shasum -a 256 -c -
           (cd /tmp/wurda && cargo build --locked --release --features authoring --bin wurda)
           /tmp/wurda/target/release/wurda build rune-lore --corpus /tmp/wurda-rune-lore --lexicon /tmp/non.wpk --lexicon /tmp/gem-pro.wpk --data-version 2026.12.27-1 --out /tmp/rl-out
           WURDA_RUNE_LORE_PACK_PATH=/tmp/rl-out/wurda-rune-lore-2026.12.27-1.wpk ./scripts/fetch-packs.sh
