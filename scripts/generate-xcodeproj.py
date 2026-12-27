@@ -36,8 +36,6 @@ KEYBOARD_SOURCES = [
 def uid(prefix: str, n: int) -> str:
     return f"{prefix}{n:020X}"[:24]
 
-# RUNE-LORE-STAGE-DEP: uses XCLocalSwiftPackageReference "LocalPackages/wurda-swift" during staging.
-# Replace with XCRemoteSwiftPackageReference to released andskur/wurda-swift tag after Gate 2 opens.
 def build_pbxproj() -> str:
     # Deterministic 24-hex IDs grouped by prefix.
     bf_lines: list[str] = []
@@ -513,7 +511,7 @@ def build_pbxproj() -> str:
 			);
 			mainGroup = {g_root};
 			packageReferences = (
-				{pkg_wurda_ref} /* XCLocalSwiftPackageReference "LocalPackages/wurda-swift" */,
+				{pkg_wurda_ref} /* XCRemoteSwiftPackageReference "wurda-swift" */,
 				{pkg_design_ref} /* XCRemoteSwiftPackageReference "wurda-design" */,
 			);
 			productRefGroup = {g_products};
@@ -888,14 +886,15 @@ def build_pbxproj() -> str:
 		}};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		{pkg_wurda_ref} /* XCLocalSwiftPackageReference "LocalPackages/wurda-swift" */ = {{
-			isa = XCLocalSwiftPackageReference;
-			relativePath = LocalPackages/wurda-swift;
-		}};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
+		{pkg_wurda_ref} /* XCRemoteSwiftPackageReference "wurda-swift" */ = {{
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/andskur/wurda-swift.git";
+			requirement = {{
+				kind = exactVersion;
+				version = 0.13.0;
+			}};
+		}};
 		{pkg_design_ref} /* XCRemoteSwiftPackageReference "wurda-design" */ = {{
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/andskur/wurda-design.git";

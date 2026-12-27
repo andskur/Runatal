@@ -426,7 +426,7 @@
 			);
 			mainGroup = 600100000000000000000001;
 			packageReferences = (
-				400100000000000000000001 /* XCLocalSwiftPackageReference "LocalPackages/wurda-swift" */,
+				400100000000000000000001 /* XCRemoteSwiftPackageReference "wurda-swift" */,
 				400100000000000000000002 /* XCRemoteSwiftPackageReference "wurda-design" */,
 			);
 			productRefGroup = 60010000000000000000000A;
@@ -844,14 +844,15 @@
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCLocalSwiftPackageReference section */
-		400100000000000000000001 /* XCLocalSwiftPackageReference "LocalPackages/wurda-swift" */ = {
-			isa = XCLocalSwiftPackageReference;
-			relativePath = LocalPackages/wurda-swift;
-		};
-/* End XCLocalSwiftPackageReference section */
-
 /* Begin XCRemoteSwiftPackageReference section */
+		400100000000000000000001 /* XCRemoteSwiftPackageReference "wurda-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/andskur/wurda-swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.13.0;
+			};
+		};
 		400100000000000000000002 /* XCRemoteSwiftPackageReference "wurda-design" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/andskur/wurda-design.git";

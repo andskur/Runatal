@@ -52,16 +52,9 @@ INS_OE_BASE="https://github.com/andskur/wurda-inscriptions-continental/releases/
 download_and_verify "${INS_OE_BASE}/wurda-inscriptions-old-english-2026.12.26-1.wpk" "wurda-inscriptions-old-english-2026.12.26-1.wpk" "dbf21a6d679e05f7c7f9987caa79fd050bdc195d510e709ef21dbd22fbc44c19"
 download_and_verify "${INS_OE_BASE}/wurda-inscriptions-old-english-2026.12.26-1.wpk.minisig" "wurda-inscriptions-old-english-2026.12.26-1.wpk.minisig" "20a8adea6e2effd93cc66b0f8845301086a4ad5b1cf19ed678c965fb9382607c"
 
-# RUNE-LORE-STAGE-DEP: during staging, supply WURDA_RUNE_LORE_PACK_PATH to copy the local dev pack.
-# Replace this block with download_and_verify once the signed wurda-rune-lore release is published.
-if [[ -n "${WURDA_RUNE_LORE_PACK_PATH:-}" ]]; then
-  rm -f "${OUT_DIR}"/wurda-rune-lore-*.wpk "${OUT_DIR}"/wurda-rune-lore-*.wpk.minisig
-  rl_name="$(basename "${WURDA_RUNE_LORE_PACK_PATH}")"
-  cp "${WURDA_RUNE_LORE_PACK_PATH}" "${OUT_DIR}/${rl_name}"
-  if [[ -f "${WURDA_RUNE_LORE_PACK_PATH}.minisig" ]]; then
-    cp "${WURDA_RUNE_LORE_PACK_PATH}.minisig" "${OUT_DIR}/${rl_name}.minisig"
-  fi
-  echo "staged rune-lore pack: ${rl_name}"
-fi
+# Signed rune-lore pack (poems, kennings, meanings)
+RUNE_LORE_BASE="https://github.com/andskur/wurda-rune-lore/releases/download/2026.12.27-1"
+download_and_verify "${RUNE_LORE_BASE}/wurda-rune-lore-2026.12.27-1.wpk" "wurda-rune-lore-2026.12.27-1.wpk" "afbac1e4be0e0010f4ffa3526660075d0c564085f3ccc2a25f4a4bddcfc61675"
+download_and_verify "${RUNE_LORE_BASE}/wurda-rune-lore-2026.12.27-1.wpk.minisig" "wurda-rune-lore-2026.12.27-1.wpk.minisig" "bb5adffd6f66bd02d11c95c6f4895bb498e5ac36692fde448b9bad1f7d898d96"
 
 echo "Verified packs ready in ${OUT_DIR}"

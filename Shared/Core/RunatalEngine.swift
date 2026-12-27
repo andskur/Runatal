@@ -362,13 +362,7 @@ public final class RunatalEngine: Sendable {
         }.value
     }
 
-    // RUNE-LORE-STAGE-DEP: Release builds always require a signed rune-lore pack.
-    // DEBUG staging builds may open the local dev pack until the signed release ships.
-    #if DEBUG
-    public static let defaultRequireSignedRuneLore = false
-    #else
     public static let defaultRequireSignedRuneLore = true
-    #endif
 }
 
 public enum RunatalLoadError: LocalizedError, Sendable {
