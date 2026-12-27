@@ -7,7 +7,7 @@ What changed:
 - Added all five rune poems, including the Abecedarium Nordmannicum, with original text, approved English translations, and edition details.
 - Added Write to convert between letters and runes for Proto-Germanic, Old Norse, and Old English.
 - Added Finds with six curated historical inscriptions, including Bø church (N A104) and the Thames scramasax (OE-GB-52).
-- Rebuilt the iPhone and iPad rune keyboard from wurda-alphabet with no Open Access and no network access.
+- Rebuilt the iPhone and iPad rune keyboard in UIKit with Elder Futhark, Younger Futhark (long-branch and short-twig), Medieval runes, and Anglo-Saxon runes, native touch feedback, hold-and-slide alternate forms, no Open Access, and no network access.
 - Added a native Mac app (Apple silicon and Intel, sandboxed) and updated the standalone Apple Watch app.
 
 System requirements: iOS 17, iPadOS 17, macOS 14, or watchOS 27.
