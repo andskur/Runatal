@@ -15,6 +15,8 @@ public struct RunatalStatusPill: View {
     public var body: some View {
         Text(text)
             .font(WurdaTypography.label)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(isAttested ? WurdaColor.labelAttestedFg : WurdaColor.labelReconstructedFg)
             .padding(.horizontal, WurdaSpace.s2 + 2)
             .padding(.vertical, WurdaSpace.s1)

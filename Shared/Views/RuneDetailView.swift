@@ -5,6 +5,7 @@ import WurdaDesignUI
 
 public struct RuneDetailView: View {
     @Environment(RunatalStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     public let block: RuneBlock
 
     public init(block: RuneBlock) {
@@ -61,23 +62,40 @@ public struct RuneDetailView: View {
         let isDescriptionName = primaryEntry?.description ?? false
         let sounds = block.sounds.joined(separator: ", ")
 
-        return HStack(alignment: .center, spacing: WurdaSpace.s4) {
+        let stackLayout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: WurdaSpace.s2))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: WurdaSpace.s4))
+
+        return stackLayout {
             Text(block.char ?? "")
                 .font(WurdaTypography.custom(WurdaFonts.notoSansRunic, size: 60, relativeTo: .largeTitle))
                 .foregroundStyle(WurdaColor.runePanelFg)
-                .frame(minWidth: 68)
+                .frame(minWidth: 68, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center)
                 .accessibilityLabel("Rune \(name.replacingOccurrences(of: "*", with: ""))")
 
             VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                HStack(spacing: WurdaSpace.s2) {
-                    Text(name)
-                        .font(WurdaTypography.headwordCompact)
-                        .foregroundStyle(WurdaColor.runePanelFg)
-                    if uncertainName {
-                        RunatalStatusPill("uncertain")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: WurdaSpace.s2) {
+                        Text(name)
+                            .font(WurdaTypography.headwordCompact)
+                            .foregroundStyle(WurdaColor.runePanelFg)
+                        if uncertainName {
+                            RunatalStatusPill("uncertain")
+                        }
+                        if isDescriptionName {
+                            RunatalStatusPill("description")
+                        }
                     }
-                    if isDescriptionName {
-                        RunatalStatusPill("description")
+                    VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                        Text(name)
+                            .font(WurdaTypography.headwordCompact)
+                            .foregroundStyle(WurdaColor.runePanelFg)
+                        if uncertainName {
+                            RunatalStatusPill("uncertain")
+                        }
+                        if isDescriptionName {
+                            RunatalStatusPill("description")
+                        }
                     }
                 }
                 if let gloss, !gloss.isEmpty {
@@ -92,16 +110,28 @@ public struct RuneDetailView: View {
                 Text("\(RunatalStore.scriptDisplayLabel(for: block.scriptId)) · Sound: \(sounds)")
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.runePanelMeta)
-                HStack(spacing: WurdaSpace.s2) {
-                    Text("Rune \(index) of \(total)")
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.runePanelMeta)
-                    if let status, !status.isEmpty {
-                        RunatalStatusPill(status, isAttested: status == "attested")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: WurdaSpace.s2) {
+                        Text("Rune \(index) of \(total)")
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.runePanelMeta)
+                        if let status, !status.isEmpty {
+                            RunatalStatusPill(status, isAttested: status == "attested")
+                        }
+                    }
+                    VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                        Text("Rune \(index) of \(total)")
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.runePanelMeta)
+                        if let status, !status.isEmpty {
+                            RunatalStatusPill(status, isAttested: status == "attested")
+                        }
                     }
                 }
             }
-            Spacer(minLength: 0)
+            if !dynamicTypeSize.isAccessibilitySize {
+                Spacer(minLength: 0)
+            }
         }
         .padding(WurdaSpace.s5)
         .frame(maxWidth: .infinity, alignment: .leading)
