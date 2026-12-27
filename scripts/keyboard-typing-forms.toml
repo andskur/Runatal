@@ -1,0 +1,10 @@
+# Other forms for typing (typing aid only; does not claim these signs are the same rune).
+# Kept in Runatal beside generate-keyboard-tables.py rather than in wurda-alphabet.
+# Sources: Runatal 1.1.7 keyboard (commit 8520f17).
+
+[typing_forms]
+"elder.kaunan" = ["ᚴ"]
+"elder.ansuz" = ["ᛡ"]
+"elder.sowilo" = ["ᛋ"]
+"elder.algiz" = ["ᛣ", "ᛯ"]
+"elder.ingwaz" = ["ᛝ"]

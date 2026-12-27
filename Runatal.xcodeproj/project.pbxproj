@@ -49,9 +49,10 @@
 		130200000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		130200000000000000000004 /* Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 200300000000000000000002 /* Localizable.xcstrings */; };
 		140100000000000000000001 /* KeyboardViewController.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000001 /* KeyboardViewController.swift */; };
-		140100000000000000000002 /* RuneKeyPressState.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyPressState.swift */; };
-		140100000000000000000003 /* RuneKeyboardView.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardView.swift */; };
-		140100000000000000000004 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardTables.swift */; };
+		140100000000000000000002 /* RuneKeyboardLayout.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyboardLayout.swift */; };
+		140100000000000000000003 /* RuneKeyboardTouchEngine.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardTouchEngine.swift */; };
+		140100000000000000000004 /* RuneKeyboardSurfaceView.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardSurfaceView.swift */; };
+		140100000000000000000005 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000005 /* RuneKeyboardTables.swift */; };
 		140200000000000000000001 /* NotoSansRunic-Regular.ttf */ = {isa = PBXBuildFile; fileRef = 201300000000000000000001 /* NotoSansRunic-Regular.ttf */; };
 		140200000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		150100000000000000000001 /* RunatalDataTests.swift */ = {isa = PBXBuildFile; fileRef = 201400000000000000000001 /* RunatalDataTests.swift */; };
@@ -59,8 +60,9 @@
 		150100000000000000000003 /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000002 /* RuneRelationsResolver.swift */; };
 		150100000000000000000004 /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000003 /* RunatalEngine.swift */; };
 		150100000000000000000005 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000004 /* RunatalStore.swift */; };
-		150100000000000000000006 /* RuneKeyPressState.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyPressState.swift */; };
-		150100000000000000000007 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardTables.swift */; };
+		150100000000000000000006 /* RuneKeyboardLayout.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyboardLayout.swift */; };
+		150100000000000000000007 /* RuneKeyboardTouchEngine.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardTouchEngine.swift */; };
+		150100000000000000000008 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000005 /* RuneKeyboardTables.swift */; };
 		160100000000000000000001 /* RunatalWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 300100000000000000000003 /* RunatalWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		160100000000000000000002 /* FutharkKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 300100000000000000000004 /* FutharkKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		41B00000000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = 41A00000000000000000001 /* Wurda */; };
@@ -141,9 +143,10 @@
 		201400000000000000000001 /* RunatalDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalDataTests.swift"; sourceTree = "<group>"; };
 		201500000000000000000001 /* Packs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Packs"; sourceTree = SOURCE_ROOT; };
 		201600000000000000000001 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/KeyboardViewController.swift"; sourceTree = SOURCE_ROOT; };
-		201600000000000000000002 /* RuneKeyPressState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyPressState.swift"; sourceTree = SOURCE_ROOT; };
-		201600000000000000000003 /* RuneKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyboardView.swift"; sourceTree = SOURCE_ROOT; };
-		201600000000000000000004 /* RuneKeyboardTables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/Generated/RuneKeyboardTables.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000002 /* RuneKeyboardLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyboardLayout.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000003 /* RuneKeyboardTouchEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyboardTouchEngine.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000004 /* RuneKeyboardSurfaceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyboardSurfaceView.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000005 /* RuneKeyboardTables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/Generated/RuneKeyboardTables.swift"; sourceTree = SOURCE_ROOT; };
 		300100000000000000000001 /* Runatal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runatal.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		300100000000000000000002 /* Runatal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Runatal.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		300100000000000000000003 /* RunatalWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RunatalWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -216,6 +219,7 @@
 				201600000000000000000002,
 				201600000000000000000003,
 				201600000000000000000004,
+				201600000000000000000005,
 				60010000000000000000000A /* Products */,
 			);
 			sourceTree = "<group>";
@@ -556,6 +560,7 @@
 				140100000000000000000002,
 				140100000000000000000003,
 				140100000000000000000004,
+				140100000000000000000005,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -570,6 +575,7 @@
 				150100000000000000000005,
 				150100000000000000000006,
 				150100000000000000000007,
+				150100000000000000000008,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
