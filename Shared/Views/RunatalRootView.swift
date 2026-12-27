@@ -151,7 +151,7 @@ public struct RunatalRootView: View {
             case .write:
                 NavigationStack { WriteView() }
             case .finds:
-                NavigationStack { FindsView() }
+                NavigationStack(path: $bindable.findsPath) { FindsView() }
             case .more:
                 NavigationStack { MoreView() }
             }

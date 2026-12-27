@@ -10,7 +10,8 @@ struct RuneKeyboardView: View {
     @AppStorage(Self.showLatinKey) private var showLatin: Bool = true
     @Environment(\.colorScheme) private var colorScheme
 
-    @State private var activeAlternatesKey: RuneKey?
+    @State private var keyPress = RuneKeyPressState()
+    @State private var longPressTask: Task<Void, Never>?
     @State private var deleteTask: Task<Void, Never>?
     @State private var isDeleteDown: Bool = false
     @State private var didRepeatDelete: Bool = false
@@ -72,11 +73,12 @@ struct RuneKeyboardView: View {
             .padding(.vertical, 6)
             .background(bgColor)
 
-            if let active = activeAlternatesKey, !active.alternates.isEmpty {
+            if let active = keyPress.activeAlternatesKey, !active.alternates.isEmpty {
                 alternatesOverlay(for: active)
             }
         }
         .onDisappear {
+            cancelLongPress()
             cancelDelete()
         }
     }
@@ -86,7 +88,7 @@ struct RuneKeyboardView: View {
             ForEach(RuneKeyboardRow.allCases) { row in
                 Button {
                     selectedRowRaw = row.rawValue
-                    activeAlternatesKey = nil
+                    keyPress.dismissAlternates()
                 } label: {
                     Text(row.title)
                         .font(.system(size: 13, weight: selectedRow == row ? .semibold : .medium))
@@ -147,55 +149,67 @@ struct RuneKeyboardView: View {
 
     private func runeButton(_ key: RuneKey) -> some View {
         let hasAlts = !key.alternates.isEmpty
-        return Button {
-            if activeAlternatesKey != nil {
-                activeAlternatesKey = nil
-            } else {
-                onInsert(key.rune)
+        return ZStack(alignment: .topTrailing) {
+            VStack(spacing: showLatin ? 1 : 0) {
+                Text(key.rune)
+                    .font(.custom("NotoSansRunic-Regular", size: showLatin ? 21 : 25))
+                    .foregroundStyle(keyText)
+                    .minimumScaleFactor(0.75)
+                if showLatin {
+                    Text(key.latin)
+                        .font(.system(size: 10, weight: .regular))
+                        .foregroundStyle(mutedText)
+                        .lineLimit(1)
+                }
             }
-        } label: {
-            ZStack(alignment: .topTrailing) {
-                VStack(spacing: showLatin ? 1 : 0) {
-                    Text(key.rune)
-                        .font(.custom("NotoSansRunic-Regular", size: showLatin ? 21 : 25))
-                        .foregroundStyle(keyText)
-                        .minimumScaleFactor(0.75)
-                    if showLatin {
-                        Text(key.latin)
-                            .font(.system(size: 10, weight: .regular))
-                            .foregroundStyle(mutedText)
-                            .lineLimit(1)
+            .frame(maxWidth: .infinity, minHeight: 44)
+
+            if hasAlts {
+                Circle()
+                    .fill(accentColor)
+                    .frame(width: 4.5, height: 4.5)
+                    .padding(4)
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .fill(keyFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 7, style: .continuous)
+                .stroke(keyBorder, lineWidth: 1)
+        )
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    if keyPress.pressedKeyId != key.id {
+                        beginRunePress(key)
+                    }
+                    if abs(value.translation.width) > 36 || abs(value.translation.height) > 36 {
+                        cancelLongPress()
                     }
                 }
-                .frame(maxWidth: .infinity, minHeight: 44)
-
-                if hasAlts {
-                    Circle()
-                        .fill(accentColor)
-                        .frame(width: 4.5, height: 4.5)
-                        .padding(4)
-                }
-            }
-            .background(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .fill(keyFill)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                    .stroke(keyBorder, lineWidth: 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .simultaneousGesture(
-            LongPressGesture(minimumDuration: 0.35)
-                .onEnded { _ in
-                    if hasAlts {
-                        activeAlternatesKey = key
+                .onEnded { value in
+                    cancelLongPress()
+                    let withinBounds = abs(value.translation.width) <= 44 && abs(value.translation.height) <= 44
+                    if let text = keyPress.endPress(key: key, withinBounds: withinBounds) {
+                        onInsert(text)
                     }
                 }
         )
+        .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(key.spokenName.replacingOccurrences(of: "*", with: "")) \(key.latin)")
         .accessibilityHint(hasAlts ? "Long press for alternate forms" : "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction {
+            onInsert(key.rune)
+        }
+        .accessibilityAction(named: Text(hasAlts ? "Show alternate forms" : "")) {
+            if hasAlts {
+                keyPress.activeAlternatesKey = key
+            }
+        }
     }
 
     private func alternatesOverlay(for key: RuneKey) -> some View {
@@ -204,8 +218,7 @@ struct RuneKeyboardView: View {
             HStack(spacing: 6) {
                 ForEach(options, id: \.self) { form in
                     Button {
-                        onInsert(form)
-                        activeAlternatesKey = nil
+                        onInsert(keyPress.selectAlternate(form))
                     } label: {
                         Text(form)
                             .font(.custom("NotoSansRunic-Regular", size: 24))
@@ -219,7 +232,7 @@ struct RuneKeyboardView: View {
                     .buttonStyle(.plain)
                 }
                 Button {
-                    activeAlternatesKey = nil
+                    keyPress.dismissAlternates()
                 } label: {
                     Image(systemName: "xmark")
                         .font(.system(size: 12, weight: .semibold))
@@ -227,6 +240,7 @@ struct RuneKeyboardView: View {
                         .frame(width: 28, height: 44)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Close alternate forms")
             }
             .padding(6)
             .background(
@@ -320,6 +334,22 @@ struct RuneKeyboardView: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(spoken)
+    }
+
+    private func beginRunePress(_ key: RuneKey) {
+        cancelLongPress()
+        keyPress.beginPress(key: key)
+        guard !key.alternates.isEmpty else { return }
+        longPressTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 350_000_000)
+            guard !Task.isCancelled else { return }
+            _ = keyPress.triggerLongPress(key: key)
+        }
+    }
+
+    private func cancelLongPress() {
+        longPressTask?.cancel()
+        longPressTask = nil
     }
 
     private func beginDeletePress() {

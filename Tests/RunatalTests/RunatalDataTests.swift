@@ -16,7 +16,7 @@ final class RunatalDataTests: XCTestCase {
         let ins = items
             .filter { $0.lastPathComponent.hasPrefix("wurda-inscriptions-") && $0.pathExtension == "wpk" }
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        return try RunatalEngine.open(runeLoreURL: rl, inscriptionURLs: ins, requireSignedRuneLore: false)
+        return try RunatalEngine.open(runeLoreURL: rl, inscriptionURLs: ins, requireSignedRuneLore: true)
     }
 
     @MainActor
@@ -266,5 +266,47 @@ final class RunatalDataTests: XCTestCase {
         for name in ["RunatalModel.sqlite", "RunatalModel.sqlite-shm", "RunatalModel.sqlite-wal"] {
             XCTAssertFalse(FileManager.default.fileExists(atPath: dir.appendingPathComponent(name).path))
         }
+    }
+
+    func testKeyboardLongPressKeepsAlternatesPopupOpenOnLift() throws {
+        let keyWithAlts = try XCTUnwrap(RuneKeyboardRow.elder.keys.first { !$0.alternates.isEmpty })
+        let otherKey = try XCTUnwrap(RuneKeyboardRow.elder.keys.first { $0.id != keyWithAlts.id && $0.alternates.isEmpty })
+        let altForm = try XCTUnwrap(keyWithAlts.alternates.first)
+
+        var state = RuneKeyPressState()
+
+        // Short tap inserts the primary rune.
+        state.beginPress(key: keyWithAlts)
+        XCTAssertEqual(state.endPress(key: keyWithAlts, withinBounds: true), keyWithAlts.rune)
+        XCTAssertNil(state.activeAlternatesKey)
+
+        // Long press opens alternates popup, and lifting the finger keeps it open without inserting.
+        state.beginPress(key: keyWithAlts)
+        XCTAssertTrue(state.triggerLongPress(key: keyWithAlts))
+        XCTAssertEqual(state.activeAlternatesKey, keyWithAlts)
+        XCTAssertNil(state.endPress(key: keyWithAlts, withinBounds: true))
+        XCTAssertEqual(state.activeAlternatesKey, keyWithAlts)
+
+        // Selecting an alternate inserts that form and dismisses the popup.
+        XCTAssertEqual(state.selectAlternate(altForm), altForm)
+        XCTAssertNil(state.activeAlternatesKey)
+
+        // Tapping another key while popup is open dismisses it without inserting.
+        state.beginPress(key: keyWithAlts)
+        XCTAssertTrue(state.triggerLongPress(key: keyWithAlts))
+        state.beginPress(key: otherKey)
+        XCTAssertNil(state.endPress(key: otherKey, withinBounds: true))
+        XCTAssertNil(state.activeAlternatesKey)
+
+        // Long press on a key without alternates does not open a popup and still inserts on lift.
+        state.beginPress(key: otherKey)
+        XCTAssertFalse(state.triggerLongPress(key: otherKey))
+        XCTAssertNil(state.activeAlternatesKey)
+        XCTAssertEqual(state.endPress(key: otherKey, withinBounds: true), otherKey.rune)
+
+        // Dragging outside key bounds cancels insertion.
+        state.beginPress(key: otherKey)
+        XCTAssertNil(state.endPress(key: otherKey, withinBounds: false))
+        XCTAssertNil(state.activeAlternatesKey)
     }
 }

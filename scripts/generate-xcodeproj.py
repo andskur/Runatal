@@ -29,6 +29,7 @@ SHARED_RESOURCES = [
 ]
 KEYBOARD_SOURCES = [
     ("Keyboard/KeyboardViewController.swift", "KeyboardViewController.swift"),
+    ("Keyboard/RuneKeyPressState.swift", "RuneKeyPressState.swift"),
     ("Keyboard/RuneKeyboardView.swift", "RuneKeyboardView.swift"),
     ("Keyboard/Generated/RuneKeyboardTables.swift", "RuneKeyboardTables.swift"),
 ]
@@ -127,7 +128,7 @@ def build_pbxproj() -> str:
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])
     kb_res_bfs = add_bf("1402", [(kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
 
-    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyPressState.swift"], "RuneKeyPressState.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
 
     # Embed Watch & Keyboard in iOS app
     embed_watch_bf = uid("1601", 1)
