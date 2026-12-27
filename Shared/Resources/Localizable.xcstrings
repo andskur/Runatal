@@ -1,0 +1,20 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Runes" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Runes" } } } },
+    "Poems" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Poems" } } } },
+    "Write" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Write" } } } },
+    "Finds" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Finds" } } } },
+    "More" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "More" } } } },
+    "Rune poems" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Rune poems" } } } },
+    "Kennings" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Kennings" } } } },
+    "Other alphabets" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Other alphabets" } } } },
+    "Inscriptions" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Inscriptions" } } } },
+    "Variants" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Variants" } } } },
+    "Spelling" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Spelling" } } } },
+    "English is not turned into runes." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "English is not turned into runes." } } } },
+    "Some runes of this inscription can't be shown yet." : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "Some runes of this inscription can't be shown yet." } } } },
+    "© Nordic Animism, used with permission" : { "localizations" : { "en" : { "stringUnit" : { "state" : "translated", "value" : "© Nordic Animism, used with permission" } } } }
+  },
+  "version" : "1.0"
+}

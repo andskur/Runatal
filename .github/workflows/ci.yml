@@ -1,0 +1,177 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main, runatal-2]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # RUNE-LORE-STAGE-DEP: replace with released wurda-swift / wurda-rune-lore versions after Gate 2 opens.
+  WURDA_REF: "fe9f23e8b17a66974a67b04a6033571945dd334d"
+  WURDA_SWIFT_REF: "433c268650f00af7ce109b7020b8aa243b709087"
+  WURDA_ALPHABET_REF: "09d1c865a640edd6b14d74a11131be1199de59b1"
+  WURDA_RUNE_LORE_REF: "d88e9fc62ae214e612c58c7f5bcbf3a420b6865b"
+
+jobs:
+  hygiene:
+    name: Hygiene Checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check for tracker ids
+        run: |
+          tracker_pattern='\bS''F-[0-9]+\b'
+          if git grep -nIE "$tracker_pattern" -- .; then
+            echo "::error::Tracked files contain tracker ids. Remove them before merging." >&2
+            exit 1
+          fi
+
+      - name: Check for personal names
+        run: |
+          name_pattern='\bAndre''w\b|\bAndre''y\b|\bSkurlato''v\b'
+          if git grep -nIE "$name_pattern" -- . ':!LICENSE' ':!PrivacyPolicy.md'; then
+            echo "::error::Tracked files contain personal names outside LICENSE and PrivacyPolicy.md." >&2
+            exit 1
+          fi
+
+      - name: Check no signing team ids or local paths are committed
+        run: |
+          team_pattern='DEVELOPMENT_''TEAM[[:space:]]*=[[:space:]]*[^;[:space:]]+'
+          if git grep -nIE "$team_pattern" -- .; then
+            echo "::error::Tracked files contain a hardcoded signing team id." >&2
+            exit 1
+          fi
+          path_pattern='/User''s/'
+          if git grep -nIE "$path_pattern" -- .; then
+            echo "::error::Tracked files contain local filesystem paths." >&2
+            exit 1
+          fi
+
+      - name: Check no xcuserdata or packs are committed
+        run: |
+          if git ls-files | grep -E '(xcuserdata/|\.wpk(\.minisig)?$)'; then
+            echo "::error::xcuserdata/ and .wpk packs must never be committed." >&2
+            exit 1
+          fi
+
+      - name: Check generated keyboard tables match wurda-alphabet
+        run: |
+          git clone --depth 1 https://github.com/andskur/wurda-alphabet.git /tmp/wa
+          git -C /tmp/wa fetch --depth 1 origin "${WURDA_ALPHABET_REF}"
+          git -C /tmp/wa checkout "${WURDA_ALPHABET_REF}"
+          python3 scripts/generate-keyboard-tables.py --alphabet /tmp/wa --check
+
+  macos-build-and-test:
+    name: macOS Build and Tests
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare staged wurda-swift and XCFramework # RUNE-LORE-STAGE-DEP
+        run: |
+          git clone https://github.com/andskur/wurda.git /tmp/wurda
+          git -C /tmp/wurda checkout "${WURDA_REF}"
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' /tmp/wurda/rust-toolchain.toml | head -n 1)
+          rustup toolchain install "${channel}" --profile minimal
+          rustup target add --toolchain "${channel}" aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-watchos aarch64-apple-watchos-sim
+          (cd /tmp/wurda && CARGO_TARGET_DIR=/tmp/wurda/target-swift ./swift/scripts/build-xcframework.sh /tmp/wurda/target-swift/xcframework)
+          git clone https://github.com/andskur/wurda-swift.git LocalPackages/wurda-swift
+          git -C LocalPackages/wurda-swift checkout "${WURDA_SWIFT_REF}"
+          mkdir -p LocalPackages/wurda-swift/LocalXCFramework
+          cp -R /tmp/wurda/target-swift/xcframework/WurdaFFI.xcframework LocalPackages/wurda-swift/LocalXCFramework/WurdaFFI.xcframework
+          git clone https://github.com/andskur/wurda-rune-lore.git /tmp/wurda-rune-lore
+          git -C /tmp/wurda-rune-lore checkout "${WURDA_RUNE_LORE_REF}"
+          ./scripts/fetch-packs.sh
+          curl -fsSL -o /tmp/non.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk"
+          curl -fsSL -o /tmp/gem-pro.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk"
+          (cd /tmp/wurda && cargo build --locked --release --features authoring --bin wurda)
+          /tmp/wurda/target/release/wurda build rune-lore --corpus /tmp/wurda-rune-lore --lexicon /tmp/non.wpk --lexicon /tmp/gem-pro.wpk --data-version 2026.12.27-1 --out /tmp/rl-out
+          WURDA_RUNE_LORE_PACK_PATH=/tmp/rl-out/wurda-rune-lore-2026.12.27-1.wpk ./scripts/fetch-packs.sh
+
+      - name: Run macOS unit tests
+        env:
+          WURDA_LOCAL_XCFRAMEWORK: "1"
+          WURDA_XCFRAMEWORK_PATH: "LocalXCFramework/WurdaFFI.xcframework"
+          TEST_RUNNER_RUNATAL_PACKS_DIR: ${{ github.workspace }}/Resources/Packs
+        run: |
+          xcodebuild test -project Runatal.xcodeproj -scheme RunatalMac -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO
+
+      - name: Build universal Release macOS app and verify bundle
+        env:
+          WURDA_LOCAL_XCFRAMEWORK: "1"
+          WURDA_XCFRAMEWORK_PATH: "LocalXCFramework/WurdaFFI.xcframework"
+        run: |
+          DERIVED="$(mktemp -d)"
+          xcodebuild build -project Runatal.xcodeproj -scheme RunatalMac -configuration Release -destination "generic/platform=macOS" -derivedDataPath "${DERIVED}" ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO
+          APP="${DERIVED}/Build/Products/Release/Runatal.app"
+          lipo -info "${APP}/Contents/MacOS/Runatal" | tee /dev/stderr | grep -q 'arm64'
+          lipo -info "${APP}/Contents/MacOS/Runatal" | grep -q 'x86_64'
+          test -f "${APP}/Contents/Resources/PrivacyInfo.xcprivacy"
+          ls "${APP}/Contents/Resources/Packs/"*.wpk
+          if grep -q 'com.apple.security.network' Platforms/macOS/RunatalMac.entitlements; then
+            echo "::error::macOS app must not request network entitlements." >&2
+            exit 1
+          fi
+          rm -rf "${DERIVED}"
+
+  ios-and-watchos-build:
+    name: iOS, Keyboard, and watchOS Builds
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Prepare staged wurda-swift and XCFramework # RUNE-LORE-STAGE-DEP
+        run: |
+          git clone https://github.com/andskur/wurda.git /tmp/wurda
+          git -C /tmp/wurda checkout "${WURDA_REF}"
+          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' /tmp/wurda/rust-toolchain.toml | head -n 1)
+          rustup toolchain install "${channel}" --profile minimal
+          rustup target add --toolchain "${channel}" aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios aarch64-apple-darwin x86_64-apple-darwin aarch64-apple-watchos aarch64-apple-watchos-sim
+          (cd /tmp/wurda && CARGO_TARGET_DIR=/tmp/wurda/target-swift ./swift/scripts/build-xcframework.sh /tmp/wurda/target-swift/xcframework)
+          git clone https://github.com/andskur/wurda-swift.git LocalPackages/wurda-swift
+          git -C LocalPackages/wurda-swift checkout "${WURDA_SWIFT_REF}"
+          mkdir -p LocalPackages/wurda-swift/LocalXCFramework
+          cp -R /tmp/wurda/target-swift/xcframework/WurdaFFI.xcframework LocalPackages/wurda-swift/LocalXCFramework/WurdaFFI.xcframework
+          git clone https://github.com/andskur/wurda-rune-lore.git /tmp/wurda-rune-lore
+          git -C /tmp/wurda-rune-lore checkout "${WURDA_RUNE_LORE_REF}"
+          ./scripts/fetch-packs.sh
+          curl -fsSL -o /tmp/non.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/non-2026.12.25-4/wurda-lexicon-non-2026.12.25-4.wpk"
+          curl -fsSL -o /tmp/gem-pro.wpk "https://github.com/andskur/wurda-lexicon-data/releases/download/2026.10.01-3/wurda-lexicon-gem-pro-2026.10.01-3.wpk"
+          (cd /tmp/wurda && cargo build --locked --release --features authoring --bin wurda)
+          /tmp/wurda/target/release/wurda build rune-lore --corpus /tmp/wurda-rune-lore --lexicon /tmp/non.wpk --lexicon /tmp/gem-pro.wpk --data-version 2026.12.27-1 --out /tmp/rl-out
+          WURDA_RUNE_LORE_PACK_PATH=/tmp/rl-out/wurda-rune-lore-2026.12.27-1.wpk ./scripts/fetch-packs.sh
+
+      - name: Build generic iOS device target with embedded Keyboard and Watch app
+        env:
+          WURDA_LOCAL_XCFRAMEWORK: "1"
+          WURDA_XCFRAMEWORK_PATH: "LocalXCFramework/WurdaFFI.xcframework"
+        run: |
+          xcodebuild build -project Runatal.xcodeproj -scheme Runatal -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO
+
+      - name: Build generic watchOS device target
+        env:
+          WURDA_LOCAL_XCFRAMEWORK: "1"
+          WURDA_XCFRAMEWORK_PATH: "LocalXCFramework/WurdaFFI.xcframework"
+        run: |
+          xcodebuild build -project Runatal.xcodeproj -scheme RunatalWatch -destination "generic/platform=watchOS" CODE_SIGNING_ALLOWED=NO
