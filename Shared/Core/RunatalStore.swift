@@ -112,10 +112,12 @@ public final class RunatalStore {
                 self.selectedPoemId = self.poemSummaries.first(where: { $0.id == "icelandic" })?.id
                     ?? self.poemSummaries.first?.id
             }
-            #if DEBUG
-            self.applyDebugLaunchArgs()
-            #endif
             self.loadState = .ready
+            #if DEBUG
+            Task { @MainActor [weak self] in
+                self?.applyDebugLaunchArgs()
+            }
+            #endif
         } catch {
             self.loadState = .failed(error.localizedDescription)
         }

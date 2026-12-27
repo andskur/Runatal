@@ -5,6 +5,7 @@ import WurdaDesignUI
 
 public struct RunesView: View {
     @Environment(RunatalStore.self) private var store
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     public let useSplitLayout: Bool
 
     public init(useSplitLayout: Bool) {
@@ -45,7 +46,7 @@ public struct RunesView: View {
     private var runeListPane: some View {
         @Bindable var bindable = store
         let letters = store.letters(for: store.currentScriptId)
-        let columns = store.selectedScriptTab == .younger ? 3 : 4
+        let columns = dynamicTypeSize.isAccessibilitySize ? 2 : (store.selectedScriptTab == .younger ? 3 : 4)
         let gridItems = Array(repeating: GridItem(.flexible(), spacing: WurdaSpace.s2 + 2), count: columns)
 
         return ScrollView {
