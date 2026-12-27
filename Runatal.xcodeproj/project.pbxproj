@@ -7,99 +7,109 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A13E00E12A76BED6009F495E /* RunatalApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E00E02A76BED6009F495E /* RunatalApp.swift */; };
-		A13E00E52A76BED7009F495E /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A13E00E42A76BED7009F495E /* Assets.xcassets */; };
-		A13E01112A76CD1D009F495E /* ElderFuthark.json in Resources */ = {isa = PBXBuildFile; fileRef = A13E01102A76CD1D009F495E /* ElderFuthark.json */; };
-		A13E01152A76CF3A009F495E /* RunesController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E01142A76CF3A009F495E /* RunesController.swift */; };
-		A13E01172A76CF41009F495E /* Rune.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E01162A76CF40009F495E /* Rune.swift */; };
-		A13E01192A76DDA0009F495E /* RuneDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E01182A76DDA0009F495E /* RuneDetailView.swift */; };
-		A13E011B2A76E73F009F495E /* RunePoem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E011A2A76E73F009F495E /* RunePoem.swift */; };
-		A14E27BA2A80590300DAC15E /* RuneStrophesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27B92A80590300DAC15E /* RuneStrophesView.swift */; };
-		A14E27BC2A805BCD00DAC15E /* RuneStropheView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27BB2A805BCD00DAC15E /* RuneStropheView.swift */; };
-		A14E27C12A812BC000DAC15E /* Translation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C02A812BC000DAC15E /* Translation.swift */; };
-		A14E27C22A812BC000DAC15E /* Translation.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C02A812BC000DAC15E /* Translation.swift */; };
-		A14E27C42A812F1100DAC15E /* Note.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C32A812F1100DAC15E /* Note.swift */; };
-		A14E27C52A812F1100DAC15E /* Note.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C32A812F1100DAC15E /* Note.swift */; };
-		A14E27C72A8197FD00DAC15E /* RuneStropheNotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C62A8197FD00DAC15E /* RuneStropheNotesView.swift */; };
-		A14E27CA2A82381700DAC15E /* TranslationUnitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27C92A82381700DAC15E /* TranslationUnitTests.swift */; };
-		A14E27CB2A82381700DAC15E /* DataMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A14E27CC2A82381700DAC15E /* DataMigrationTests.swift */; };
-		A153C74B2A7980F600B055B1 /* RunatalWatchOsApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A153C74A2A7980F600B055B1 /* RunatalWatchOsApp.swift */; };
-		A153C74D2A7980F600B055B1 /* RunesListWatchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A153C74C2A7980F600B055B1 /* RunesListWatchView.swift */; };
-		A153C74F2A7980F700B055B1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A153C74E2A7980F700B055B1 /* Assets.xcassets */; };
-		A153C7552A7980F700B055B1 /* RunatalWatchOs Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A153C7482A7980F600B055B1 /* RunatalWatchOs Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A153C7592A7981A600B055B1 /* ElderFuthark.json in Resources */ = {isa = PBXBuildFile; fileRef = A13E01102A76CD1D009F495E /* ElderFuthark.json */; };
-		A153C75A2A7981AB00B055B1 /* RunePoem.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E011A2A76E73F009F495E /* RunePoem.swift */; };
-		A153C75B2A7981AB00B055B1 /* Rune.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E01162A76CF40009F495E /* Rune.swift */; };
-		A153C75C2A7981AD00B055B1 /* RunesController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13E01142A76CF3A009F495E /* RunesController.swift */; };
-		A1723C502A88D6A800F4DAFD /* RunePoemStrophesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1723C4F2A88D6A800F4DAFD /* RunePoemStrophesView.swift */; };
-		A1723C542A88E06600F4DAFD /* RunePoemStropheView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1723C532A88E06600F4DAFD /* RunePoemStropheView.swift */; };
-		A1723C562A88E5C800F4DAFD /* RunePoemStropheNotesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1723C552A88E5C800F4DAFD /* RunePoemStropheNotesView.swift */; };
-		A199F60B2A7FD6A100168F01 /* RunatalModel.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = A199F6092A7FD6A100168F01 /* RunatalModel.xcdatamodeld */; };
-		A199F60C2A7FD6A100168F01 /* RunatalModel.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = A199F6092A7FD6A100168F01 /* RunatalModel.xcdatamodeld */; };
-		A199F6132A7FEE0600168F01 /* DataMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199F6122A7FEE0600168F01 /* DataMigration.swift */; };
-		A199F6142A7FEE0600168F01 /* DataMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199F6122A7FEE0600168F01 /* DataMigration.swift */; };
-		A199F6162A7FEEC400168F01 /* CoreDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199F6152A7FEEC400168F01 /* CoreDataManager.swift */; };
-		A199F6172A7FEEC400168F01 /* CoreDataManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199F6152A7FEEC400168F01 /* CoreDataManager.swift */; };
-		A199F6192A80199000168F01 /* Strophe.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199F6182A80199000168F01 /* Strophe.swift */; };
-		A199F61A2A80199000168F01 /* Strophe.swift in Sources */ = {isa = PBXBuildFile; fileRef = A199F6182A80199000168F01 /* Strophe.swift */; };
-		A199F61C2A802CC600168F01 /* RunePoems.json in Resources */ = {isa = PBXBuildFile; fileRef = A199F61B2A802CC600168F01 /* RunePoems.json */; };
-		A199F61D2A802CC600168F01 /* RunePoems.json in Resources */ = {isa = PBXBuildFile; fileRef = A199F61B2A802CC600168F01 /* RunePoems.json */; };
-		A1AD0B3E2B62A2AE003F5B2E /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AD0B3D2B62A2AE003F5B2E /* KeyboardViewController.swift */; };
-		A1AD0B422B62A2AE003F5B2E /* futhark keyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1AD0B3B2B62A2AE003F5B2E /* futhark keyboard.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		A1EF267B2A77ADE600BA9F69 /* RunesControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1EF267A2A77ADE600BA9F69 /* RunesControllerTests.swift */; };
-		A1EF26882A78442200BA9F69 /* PrivacyPolicy.md in Resources */ = {isa = PBXBuildFile; fileRef = A1EF26872A78442200BA9F69 /* PrivacyPolicy.md */; };
-		A1EF26C02A79649100BA9F69 /* README.md in Resources */ = {isa = PBXBuildFile; fileRef = A1EF26BF2A79649100BA9F69 /* README.md */; };
-		A1F011772A862F1C00CDEC20 /* MenuView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F011762A862F1C00CDEC20 /* MenuView.swift */; };
-		A1F011792A863BEB00CDEC20 /* MenuController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F011782A863BEB00CDEC20 /* MenuController.swift */; };
-		A1F0117A2A863BEB00CDEC20 /* MenuController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F011782A863BEB00CDEC20 /* MenuController.swift */; };
-		A1F0117F2A8659D500CDEC20 /* RunePoemsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0117E2A8659D500CDEC20 /* RunePoemsController.swift */; };
-		A1F011802A8659D500CDEC20 /* RunePoemsController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F0117E2A8659D500CDEC20 /* RunePoemsController.swift */; };
-		A1F011822A865C7A00CDEC20 /* RunePoemView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F011812A865C7A00CDEC20 /* RunePoemView.swift */; };
+		110100000000000000000001 /* RunatalApp.swift */ = {isa = PBXBuildFile; fileRef = 201000000000000000000001 /* RunatalApp.swift */; };
+		110100000000000000000002 /* LegacyDatabaseCleaner.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000001 /* LegacyDatabaseCleaner.swift */; };
+		110100000000000000000003 /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000002 /* RuneRelationsResolver.swift */; };
+		110100000000000000000004 /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000003 /* RunatalEngine.swift */; };
+		110100000000000000000005 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000004 /* RunatalStore.swift */; };
+		110100000000000000000006 /* RunatalRootView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000001 /* RunatalRootView.swift */; };
+		110100000000000000000007 /* RunesView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000002 /* RunesView.swift */; };
+		110100000000000000000008 /* RuneDetailView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000003 /* RuneDetailView.swift */; };
+		110100000000000000000009 /* PoemsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000004 /* PoemsView.swift */; };
+		11010000000000000000000A /* WriteView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000005 /* WriteView.swift */; };
+		11010000000000000000000B /* FindsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000006 /* FindsView.swift */; };
+		11010000000000000000000C /* MoreView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000007 /* MoreView.swift */; };
+		110200000000000000000001 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 201000000000000000000002 /* Assets.xcassets */; };
+		110200000000000000000002 /* Packs */ = {isa = PBXBuildFile; fileRef = 201500000000000000000001 /* Packs */; };
+		110200000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		110200000000000000000004 /* Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 200300000000000000000002 /* Localizable.xcstrings */; };
+		120100000000000000000001 /* RunatalMacApp.swift */ = {isa = PBXBuildFile; fileRef = 201100000000000000000001 /* RunatalMacApp.swift */; };
+		120100000000000000000002 /* LegacyDatabaseCleaner.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000001 /* LegacyDatabaseCleaner.swift */; };
+		120100000000000000000003 /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000002 /* RuneRelationsResolver.swift */; };
+		120100000000000000000004 /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000003 /* RunatalEngine.swift */; };
+		120100000000000000000005 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000004 /* RunatalStore.swift */; };
+		120100000000000000000006 /* RunatalRootView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000001 /* RunatalRootView.swift */; };
+		120100000000000000000007 /* RunesView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000002 /* RunesView.swift */; };
+		120100000000000000000008 /* RuneDetailView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000003 /* RuneDetailView.swift */; };
+		120100000000000000000009 /* PoemsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000004 /* PoemsView.swift */; };
+		12010000000000000000000A /* WriteView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000005 /* WriteView.swift */; };
+		12010000000000000000000B /* FindsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000006 /* FindsView.swift */; };
+		12010000000000000000000C /* MoreView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000007 /* MoreView.swift */; };
+		120200000000000000000001 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 201000000000000000000002 /* Assets.xcassets */; };
+		120200000000000000000002 /* Packs */ = {isa = PBXBuildFile; fileRef = 201500000000000000000001 /* Packs */; };
+		120200000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		120200000000000000000004 /* Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 200300000000000000000002 /* Localizable.xcstrings */; };
+		130100000000000000000001 /* RunatalWatchApp.swift */ = {isa = PBXBuildFile; fileRef = 201200000000000000000001 /* RunatalWatchApp.swift */; };
+		130100000000000000000002 /* LegacyDatabaseCleaner.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000001 /* LegacyDatabaseCleaner.swift */; };
+		130100000000000000000003 /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000002 /* RuneRelationsResolver.swift */; };
+		130100000000000000000004 /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000003 /* RunatalEngine.swift */; };
+		130100000000000000000005 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000004 /* RunatalStore.swift */; };
+		130200000000000000000001 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 201200000000000000000002 /* Assets.xcassets */; };
+		130200000000000000000002 /* Packs */ = {isa = PBXBuildFile; fileRef = 201500000000000000000001 /* Packs */; };
+		130200000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		130200000000000000000004 /* Localizable.xcstrings */ = {isa = PBXBuildFile; fileRef = 200300000000000000000002 /* Localizable.xcstrings */; };
+		140100000000000000000001 /* KeyboardViewController.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000001 /* KeyboardViewController.swift */; };
+		140100000000000000000002 /* RuneKeyPressState.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyPressState.swift */; };
+		140100000000000000000003 /* RuneKeyboardView.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardView.swift */; };
+		140100000000000000000004 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardTables.swift */; };
+		140200000000000000000001 /* NotoSansRunic-Regular.ttf */ = {isa = PBXBuildFile; fileRef = 201300000000000000000001 /* NotoSansRunic-Regular.ttf */; };
+		140200000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		150100000000000000000001 /* RunatalDataTests.swift */ = {isa = PBXBuildFile; fileRef = 201400000000000000000001 /* RunatalDataTests.swift */; };
+		150100000000000000000002 /* LegacyDatabaseCleaner.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000001 /* LegacyDatabaseCleaner.swift */; };
+		150100000000000000000003 /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000002 /* RuneRelationsResolver.swift */; };
+		150100000000000000000004 /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000003 /* RunatalEngine.swift */; };
+		150100000000000000000005 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000004 /* RunatalStore.swift */; };
+		150100000000000000000006 /* RuneKeyPressState.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneKeyPressState.swift */; };
+		150100000000000000000007 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardTables.swift */; };
+		160100000000000000000001 /* RunatalWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 300100000000000000000003 /* RunatalWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		160100000000000000000002 /* FutharkKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 300100000000000000000004 /* FutharkKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		41B00000000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = 41A00000000000000000001 /* Wurda */; };
+		41B00000000000000000002 /* WurdaDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 41A00000000000000000002 /* WurdaDesign */; };
+		41B00000000000000000003 /* WurdaDesignUI in Frameworks */ = {isa = PBXBuildFile; productRef = 41A00000000000000000003 /* WurdaDesignUI */; };
+		42B00000000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = 42A00000000000000000001 /* Wurda */; };
+		42B00000000000000000002 /* WurdaDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 42A00000000000000000002 /* WurdaDesign */; };
+		42B00000000000000000003 /* WurdaDesignUI in Frameworks */ = {isa = PBXBuildFile; productRef = 42A00000000000000000003 /* WurdaDesignUI */; };
+		43B00000000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = 43A00000000000000000001 /* Wurda */; };
+		43B00000000000000000002 /* WurdaDesign in Frameworks */ = {isa = PBXBuildFile; productRef = 43A00000000000000000002 /* WurdaDesign */; };
+		44B00000000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = 44A00000000000000000001 /* Wurda */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		A153C7532A7980F700B055B1 /* PBXContainerItemProxy */ = {
+		510100000000000000000001 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = A13E00D52A76BED6009F495E /* Project object */;
+			containerPortal = 700100000000000000000001 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = A153C7472A7980F600B055B1;
-			remoteInfo = "RunatalWatchOs Watch App";
+			remoteGlobalIDString = 500100000000000000000003;
+			remoteInfo = RunatalWatch;
 		};
-		A1AD0B402B62A2AE003F5B2E /* PBXContainerItemProxy */ = {
+		510100000000000000000003 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = A13E00D52A76BED6009F495E /* Project object */;
+			containerPortal = 700100000000000000000001 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = A1AD0B3A2B62A2AE003F5B2E;
-			remoteInfo = "futhark keyboard";
-		};
-		A1EF267C2A77ADE600BA9F69 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = A13E00D52A76BED6009F495E /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = A13E00DC2A76BED6009F495E;
-			remoteInfo = Runatal;
+			remoteGlobalIDString = 500100000000000000000004;
+			remoteInfo = FutharkKeyboard;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		A153C73B2A797FD400B055B1 /* Embed Watch Content */ = {
+		520100000000000000000001 /* Embed Watch Content */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "$(CONTENTS_FOLDER_PATH)/Watch";
 			dstSubfolderSpec = 16;
 			files = (
-				A153C7552A7980F700B055B1 /* RunatalWatchOs Watch App.app in Embed Watch Content */,
+				160100000000000000000001 /* RunatalWatch.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A1C901452B61CDBD005A7090 /* Embed Foundation Extensions */ = {
+		520100000000000000000002 /* Embed Foundation Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				A1AD0B422B62A2AE003F5B2E /* futhark keyboard.appex in Embed Foundation Extensions */,
+				160100000000000000000002 /* FutharkKeyboard.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -107,334 +117,310 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		A13E00DD2A76BED6009F495E /* Runatal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runatal.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		A13E00E02A76BED6009F495E /* RunatalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunatalApp.swift; sourceTree = "<group>"; };
-		A13E00E42A76BED7009F495E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A13E00E62A76BED7009F495E /* Runatal.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Runatal.entitlements; sourceTree = "<group>"; };
-		A13E01102A76CD1D009F495E /* ElderFuthark.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ElderFuthark.json; sourceTree = "<group>"; };
-		A13E01142A76CF3A009F495E /* RunesController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunesController.swift; sourceTree = "<group>"; };
-		A13E01162A76CF40009F495E /* Rune.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rune.swift; sourceTree = "<group>"; };
-		A13E01182A76DDA0009F495E /* RuneDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuneDetailView.swift; sourceTree = "<group>"; };
-		A13E011A2A76E73F009F495E /* RunePoem.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunePoem.swift; sourceTree = "<group>"; };
-		A14E27B92A80590300DAC15E /* RuneStrophesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuneStrophesView.swift; sourceTree = "<group>"; };
-		A14E27BB2A805BCD00DAC15E /* RuneStropheView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuneStropheView.swift; sourceTree = "<group>"; };
-		A14E27C02A812BC000DAC15E /* Translation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Translation.swift; sourceTree = "<group>"; };
-		A14E27C32A812F1100DAC15E /* Note.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Note.swift; sourceTree = "<group>"; };
-		A14E27C62A8197FD00DAC15E /* RuneStropheNotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RuneStropheNotesView.swift; sourceTree = "<group>"; };
-		A14E27C92A82381700DAC15E /* TranslationUnitTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranslationUnitTests.swift; sourceTree = "<group>"; };
-		A14E27CC2A82381700DAC15E /* DataMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataMigrationTests.swift; sourceTree = "<group>"; };
-		A153C7482A7980F600B055B1 /* RunatalWatchOs Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "RunatalWatchOs Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
-		A153C74A2A7980F600B055B1 /* RunatalWatchOsApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunatalWatchOsApp.swift; sourceTree = "<group>"; };
-		A153C74C2A7980F600B055B1 /* RunesListWatchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunesListWatchView.swift; sourceTree = "<group>"; };
-		A153C74E2A7980F700B055B1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		A1723C4F2A88D6A800F4DAFD /* RunePoemStrophesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunePoemStrophesView.swift; sourceTree = "<group>"; };
-		A1723C532A88E06600F4DAFD /* RunePoemStropheView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunePoemStropheView.swift; sourceTree = "<group>"; };
-		A1723C552A88E5C800F4DAFD /* RunePoemStropheNotesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunePoemStropheNotesView.swift; sourceTree = "<group>"; };
-		A199F60A2A7FD6A100168F01 /* RunatalModel.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = RunatalModel.xcdatamodel; sourceTree = "<group>"; };
-		A199F6122A7FEE0600168F01 /* DataMigration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataMigration.swift; sourceTree = "<group>"; };
-		A199F6152A7FEEC400168F01 /* CoreDataManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoreDataManager.swift; sourceTree = "<group>"; };
-		A199F6182A80199000168F01 /* Strophe.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Strophe.swift; sourceTree = "<group>"; };
-		A199F61B2A802CC600168F01 /* RunePoems.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = RunePoems.json; sourceTree = "<group>"; };
-		A1AD0B3B2B62A2AE003F5B2E /* futhark keyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "futhark keyboard.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1AD0B3D2B62A2AE003F5B2E /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
-		A1AD0B3F2B62A2AE003F5B2E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		A1EF26782A77ADE600BA9F69 /* RunatalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunatalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A1EF267A2A77ADE600BA9F69 /* RunesControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunesControllerTests.swift; sourceTree = "<group>"; };
-		A1EF26832A77AF8500BA9F69 /* LICENSE */ = {isa = PBXFileReference; lastKnownFileType = text; path = LICENSE; sourceTree = "<group>"; };
-		A1EF26842A77B03D00BA9F69 /* Runatal.xctestplan */ = {isa = PBXFileReference; lastKnownFileType = text; path = Runatal.xctestplan; sourceTree = "<group>"; };
-		A1EF26872A78442200BA9F69 /* PrivacyPolicy.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = PrivacyPolicy.md; sourceTree = SOURCE_ROOT; };
-		A1EF26BF2A79649100BA9F69 /* README.md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
-		A1F011762A862F1C00CDEC20 /* MenuView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuView.swift; sourceTree = "<group>"; };
-		A1F011782A863BEB00CDEC20 /* MenuController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuController.swift; sourceTree = "<group>"; };
-		A1F0117E2A8659D500CDEC20 /* RunePoemsController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunePoemsController.swift; sourceTree = "<group>"; };
-		A1F011812A865C7A00CDEC20 /* RunePoemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunePoemView.swift; sourceTree = "<group>"; };
+		200100000000000000000001 /* LegacyDatabaseCleaner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LegacyDatabaseCleaner.swift"; sourceTree = "<group>"; };
+		200100000000000000000002 /* RuneRelationsResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneRelationsResolver.swift"; sourceTree = "<group>"; };
+		200100000000000000000003 /* RunatalEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalEngine.swift"; sourceTree = "<group>"; };
+		200100000000000000000004 /* RunatalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalStore.swift"; sourceTree = "<group>"; };
+		200200000000000000000001 /* RunatalRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalRootView.swift"; sourceTree = "<group>"; };
+		200200000000000000000002 /* RunesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunesView.swift"; sourceTree = "<group>"; };
+		200200000000000000000003 /* RuneDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneDetailView.swift"; sourceTree = "<group>"; };
+		200200000000000000000004 /* PoemsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PoemsView.swift"; sourceTree = "<group>"; };
+		200200000000000000000005 /* WriteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "WriteView.swift"; sourceTree = "<group>"; };
+		200200000000000000000006 /* FindsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FindsView.swift"; sourceTree = "<group>"; };
+		200200000000000000000007 /* MoreView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MoreView.swift"; sourceTree = "<group>"; };
+		200300000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "PrivacyInfo.xcprivacy"; sourceTree = "<group>"; };
+		200300000000000000000002 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		201000000000000000000001 /* RunatalApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalApp.swift"; sourceTree = "<group>"; };
+		201000000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Source/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
+		201100000000000000000001 /* RunatalMacApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalMacApp.swift"; sourceTree = "<group>"; };
+		201100000000000000000002 /* RunatalMac.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "RunatalMac.entitlements"; sourceTree = "<group>"; };
+		201200000000000000000001 /* RunatalWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalWatchApp.swift"; sourceTree = "<group>"; };
+		201200000000000000000002 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "WatchApp/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
+		201300000000000000000001 /* NotoSansRunic-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Keyboard/Resources/NotoSansRunic-Regular.ttf"; sourceTree = SOURCE_ROOT; };
+		201300000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "futhark keyboard/Info.plist"; sourceTree = SOURCE_ROOT; };
+		201400000000000000000001 /* RunatalDataTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalDataTests.swift"; sourceTree = "<group>"; };
+		201500000000000000000001 /* Packs */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Packs"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000001 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/KeyboardViewController.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000002 /* RuneKeyPressState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyPressState.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000003 /* RuneKeyboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/RuneKeyboardView.swift"; sourceTree = SOURCE_ROOT; };
+		201600000000000000000004 /* RuneKeyboardTables.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Keyboard/Generated/RuneKeyboardTables.swift"; sourceTree = SOURCE_ROOT; };
+		300100000000000000000001 /* Runatal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runatal.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		300100000000000000000002 /* Runatal.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Runatal.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		300100000000000000000003 /* RunatalWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RunatalWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		300100000000000000000004 /* FutharkKeyboard.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FutharkKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		300100000000000000000005 /* RunatalTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunatalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		A13E00DA2A76BED6009F495E /* Frameworks */ = {
+		530100000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				41B00000000000000000001,
+				41B00000000000000000002,
+				41B00000000000000000003,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		530100000000000000000002 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				42B00000000000000000001,
+				42B00000000000000000002,
+				42B00000000000000000003,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		530100000000000000000003 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				43B00000000000000000001,
+				43B00000000000000000002,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		530100000000000000000004 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A153C7452A7980F600B055B1 /* Frameworks */ = {
+		530100000000000000000005 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		A1AD0B382B62A2AE003F5B2E /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		A1EF26752A77ADE600BA9F69 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
+				44B00000000000000000001,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		A13E00D42A76BED6009F495E = {
+		600100000000000000000001 = {
 			isa = PBXGroup;
 			children = (
-				A199F6092A7FD6A100168F01 /* RunatalModel.xcdatamodeld */,
-				A1EF26BF2A79649100BA9F69 /* README.md */,
-				A1EF26872A78442200BA9F69 /* PrivacyPolicy.md */,
-				A1EF26832A77AF8500BA9F69 /* LICENSE */,
-				A1EF26732A77ADBF00BA9F69 /* Tests */,
-				A13E010D2A76CCE3009F495E /* Assets */,
-				A13E010B2A76BF7C009F495E /* Source */,
-				A153C7492A7980F600B055B1 /* WatchApp */,
-				A1AD0B3C2B62A2AE003F5B2E /* futhark keyboard */,
-				A13E00DE2A76BED6009F495E /* Products */,
+				600100000000000000000002 /* Shared */,
+				600100000000000000000006 /* iOS */,
+				600100000000000000000007 /* macOS */,
+				600100000000000000000008 /* watchOS */,
+				600100000000000000000009 /* Tests */,
+				201000000000000000000002,
+				201200000000000000000002,
+				201500000000000000000001,
+				201300000000000000000001,
+				201300000000000000000002,
+				201600000000000000000001,
+				201600000000000000000002,
+				201600000000000000000003,
+				201600000000000000000004,
+				60010000000000000000000A /* Products */,
 			);
 			sourceTree = "<group>";
 		};
-		A13E00DE2A76BED6009F495E /* Products */ = {
+		600100000000000000000002 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
-				A13E00DD2A76BED6009F495E /* Runatal.app */,
-				A1EF26782A77ADE600BA9F69 /* RunatalTests.xctest */,
-				A153C7482A7980F600B055B1 /* RunatalWatchOs Watch App.app */,
-				A1AD0B3B2B62A2AE003F5B2E /* futhark keyboard.appex */,
+				600100000000000000000003 /* Core */,
+				600100000000000000000004 /* Views */,
+				600100000000000000000005 /* Resources */,
 			);
-			name = Products;
+			path = Shared;
 			sourceTree = "<group>";
 		};
-		A13E010B2A76BF7C009F495E /* Source */ = {
+		600100000000000000000003 /* Core */ = {
 			isa = PBXGroup;
 			children = (
-				A199F6112A7FEDF700168F01 /* Utils */,
-				A13E01132A76CEF7009F495E /* Controllers */,
-				A13E01122A76CEF3009F495E /* Models */,
-				A13E00E62A76BED7009F495E /* Runatal.entitlements */,
-				A13E010C2A76BF99009F495E /* Views */,
-				A13E00E42A76BED7009F495E /* Assets.xcassets */,
-				A13E00E02A76BED6009F495E /* RunatalApp.swift */,
-				A199F6152A7FEEC400168F01 /* CoreDataManager.swift */,
+				200100000000000000000001,
+				200100000000000000000002,
+				200100000000000000000003,
+				200100000000000000000004,
 			);
-			path = Source;
+			path = Core;
 			sourceTree = "<group>";
 		};
-		A13E010C2A76BF99009F495E /* Views */ = {
+		600100000000000000000004 /* Views */ = {
 			isa = PBXGroup;
 			children = (
-				A1723C522A88E03F00F4DAFD /* Runes */,
-				A1723C512A88E03800F4DAFD /* Poems */,
-				A1F011762A862F1C00CDEC20 /* MenuView.swift */,
+				200200000000000000000001,
+				200200000000000000000002,
+				200200000000000000000003,
+				200200000000000000000004,
+				200200000000000000000005,
+				200200000000000000000006,
+				200200000000000000000007,
 			);
 			path = Views;
 			sourceTree = "<group>";
 		};
-		A13E010D2A76CCE3009F495E /* Assets */ = {
+		600100000000000000000005 /* Resources */ = {
 			isa = PBXGroup;
 			children = (
-				A13E01102A76CD1D009F495E /* ElderFuthark.json */,
-				A199F61B2A802CC600168F01 /* RunePoems.json */,
+				200300000000000000000001,
+				200300000000000000000002,
 			);
-			path = Assets;
+			path = Resources;
 			sourceTree = "<group>";
 		};
-		A13E01122A76CEF3009F495E /* Models */ = {
+		600100000000000000000006 /* iOS */ = {
 			isa = PBXGroup;
 			children = (
-				A13E01162A76CF40009F495E /* Rune.swift */,
-				A13E011A2A76E73F009F495E /* RunePoem.swift */,
-				A199F6182A80199000168F01 /* Strophe.swift */,
-				A14E27C02A812BC000DAC15E /* Translation.swift */,
-				A14E27C32A812F1100DAC15E /* Note.swift */,
+				201000000000000000000001,
 			);
-			path = Models;
+			path = Platforms/iOS;
 			sourceTree = "<group>";
 		};
-		A13E01132A76CEF7009F495E /* Controllers */ = {
+		600100000000000000000007 /* macOS */ = {
 			isa = PBXGroup;
 			children = (
-				A13E01142A76CF3A009F495E /* RunesController.swift */,
-				A1F011782A863BEB00CDEC20 /* MenuController.swift */,
-				A1F0117E2A8659D500CDEC20 /* RunePoemsController.swift */,
+				201100000000000000000001,
+				201100000000000000000002,
 			);
-			path = Controllers;
+			path = Platforms/macOS;
 			sourceTree = "<group>";
 		};
-		A153C7492A7980F600B055B1 /* WatchApp */ = {
+		600100000000000000000008 /* watchOS */ = {
 			isa = PBXGroup;
 			children = (
-				A153C74A2A7980F600B055B1 /* RunatalWatchOsApp.swift */,
-				A153C74C2A7980F600B055B1 /* RunesListWatchView.swift */,
-				A153C74E2A7980F700B055B1 /* Assets.xcassets */,
+				201200000000000000000001,
 			);
-			path = WatchApp;
+			path = Platforms/watchOS;
 			sourceTree = "<group>";
 		};
-		A1723C512A88E03800F4DAFD /* Poems */ = {
+		600100000000000000000009 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
-				A1F011812A865C7A00CDEC20 /* RunePoemView.swift */,
-				A1723C4F2A88D6A800F4DAFD /* RunePoemStrophesView.swift */,
-				A1723C532A88E06600F4DAFD /* RunePoemStropheView.swift */,
-				A1723C552A88E5C800F4DAFD /* RunePoemStropheNotesView.swift */,
+				201400000000000000000001,
 			);
-			path = Poems;
+			path = Tests/RunatalTests;
 			sourceTree = "<group>";
 		};
-		A1723C522A88E03F00F4DAFD /* Runes */ = {
+		60010000000000000000000A /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				A14E27C62A8197FD00DAC15E /* RuneStropheNotesView.swift */,
-				A13E01182A76DDA0009F495E /* RuneDetailView.swift */,
-				A14E27B92A80590300DAC15E /* RuneStrophesView.swift */,
-				A14E27BB2A805BCD00DAC15E /* RuneStropheView.swift */,
+				300100000000000000000001,
+				300100000000000000000002,
+				300100000000000000000003,
+				300100000000000000000004,
+				300100000000000000000005,
 			);
-			path = Runes;
-			sourceTree = "<group>";
-		};
-		A199F6112A7FEDF700168F01 /* Utils */ = {
-			isa = PBXGroup;
-			children = (
-				A199F6122A7FEE0600168F01 /* DataMigration.swift */,
-			);
-			path = Utils;
-			sourceTree = "<group>";
-		};
-		A1AD0B3C2B62A2AE003F5B2E /* futhark keyboard */ = {
-			isa = PBXGroup;
-			children = (
-				A1AD0B3D2B62A2AE003F5B2E /* KeyboardViewController.swift */,
-				A1AD0B3F2B62A2AE003F5B2E /* Info.plist */,
-			);
-			path = "futhark keyboard";
-			sourceTree = "<group>";
-		};
-		A1EF26732A77ADBF00BA9F69 /* Tests */ = {
-			isa = PBXGroup;
-			children = (
-				A1EF26812A77AE1500BA9F69 /* UnitTests */,
-			);
-			path = Tests;
-			sourceTree = "<group>";
-		};
-		A1EF26812A77AE1500BA9F69 /* UnitTests */ = {
-			isa = PBXGroup;
-			children = (
-				A1EF267A2A77ADE600BA9F69 /* RunesControllerTests.swift */,
-				A1EF26842A77B03D00BA9F69 /* Runatal.xctestplan */,
-				A14E27C92A82381700DAC15E /* TranslationUnitTests.swift */,
-				A14E27CC2A82381700DAC15E /* DataMigrationTests.swift */,
-			);
-			path = UnitTests;
+			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		A13E00DC2A76BED6009F495E /* Runatal */ = {
+		500100000000000000000001 /* Runatal */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A13E01022A76BED7009F495E /* Build configuration list for PBXNativeTarget "Runatal" */;
+			buildConfigurationList = 800100000000000000000001;
 			buildPhases = (
-				A13E00D92A76BED6009F495E /* Sources */,
-				A13E00DA2A76BED6009F495E /* Frameworks */,
-				A13E00DB2A76BED6009F495E /* Resources */,
-				A153C73B2A797FD400B055B1 /* Embed Watch Content */,
-				A1C901452B61CDBD005A7090 /* Embed Foundation Extensions */,
+				540100000000000000000001 /* Sources */,
+				530100000000000000000001 /* Frameworks */,
+				550100000000000000000001 /* Resources */,
+				520100000000000000000002 /* Embed Foundation Extensions */,
+				520100000000000000000001 /* Embed Watch Content */,
 			);
-			buildRules = (
-			);
+			buildRules = ();
 			dependencies = (
-				A153C7542A7980F700B055B1 /* PBXTargetDependency */,
-				A1AD0B412B62A2AE003F5B2E /* PBXTargetDependency */,
+				510100000000000000000004,
+				510100000000000000000002,
 			);
 			name = Runatal;
+			packageProductDependencies = (
+				41A00000000000000000001,
+				41A00000000000000000002,
+				41A00000000000000000003,
+			);
 			productName = Runatal;
-			productReference = A13E00DD2A76BED6009F495E /* Runatal.app */;
+			productReference = 300100000000000000000001;
 			productType = "com.apple.product-type.application";
 		};
-		A153C7472A7980F600B055B1 /* RunatalWatchOs Watch App */ = {
+		500100000000000000000002 /* RunatalMac */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A153C7562A7980F700B055B1 /* Build configuration list for PBXNativeTarget "RunatalWatchOs Watch App" */;
+			buildConfigurationList = 800100000000000000000002;
 			buildPhases = (
-				A153C7442A7980F600B055B1 /* Sources */,
-				A153C7452A7980F600B055B1 /* Frameworks */,
-				A153C7462A7980F600B055B1 /* Resources */,
+				540100000000000000000002 /* Sources */,
+				530100000000000000000002 /* Frameworks */,
+				550100000000000000000002 /* Resources */,
 			);
-			buildRules = (
+			buildRules = ();
+			dependencies = ();
+			name = RunatalMac;
+			packageProductDependencies = (
+				42A00000000000000000001,
+				42A00000000000000000002,
+				42A00000000000000000003,
 			);
-			dependencies = (
-			);
-			name = "RunatalWatchOs Watch App";
-			productName = "RunatalWatchOs Watch App";
-			productReference = A153C7482A7980F600B055B1 /* RunatalWatchOs Watch App.app */;
+			productName = Runatal;
+			productReference = 300100000000000000000002;
 			productType = "com.apple.product-type.application";
 		};
-		A1AD0B3A2B62A2AE003F5B2E /* futhark keyboard */ = {
+		500100000000000000000003 /* RunatalWatch */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A1AD0B432B62A2AE003F5B2E /* Build configuration list for PBXNativeTarget "futhark keyboard" */;
+			buildConfigurationList = 800100000000000000000003;
 			buildPhases = (
-				A1AD0B372B62A2AE003F5B2E /* Sources */,
-				A1AD0B382B62A2AE003F5B2E /* Frameworks */,
-				A1AD0B392B62A2AE003F5B2E /* Resources */,
+				540100000000000000000003 /* Sources */,
+				530100000000000000000003 /* Frameworks */,
+				550100000000000000000003 /* Resources */,
 			);
-			buildRules = (
+			buildRules = ();
+			dependencies = ();
+			name = RunatalWatch;
+			packageProductDependencies = (
+				43A00000000000000000001,
+				43A00000000000000000002,
 			);
-			dependencies = (
+			productName = RunatalWatch;
+			productReference = 300100000000000000000003;
+			productType = "com.apple.product-type.application";
+		};
+		500100000000000000000004 /* FutharkKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 800100000000000000000004;
+			buildPhases = (
+				540100000000000000000004 /* Sources */,
+				530100000000000000000004 /* Frameworks */,
+				550100000000000000000004 /* Resources */,
 			);
-			name = "futhark keyboard";
-			productName = "futhark keyboard";
-			productReference = A1AD0B3B2B62A2AE003F5B2E /* futhark keyboard.appex */;
+			buildRules = ();
+			dependencies = ();
+			name = FutharkKeyboard;
+			packageProductDependencies = ();
+			productName = FutharkKeyboard;
+			productReference = 300100000000000000000004;
 			productType = "com.apple.product-type.app-extension";
 		};
-		A1EF26772A77ADE600BA9F69 /* RunatalTests */ = {
+		500100000000000000000005 /* RunatalTests */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = A1EF267E2A77ADE600BA9F69 /* Build configuration list for PBXNativeTarget "RunatalTests" */;
+			buildConfigurationList = 800100000000000000000005;
 			buildPhases = (
-				A1EF26742A77ADE600BA9F69 /* Sources */,
-				A1EF26752A77ADE600BA9F69 /* Frameworks */,
-				A1EF26762A77ADE600BA9F69 /* Resources */,
+				540100000000000000000005 /* Sources */,
+				530100000000000000000005 /* Frameworks */,
+				550100000000000000000005 /* Resources */,
 			);
-			buildRules = (
-			);
-			dependencies = (
-				A1EF267D2A77ADE600BA9F69 /* PBXTargetDependency */,
-			);
+			buildRules = ();
+			dependencies = ();
 			name = RunatalTests;
+			packageProductDependencies = (
+				44A00000000000000000001,
+			);
 			productName = RunatalTests;
-			productReference = A1EF26782A77ADE600BA9F69 /* RunatalTests.xctest */;
+			productReference = 300100000000000000000005;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		A13E00D52A76BED6009F495E /* Project object */ = {
+		700100000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
-				LastSwiftUpdateCheck = 1520;
-				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-					A13E00DC2A76BED6009F495E = {
-						CreatedOnToolsVersion = 14.3.1;
-					};
-					A153C7472A7980F600B055B1 = {
-						CreatedOnToolsVersion = 14.3.1;
-					};
-					A1AD0B3A2B62A2AE003F5B2E = {
-						CreatedOnToolsVersion = 15.2;
-					};
-					A1EF26772A77ADE600BA9F69 = {
-						CreatedOnToolsVersion = 14.3.1;
-						TestTargetID = A13E00DC2A76BED6009F495E;
-					};
-				};
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
 			};
-			buildConfigurationList = A13E00D82A76BED6009F495E /* Build configuration list for PBXProject "Runatal" */;
+			buildConfigurationList = 800100000000000000000000;
 			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
@@ -442,571 +428,494 @@
 				en,
 				Base,
 			);
-			mainGroup = A13E00D42A76BED6009F495E;
-			productRefGroup = A13E00DE2A76BED6009F495E /* Products */;
+			mainGroup = 600100000000000000000001;
+			packageReferences = (
+				400100000000000000000001 /* XCRemoteSwiftPackageReference "wurda-swift" */,
+				400100000000000000000002 /* XCRemoteSwiftPackageReference "wurda-design" */,
+			);
+			productRefGroup = 60010000000000000000000A;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				A13E00DC2A76BED6009F495E /* Runatal */,
-				A1EF26772A77ADE600BA9F69 /* RunatalTests */,
-				A153C7472A7980F600B055B1 /* RunatalWatchOs Watch App */,
-				A1AD0B3A2B62A2AE003F5B2E /* futhark keyboard */,
+				500100000000000000000001,
+				500100000000000000000002,
+				500100000000000000000003,
+				500100000000000000000004,
+				500100000000000000000005,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		A13E00DB2A76BED6009F495E /* Resources */ = {
+		550100000000000000000001 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1EF26882A78442200BA9F69 /* PrivacyPolicy.md in Resources */,
-				A13E01112A76CD1D009F495E /* ElderFuthark.json in Resources */,
-				A1EF26C02A79649100BA9F69 /* README.md in Resources */,
-				A199F61C2A802CC600168F01 /* RunePoems.json in Resources */,
-				A13E00E52A76BED7009F495E /* Assets.xcassets in Resources */,
+				110200000000000000000001,
+				110200000000000000000002,
+				110200000000000000000003,
+				110200000000000000000004,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A153C7462A7980F600B055B1 /* Resources */ = {
+		550100000000000000000002 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A199F61D2A802CC600168F01 /* RunePoems.json in Resources */,
-				A153C7592A7981A600B055B1 /* ElderFuthark.json in Resources */,
-				A153C74F2A7980F700B055B1 /* Assets.xcassets in Resources */,
+				120200000000000000000001,
+				120200000000000000000002,
+				120200000000000000000003,
+				120200000000000000000004,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A1AD0B392B62A2AE003F5B2E /* Resources */ = {
+		550100000000000000000003 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				130200000000000000000001,
+				130200000000000000000002,
+				130200000000000000000003,
+				130200000000000000000004,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A1EF26762A77ADE600BA9F69 /* Resources */ = {
+		550100000000000000000004 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				140200000000000000000001,
+				140200000000000000000002,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		550100000000000000000005 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		A13E00D92A76BED6009F495E /* Sources */ = {
+		540100000000000000000001 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A199F6192A80199000168F01 /* Strophe.swift in Sources */,
-				A199F60B2A7FD6A100168F01 /* RunatalModel.xcdatamodeld in Sources */,
-				A14E27BC2A805BCD00DAC15E /* RuneStropheView.swift in Sources */,
-				A13E01152A76CF3A009F495E /* RunesController.swift in Sources */,
-				A14E27C42A812F1100DAC15E /* Note.swift in Sources */,
-				A1723C562A88E5C800F4DAFD /* RunePoemStropheNotesView.swift in Sources */,
-				A1F011772A862F1C00CDEC20 /* MenuView.swift in Sources */,
-				A13E011B2A76E73F009F495E /* RunePoem.swift in Sources */,
-				A13E00E12A76BED6009F495E /* RunatalApp.swift in Sources */,
-				A1F011822A865C7A00CDEC20 /* RunePoemView.swift in Sources */,
-				A1F011792A863BEB00CDEC20 /* MenuController.swift in Sources */,
-				A1723C502A88D6A800F4DAFD /* RunePoemStrophesView.swift in Sources */,
-				A1F0117F2A8659D500CDEC20 /* RunePoemsController.swift in Sources */,
-				A13E01172A76CF41009F495E /* Rune.swift in Sources */,
-				A13E01192A76DDA0009F495E /* RuneDetailView.swift in Sources */,
-				A199F6162A7FEEC400168F01 /* CoreDataManager.swift in Sources */,
-				A14E27C12A812BC000DAC15E /* Translation.swift in Sources */,
-				A14E27BA2A80590300DAC15E /* RuneStrophesView.swift in Sources */,
-				A199F6132A7FEE0600168F01 /* DataMigration.swift in Sources */,
-				A14E27C72A8197FD00DAC15E /* RuneStropheNotesView.swift in Sources */,
-				A1723C542A88E06600F4DAFD /* RunePoemStropheView.swift in Sources */,
+				110100000000000000000001,
+				110100000000000000000002,
+				110100000000000000000003,
+				110100000000000000000004,
+				110100000000000000000005,
+				110100000000000000000006,
+				110100000000000000000007,
+				110100000000000000000008,
+				110100000000000000000009,
+				11010000000000000000000A,
+				11010000000000000000000B,
+				11010000000000000000000C,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A153C7442A7980F600B055B1 /* Sources */ = {
+		540100000000000000000002 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A153C74D2A7980F600B055B1 /* RunesListWatchView.swift in Sources */,
-				A199F60C2A7FD6A100168F01 /* RunatalModel.xcdatamodeld in Sources */,
-				A153C74B2A7980F600B055B1 /* RunatalWatchOsApp.swift in Sources */,
-				A153C75A2A7981AB00B055B1 /* RunePoem.swift in Sources */,
-				A153C75C2A7981AD00B055B1 /* RunesController.swift in Sources */,
-				A199F6142A7FEE0600168F01 /* DataMigration.swift in Sources */,
-				A199F6172A7FEEC400168F01 /* CoreDataManager.swift in Sources */,
-				A14E27C52A812F1100DAC15E /* Note.swift in Sources */,
-				A153C75B2A7981AB00B055B1 /* Rune.swift in Sources */,
-				A199F61A2A80199000168F01 /* Strophe.swift in Sources */,
-				A1F011802A8659D500CDEC20 /* RunePoemsController.swift in Sources */,
-				A14E27C22A812BC000DAC15E /* Translation.swift in Sources */,
-				A1F0117A2A863BEB00CDEC20 /* MenuController.swift in Sources */,
+				120100000000000000000001,
+				120100000000000000000002,
+				120100000000000000000003,
+				120100000000000000000004,
+				120100000000000000000005,
+				120100000000000000000006,
+				120100000000000000000007,
+				120100000000000000000008,
+				120100000000000000000009,
+				12010000000000000000000A,
+				12010000000000000000000B,
+				12010000000000000000000C,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A1AD0B372B62A2AE003F5B2E /* Sources */ = {
+		540100000000000000000003 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1AD0B3E2B62A2AE003F5B2E /* KeyboardViewController.swift in Sources */,
+				130100000000000000000001,
+				130100000000000000000002,
+				130100000000000000000003,
+				130100000000000000000004,
+				130100000000000000000005,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A1EF26742A77ADE600BA9F69 /* Sources */ = {
+		540100000000000000000004 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1EF267B2A77ADE600BA9F69 /* RunesControllerTests.swift in Sources */,
-				A14E27CA2A82381700DAC15E /* TranslationUnitTests.swift in Sources */,
-				A14E27CB2A82381700DAC15E /* DataMigrationTests.swift in Sources */,
+				140100000000000000000001,
+				140100000000000000000002,
+				140100000000000000000003,
+				140100000000000000000004,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		540100000000000000000005 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				150100000000000000000001,
+				150100000000000000000002,
+				150100000000000000000003,
+				150100000000000000000004,
+				150100000000000000000005,
+				150100000000000000000006,
+				150100000000000000000007,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		A153C7542A7980F700B055B1 /* PBXTargetDependency */ = {
+		510100000000000000000002 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			platformFilter = ios;
-			target = A153C7472A7980F600B055B1 /* RunatalWatchOs Watch App */;
-			targetProxy = A153C7532A7980F700B055B1 /* PBXContainerItemProxy */;
+			target = 500100000000000000000003;
+			targetProxy = 510100000000000000000001;
 		};
-		A1AD0B412B62A2AE003F5B2E /* PBXTargetDependency */ = {
+		510100000000000000000004 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
-			platformFilter = ios;
-			target = A1AD0B3A2B62A2AE003F5B2E /* futhark keyboard */;
-			targetProxy = A1AD0B402B62A2AE003F5B2E /* PBXContainerItemProxy */;
-		};
-		A1EF267D2A77ADE600BA9F69 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = A13E00DC2A76BED6009F495E /* Runatal */;
-			targetProxy = A1EF267C2A77ADE600BA9F69 /* PBXContainerItemProxy */;
+			target = 500100000000000000000004;
+			targetProxy = 510100000000000000000003;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		A13E01002A76BED7009F495E /* Debug */ = {
+		810000000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				ENABLE_TESTABILITY = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_DYNAMIC_NO_PIC = NO;
-				GCC_NO_COMMON_BLOCKS = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				GCC_PREPROCESSOR_DEFINITIONS = (
-					"DEBUG=1",
-					"$(inherited)",
-				);
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
-				MTL_FAST_MATH = YES;
+				MARKETING_VERSION = 2.0.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
-		A13E01012A76BED7009F495E /* Release */ = {
+		810000000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
 				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
+				COPY_PHASE_STRIP = YES;
+				CURRENT_PROJECT_VERSION = 5;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
+				MARKETING_VERSION = 2.0.0;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
-		A13E01032A76BED7009F495E /* Debug */ = {
+		810100000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Source/Runatal.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = 4V482C5WA8;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Rúnatal";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
-				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 13.3;
-				MARKETING_VERSION = 1.1.7;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				PRODUCT_NAME = Runatal;
+				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		A13E01042A76BED7009F495E /* Release */ = {
+		810100000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_EMBED_SWIFT_STANDARD_LIBRARIES = YES;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CODE_SIGN_ENTITLEMENTS = Source/Runatal.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = 4V482C5WA8;
-				ENABLE_HARDENED_RUNTIME = YES;
-				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "Rúnatal";
-				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.education";
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphoneos*]" = YES;
-				"INFOPLIST_KEY_UILaunchScreen_Generation[sdk=iphonesimulator*]" = YES;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphoneos*]" = UIStatusBarStyleDefault;
-				"INFOPLIST_KEY_UIStatusBarStyle[sdk=iphonesimulator*]" = UIStatusBarStyleDefault;
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				LD_RUNPATH_SEARCH_PATHS = "@executable_path/Frameworks";
-				"LD_RUNPATH_SEARCH_PATHS[sdk=macosx*]" = "@executable_path/../Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 13.3;
-				MARKETING_VERSION = 1.1.7;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
+				PRODUCT_NAME = Runatal;
+				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
-		A153C7572A7980F700B055B1 /* Debug */ = {
+		810200000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Platforms/macOS/RunatalMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal;
+				PRODUCT_NAME = Runatal;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		810200000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "arm64 x86_64";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Platforms/macOS/RunatalMac.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.reference";
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal;
+				PRODUCT_NAME = Runatal;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		810300000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = 4V482C5WA8;
-				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = RunatalWatchOs;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Andskur.Runatal;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.1.7;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal.watchkitapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = RunatalWatch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
-				WATCHOS_DEPLOYMENT_TARGET = 9.4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
 			};
 			name = Debug;
 		};
-		A153C7582A7980F700B055B1 /* Release */ = {
+		810300000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
-				DEVELOPMENT_ASSET_PATHS = "";
-				DEVELOPMENT_TEAM = 4V482C5WA8;
-				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = RunatalWatchOs;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = Andskur.Runatal;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-				);
-				MARKETING_VERSION = 1.1.7;
+				INFOPLIST_KEY_WKRunsIndependentlyOfCompanionApp = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal.watchkitapp;
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				PRODUCT_NAME = RunatalWatch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 4;
-				VALIDATE_PRODUCT = YES;
-				WATCHOS_DEPLOYMENT_TARGET = 9.4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
 			};
 			name = Release;
 		};
-		A1AD0B442B62A2AE003F5B2E /* Debug */ = {
+		810400000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 4V482C5WA8;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "futhark keyboard/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "futhark keyboard";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "Andskur.Runatal.futhark-keyboard";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal.futhark-keyboard;
+				PRODUCT_NAME = FutharkKeyboard;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
-		A1AD0B452B62A2AE003F5B2E /* Release */ = {
+		810400000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 4V482C5WA8;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "futhark keyboard/Info.plist";
-				INFOPLIST_KEY_CFBundleDisplayName = "futhark keyboard";
-				INFOPLIST_KEY_NSHumanReadableCopyright = "";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.2;
-				LD_RUNPATH_SEARCH_PATHS = (
-					"$(inherited)",
-					"@executable_path/Frameworks",
-					"@executable_path/../../Frameworks",
-				);
-				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = "Andskur.Runatal.futhark-keyboard";
-				PRODUCT_NAME = "$(TARGET_NAME)";
+				INFOPLIST_KEY_CFBundleDisplayName = Runatal;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Andskur.Runatal.futhark-keyboard;
+				PRODUCT_NAME = FutharkKeyboard;
 				SDKROOT = iphoneos;
 				SKIP_INSTALL = YES;
-				SWIFT_EMIT_LOC_STRINGS = YES;
-				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		A1EF267F2A77ADE600BA9F69 /* Debug */ = {
+		810500000000000000000001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 4V482C5WA8;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				MACOSX_DEPLOYMENT_TARGET = 13.3;
-				MARKETING_VERSION = 1.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Andskur.RunatalTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runatal.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runatal";
+				SDKROOT = macosx;
 			};
 			name = Debug;
 		};
-		A1EF26802A77ADE600BA9F69 /* Release */ = {
+		810500000000000000000002 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = 4V482C5WA8;
 				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
-				MACOSX_DEPLOYMENT_TARGET = 13.3;
-				MARKETING_VERSION = 1.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = Andskur.RunatalTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
-				SDKROOT = auto;
-				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
-				SWIFT_EMIT_LOC_STRINGS = NO;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Runatal.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Runatal";
+				SDKROOT = macosx;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		A13E00D82A76BED6009F495E /* Build configuration list for PBXProject "Runatal" */ = {
+		800100000000000000000000 = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A13E01002A76BED7009F495E /* Debug */,
-				A13E01012A76BED7009F495E /* Release */,
+				810000000000000000000001 /* Debug */,
+				810000000000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A13E01022A76BED7009F495E /* Build configuration list for PBXNativeTarget "Runatal" */ = {
+		800100000000000000000001 = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A13E01032A76BED7009F495E /* Debug */,
-				A13E01042A76BED7009F495E /* Release */,
+				810100000000000000000001 /* Debug */,
+				810100000000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A153C7562A7980F700B055B1 /* Build configuration list for PBXNativeTarget "RunatalWatchOs Watch App" */ = {
+		800100000000000000000002 = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A153C7572A7980F700B055B1 /* Debug */,
-				A153C7582A7980F700B055B1 /* Release */,
+				810200000000000000000001 /* Debug */,
+				810200000000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1AD0B432B62A2AE003F5B2E /* Build configuration list for PBXNativeTarget "futhark keyboard" */ = {
+		800100000000000000000003 = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A1AD0B442B62A2AE003F5B2E /* Debug */,
-				A1AD0B452B62A2AE003F5B2E /* Release */,
+				810300000000000000000001 /* Debug */,
+				810300000000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A1EF267E2A77ADE600BA9F69 /* Build configuration list for PBXNativeTarget "RunatalTests" */ = {
+		800100000000000000000004 = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A1EF267F2A77ADE600BA9F69 /* Debug */,
-				A1EF26802A77ADE600BA9F69 /* Release */,
+				810400000000000000000001 /* Debug */,
+				810400000000000000000002 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		800100000000000000000005 = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				810500000000000000000001 /* Debug */,
+				810500000000000000000002 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 
-/* Begin XCVersionGroup section */
-		A199F6092A7FD6A100168F01 /* RunatalModel.xcdatamodeld */ = {
-			isa = XCVersionGroup;
-			children = (
-				A199F60A2A7FD6A100168F01 /* RunatalModel.xcdatamodel */,
-			);
-			currentVersion = A199F60A2A7FD6A100168F01 /* RunatalModel.xcdatamodel */;
-			name = RunatalModel.xcdatamodeld;
-			path = DB/RunatalModel.xcdatamodeld;
-			sourceTree = "<group>";
-			versionGroupType = wrapper.xcdatamodel;
+/* Begin XCRemoteSwiftPackageReference section */
+		400100000000000000000001 /* XCRemoteSwiftPackageReference "wurda-swift" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/andskur/wurda-swift.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.13.0;
+			};
 		};
-/* End XCVersionGroup section */
+		400100000000000000000002 /* XCRemoteSwiftPackageReference "wurda-design" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/andskur/wurda-design.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.1.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		41A00000000000000000001 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000001;
+			productName = Wurda;
+		};
+		41A00000000000000000002 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000002;
+			productName = WurdaDesign;
+		};
+		41A00000000000000000003 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000002;
+			productName = WurdaDesignUI;
+		};
+		42A00000000000000000001 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000001;
+			productName = Wurda;
+		};
+		42A00000000000000000002 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000002;
+			productName = WurdaDesign;
+		};
+		42A00000000000000000003 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000002;
+			productName = WurdaDesignUI;
+		};
+		43A00000000000000000001 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000001;
+			productName = Wurda;
+		};
+		43A00000000000000000002 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000002;
+			productName = WurdaDesign;
+		};
+		44A00000000000000000001 = {
+			isa = XCSwiftPackageProductDependency;
+			package = 400100000000000000000001;
+			productName = Wurda;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
-	rootObject = A13E00D52A76BED6009F495E /* Project object */;
+	rootObject = 700100000000000000000001 /* Project object */;
 }

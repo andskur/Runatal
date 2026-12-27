@@ -1,0 +1,15 @@
+Runatal 2.0.0 is a completely rebuilt app on Wurda.
+
+What changed:
+- Replaced the old unattributed rune texts and translations with sourced, signed Wurda packs.
+- The old translations and Russian localization are removed for now. Version 2.0.0 is English only; the app uses a string catalog so translations can return later.
+- Added Younger Futhark (long-branch and short-twig) and Anglo-Saxon runes alongside Elder Futhark, with disputed meanings, kennings, cross-alphabet links, and related inscriptions.
+- Added all five rune poems, including the Abecedarium Nordmannicum, with original text, approved English translations, and edition details.
+- Added Write to convert between letters and runes for Proto-Germanic, Old Norse, and Old English.
+- Added Finds with six curated historical inscriptions, including Bø church (N A104) and the Thames scramasax (OE-GB-52).
+- Rebuilt the iPhone and iPad rune keyboard from wurda-alphabet with no Open Access and no network access.
+- Added a native Mac app (Apple silicon and Intel, sandboxed) and updated the standalone Apple Watch app.
+
+System requirements: iOS 17, iPadOS 17, macOS 14, or watchOS 27.
+
+When updating from 1.1.7, Runatal automatically removes the old local database files on first launch. Your keyboard stays enabled because the bundle identifiers are unchanged.
