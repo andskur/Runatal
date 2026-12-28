@@ -19,12 +19,15 @@ public struct WriteView: View {
     }
 
     @State private var language: WriteLanguage = .oldNorse
+    @State private var oldNorseScript: OldNorseWriteScript = .longBranch
     @State private var direction: DirectionMode = .write
     @State private var inputText: String = "konungr"
     @State private var writeOutput: WriteOutput?
     @State private var readOutput: ReadResult?
     @State private var errorMessage: String?
     @State private var copiedFeedback = false
+    @State private var copiedStavelessNotice = false
+    @State private var copiedVariantId: String?
     @State private var shareImage: Image?
     @State private var showShareSheet = false
 
@@ -44,6 +47,19 @@ public struct WriteView: View {
                         inputText = newLang.sampleWord
                     }
                     recompute()
+                }
+
+                if language == .oldNorse {
+                    Picker("Runes", selection: $oldNorseScript) {
+                        ForEach(OldNorseWriteScript.allCases) { script in
+                            Text(script.title).tag(script)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .onChange(of: oldNorseScript) { _, _ in
+                        copiedStavelessNotice = false
+                        recompute()
+                    }
                 }
 
                 Picker("Direction", selection: $direction) {
@@ -116,9 +132,13 @@ public struct WriteView: View {
             #if DEBUG
             if let debugLang = store.debugWriteLanguage {
                 language = debugLang
+                if let ws = store.debugWriteScript {
+                    oldNorseScript = ws
+                }
                 inputText = store.debugWriteText ?? debugLang.sampleWord
                 store.debugWriteLanguage = nil
                 store.debugWriteText = nil
+                store.debugWriteScript = nil
                 recompute()
                 return
             }
@@ -133,11 +153,14 @@ public struct WriteView: View {
     private func writeResultCards(_ output: WriteOutput) -> some View {
         let primary = output.primary
         let status = primary.label.kind.rawValue
+        let isStaveless = StavelessFont.isStavelessScript(output.primaryScriptId)
+        let displayedText = isStaveless ? StavelessFont.displayText(primary.text) : primary.text
+        let pairingLabel = language.primaryPairingLabel(oldNorseScript: oldNorseScript)
 
         // Dark rune result panel matching Write.png
         VStack(alignment: .leading, spacing: WurdaSpace.s2) {
-            Text(primary.text)
-                .font(WurdaTypography.custom(WurdaFonts.notoSansRunic, size: 36, relativeTo: .largeTitle))
+            Text(displayedText)
+                .runatalRunicFont(scriptId: output.primaryScriptId, baseSize: 36, relativeTo: .largeTitle)
                 .foregroundStyle(WurdaColor.runePanelFg)
                 .textSelection(.enabled)
 
@@ -149,7 +172,7 @@ public struct WriteView: View {
 
             HStack(spacing: WurdaSpace.s2) {
                 RunatalStatusPill(status, isAttested: status == "attested")
-                Text(language.primaryPairingLabel)
+                Text(pairingLabel)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.runePanelMeta)
             }
@@ -161,25 +184,41 @@ public struct WriteView: View {
                 .fill(WurdaColor.runePanelBg)
         )
 
-        HStack(spacing: WurdaSpace.s3) {
-            Button(copiedFeedback ? "Copied" : "Copy runes") {
-                copyToPasteboard(primary.text)
-                copiedFeedback = true
-                Task {
-                    try? await Task.sleep(for: .seconds(1.5))
-                    copiedFeedback = false
+        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+            HStack(spacing: WurdaSpace.s3) {
+                Button(copiedFeedback ? "Copied" : "Copy runes") {
+                    copyToPasteboard(displayedText)
+                    copiedFeedback = true
+                    if isStaveless {
+                        copiedStavelessNotice = true
+                    }
+                    Task {
+                        try? await Task.sleep(for: .seconds(1.8))
+                        copiedFeedback = false
+                    }
+                }
+                .buttonStyle(WurdaPrimaryButtonStyle())
+
+                if let rendered = renderRuneCardImage(
+                    runes: displayedText,
+                    translit: primary.transliteration,
+                    subtitle: pairingLabel,
+                    scriptId: output.primaryScriptId
+                ) {
+                    ShareLink(
+                        item: rendered,
+                        preview: SharePreview(displayedText, image: rendered)
+                    ) {
+                        Text("Share image")
+                    }
+                    .buttonStyle(WurdaSecondaryButtonStyle())
                 }
             }
-            .buttonStyle(WurdaPrimaryButtonStyle())
 
-            if let rendered = renderRuneCardImage(runes: primary.text, translit: primary.transliteration, subtitle: language.primaryPairingLabel) {
-                ShareLink(
-                    item: rendered,
-                    preview: SharePreview(primary.text, image: rendered)
-                ) {
-                    Text("Share image")
-                }
-                .buttonStyle(WurdaSecondaryButtonStyle())
+            if copiedStavelessNotice {
+                Text(StavelessFont.copyNotice)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
             }
         }
 
@@ -189,15 +228,36 @@ public struct WriteView: View {
                     if idx > 0 {
                         Divider()
                     }
-                    HStack {
+                    let varIsStaveless = StavelessFont.isStavelessScript(item.scriptId)
+                    let varText = varIsStaveless ? StavelessFont.displayText(item.result.text) : item.result.text
+                    HStack(spacing: WurdaSpace.s2) {
                         Text(item.label)
                             .font(WurdaTypography.body)
                             .foregroundStyle(WurdaColor.textSecondary)
                         Spacer()
-                        Text(item.result.text)
-                            .wurdaRunicFont(baseSize: 22, relativeTo: .title3)
+                        Text(varText)
+                            .runatalRunicFont(scriptId: item.scriptId, baseSize: 22, relativeTo: .title3)
                             .foregroundStyle(WurdaColor.textPrimary)
                             .textSelection(.enabled)
+                        Button {
+                            copyToPasteboard(varText)
+                            copiedVariantId = item.scriptId
+                            if varIsStaveless {
+                                copiedStavelessNotice = true
+                            }
+                            Task {
+                                try? await Task.sleep(for: .seconds(1.5))
+                                if copiedVariantId == item.scriptId {
+                                    copiedVariantId = nil
+                                }
+                            }
+                        } label: {
+                            Image(systemName: copiedVariantId == item.scriptId ? "checkmark" : "doc.on.doc")
+                                .font(.caption)
+                                .foregroundStyle(WurdaColor.textMuted)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Copy \(item.label) runes")
                     }
                 }
             }
@@ -234,16 +294,20 @@ public struct WriteView: View {
 
     #if os(macOS)
     private var macRunePalette: some View {
-        let letters = store.letters(for: language == .protoGermanic ? "elder-futhark" : (language == .oldNorse ? "younger-futhark.long-branch" : "anglo-frisian-futhorc"))
+        let scriptId = language.primaryScriptId(oldNorseScript: oldNorseScript)
+        let letters = store.letters(for: scriptId)
         return SectionCard(title: "Rune palette") {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 8), spacing: 6) {
                 ForEach(letters, id: \.id) { letter in
+                    let glyph = StavelessFont.isStavelessScript(scriptId)
+                        ? StavelessFont.displayText(letter.char ?? "")
+                        : (letter.char ?? "")
                     Button {
-                        inputText.append(letter.char ?? "")
+                        inputText.append(glyph)
                     } label: {
                         VStack(spacing: 2) {
-                            Text(letter.char ?? "")
-                                .wurdaRunicFont(baseSize: 20, relativeTo: .body)
+                            Text(glyph)
+                                .runatalRunicFont(scriptId: scriptId, baseSize: 20, relativeTo: .body)
                             Text(letter.translit)
                                 .font(.caption2)
                                 .foregroundStyle(WurdaColor.textMuted)
@@ -287,10 +351,10 @@ public struct WriteView: View {
         }
         do {
             if direction == .write {
-                writeOutput = try store.write(text: trimmed, language: language)
+                writeOutput = try store.write(text: trimmed, language: language, oldNorseScript: oldNorseScript)
                 readOutput = nil
             } else {
-                readOutput = try store.read(runes: trimmed, language: language)
+                readOutput = try store.read(runes: trimmed, language: language, oldNorseScript: oldNorseScript)
                 writeOutput = nil
             }
             errorMessage = nil
@@ -309,10 +373,10 @@ public struct WriteView: View {
     }
 
     @MainActor
-    private func renderRuneCardImage(runes: String, translit: String, subtitle: String) -> Image? {
+    private func renderRuneCardImage(runes: String, translit: String, subtitle: String, scriptId: String) -> Image? {
         let card = VStack(alignment: .leading, spacing: 12) {
             Text(runes)
-                .font(WurdaTypography.custom(WurdaFonts.notoSansRunic, size: 42, relativeTo: .largeTitle))
+                .runatalRunicFont(scriptId: scriptId, baseSize: 42, relativeTo: .largeTitle)
                 .foregroundStyle(.white)
             if !translit.isEmpty {
                 Text(translit)

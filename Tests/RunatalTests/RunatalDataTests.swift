@@ -140,7 +140,7 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertEqual(pg.primary.text, "ᚹᚢᛚᚠᚨᛉ")
         let on = try store.write(text: "konungr", language: .oldNorse)
         XCTAssertFalse(on.primary.text.isEmpty)
-        XCTAssertEqual(on.variants.count, 2)
+        XCTAssertEqual(on.variants.count, 3)
         for v in on.variants {
             XCTAssertFalse(v.result.text.isEmpty, "empty variant \(v.label)")
         }
@@ -299,6 +299,7 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertEqual(store.selectedTab, .runes)
         XCTAssertEqual(store.runesPath, ["med.kaun"])
         XCTAssertEqual(store.selectedRuneId, "med.kaun")
+        XCTAssertEqual(store.selectedScriptTab, .medieval)
 
         store.openRune(letterId: "elder.fehu")
         XCTAssertEqual(store.runesPath, ["med.kaun", "elder.fehu"])
@@ -307,10 +308,44 @@ final class RunatalDataTests: XCTestCase {
         store.openRune(letterId: "yf-sl.fe")
         XCTAssertEqual(store.runesPath.last, "yf-sl.fe")
         XCTAssertEqual(store.selectedScriptTab, .younger)
+        XCTAssertEqual(store.youngerForm, .staveless)
 
         store.openPoem(id: "icelandic")
         XCTAssertEqual(store.selectedTab, .poems)
         XCTAssertEqual(store.poemsPath, ["icelandic"])
+    }
+
+    @MainActor
+    func testStavelessAndMedievalScriptsRuneBlocksAndWrite() throws {
+        let store = try Self.makeStore()
+
+        let staveless = store.letters(for: "younger-futhark.staveless")
+        XCTAssertEqual(staveless.count, 16)
+        XCTAssertEqual(staveless.first { $0.id == "yf-sl.madr" }?.char, "\u{16D8}")
+        XCTAssertEqual(staveless.first { $0.id == "yf-sl.yr" }?.char, "\u{16E6}")
+        XCTAssertEqual(StavelessFont.displayText("\u{16D9}\u{16E7}"), "\u{16D8}\u{16E6}")
+
+        let medieval = store.letters(for: "medieval-runes")
+        XCTAssertEqual(medieval.count, 29)
+        let ae = try XCTUnwrap(store.runeBlock(for: "med.ae"))
+        let oe = try XCTUnwrap(store.runeBlock(for: "med.oe"))
+        let eng = try XCTUnwrap(store.runeBlock(for: "med.eng"))
+        XCTAssertFalse(ae.sounds.isEmpty)
+        XCTAssertFalse(oe.sounds.isEmpty)
+        XCTAssertFalse(eng.sounds.isEmpty)
+
+        // Write Old Norse in staveless and medieval runes.
+        let slWrite = try store.write(text: "konungʀ", language: .oldNorse, oldNorseScript: .staveless)
+        XCTAssertEqual(slWrite.primaryScriptId, "younger-futhark.staveless")
+        XCTAssertEqual(slWrite.primary.text, "ᚴᚢᚿᚢᚴ\u{16E6}")
+        XCTAssertTrue(slWrite.primary.text.contains("\u{16E6}"), "Expected U+16E6 for staveless R in '\(slWrite.primary.text)'")
+
+        let slMadr = try store.write(text: "maðr", language: .oldNorse, oldNorseScript: .staveless)
+        XCTAssertTrue(slMadr.primary.text.contains("\u{16D8}"), "Expected U+16D8 for staveless m in '\(slMadr.primary.text)'")
+
+        let medWrite = try store.write(text: "konungr", language: .oldNorse, oldNorseScript: .medieval)
+        XCTAssertEqual(medWrite.primaryScriptId, "medieval-runes")
+        XCTAssertEqual(medWrite.primary.text, "ᚴᚮᚿᚢᚿᚵᚱ")
     }
 
     @MainActor

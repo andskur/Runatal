@@ -13,8 +13,10 @@ SHARED_CORE = [
     "RuneRelationsResolver.swift",
     "RunatalEngine.swift",
     "RunatalStore.swift",
+    "StavelessFont.swift",
 ]
 SHARED_VIEWS = [
+    "RunatalFontHelpers.swift",
     "RunatalRootView.swift",
     "RunesView.swift",
     "RuneDetailView.swift",
@@ -26,6 +28,7 @@ SHARED_VIEWS = [
 SHARED_RESOURCES = [
     "PrivacyInfo.xcprivacy",
     "Localizable.xcstrings",
+    "BabelStoneRunicStaveless.ttf",
 ]
 KEYBOARD_SOURCES = [
     ("Keyboard/KeyboardViewController.swift", "KeyboardViewController.swift"),
@@ -59,7 +62,12 @@ def build_pbxproj() -> str:
     for i, name in enumerate(SHARED_RESOURCES, 1):
         rid = uid("2003", i)
         res_refs[name] = rid
-        ftype = "text.xml" if name.endswith(".xcprivacy") else "text.json.xcstrings"
+        if name.endswith(".xcprivacy"):
+            ftype = "text.xml"
+        elif name.endswith(".ttf"):
+            ftype = "file"
+        else:
+            ftype = "text.json.xcstrings"
         fr_lines.append(f'\t\t{rid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = {ftype}; path = "{name}"; sourceTree = "<group>"; }};')
 
     # Platform files
@@ -123,7 +131,7 @@ def build_pbxproj() -> str:
     mac_src_bfs = add_bf("1201", [(mac_app_ref, "RunatalMacApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS])
     mac_res_bfs = add_bf("1202", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
-    watch_src_bfs = add_bf("1301", [(watch_app_ref, "RunatalWatchApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE])
+    watch_src_bfs = add_bf("1301", [(watch_app_ref, "RunatalWatchApp.swift"), (view_refs["RunatalFontHelpers.swift"], "RunatalFontHelpers.swift")] + [(core_refs[n], n) for n in SHARED_CORE])
     watch_res_bfs = add_bf("1302", [(watch_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])

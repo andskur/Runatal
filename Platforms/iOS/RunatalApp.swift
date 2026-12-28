@@ -7,6 +7,7 @@ struct RunatalApp: App {
 
     init() {
         WurdaFonts.registerAll()
+        StavelessFont.registerIfNeeded()
     }
 
     var body: some Scene {

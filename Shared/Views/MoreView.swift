@@ -152,7 +152,8 @@ public struct MoreView: View {
     }
 
     private var sourcesView: some View {
-        ScrollView {
+        let stavelessCredit = StavelessFont.creditMetadata()
+        return ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
                 SectionCard(title: "Licence") {
                     Text(store.packLicence)
@@ -161,6 +162,50 @@ public struct MoreView: View {
                     Text("Scandinavian inscription records come from Samnordisk runtextdatabas (Rundata 3.1), Uppsala University, under ODbL 1.0 and DbCL 1.0.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
+                }
+                SectionCard(title: "Fonts") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("BabelStone Runic Staveless")
+                            .font(WurdaTypography.bodySemibold)
+                            .foregroundStyle(WurdaColor.textPrimary)
+                        Text(stavelessCredit.version)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                        Text(stavelessCredit.copyright)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                        Text("SIL Open Font License 1.1. Staveless runes share Unicode code points with short-twig runes (m at U+16D8, R at U+16E6).")
+                            .font(WurdaTypography.label)
+                            .foregroundStyle(WurdaColor.textMuted)
+                        HStack(spacing: WurdaSpace.s3) {
+                            if let site = URL(string: "https://www.babelstone.co.uk/Fonts/Runic.html") {
+                                Link("Font page", destination: site)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                            }
+                            if let ofl = stavelessCredit.licenseURL {
+                                Link("OFL 1.1", destination: ofl)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                            }
+                        }
+                        DisclosureGroup("SIL Open Font License 1.1") {
+                            Text(stavelessCredit.license)
+                                .font(.caption2)
+                                .foregroundStyle(WurdaColor.textMuted)
+                                .padding(.top, 4)
+                        }
+                        .font(WurdaTypography.label)
+                    }
+                    Divider()
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Noto Sans Runic")
+                            .font(WurdaTypography.bodySemibold)
+                            .foregroundStyle(WurdaColor.textPrimary)
+                        Text("SIL Open Font License 1.1")
+                            .font(WurdaTypography.label)
+                            .foregroundStyle(WurdaColor.textMuted)
+                    }
                 }
                 SectionCard(title: "Sources") {
                     ForEach(Array(store.poemSources.enumerated()), id: \.element.id) { idx, work in

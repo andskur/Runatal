@@ -34,7 +34,8 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
 
 public struct WriteOutput: Sendable {
     public let primary: WriteResult
-    public let variants: [(label: String, result: WriteResult)]
+    public let primaryScriptId: String
+    public let variants: [(label: String, scriptId: String, result: WriteResult)]
 }
 
 public struct NA104KenningEntry: Identifiable, Sendable {
@@ -63,6 +64,7 @@ public final class RunatalStore {
 
     public var scriptsById: [String: ScriptSummary] = [:]
     public var runeBlocksById: [String: RuneBlock] = [:]
+    public var runeSourcesById: [String: [LoreWork]] = [:]
     public var poemSummaries: [LorePoemSummary] = []
     public var loadedPoems: [String: LorePoem] = [:]
     public var poemSources: [LoreWork] = []
@@ -80,6 +82,7 @@ public final class RunatalStore {
     #if DEBUG
     public var debugWriteLanguage: WriteLanguage?
     public var debugWriteText: String?
+    public var debugWriteScript: OldNorseWriteScript?
     #endif
 
     public private(set) var engine: RunatalEngine?
@@ -97,6 +100,7 @@ public final class RunatalStore {
             self.engine = loaded
             self.scriptsById = snapshot.scriptsById
             self.runeBlocksById = snapshot.runeBlocksById
+            self.runeSourcesById = snapshot.runeSourcesById
             self.poemSummaries = snapshot.poemSummaries
             self.loadedPoems = snapshot.loadedPoems
             self.poemSources = snapshot.poemSources
@@ -128,6 +132,7 @@ public final class RunatalStore {
         self.engine = engine
         self.scriptsById = snapshot.scriptsById
         self.runeBlocksById = snapshot.runeBlocksById
+        self.runeSourcesById = snapshot.runeSourcesById
         self.poemSummaries = snapshot.poemSummaries
         self.loadedPoems = snapshot.loadedPoems
         self.poemSources = snapshot.poemSources
@@ -143,6 +148,7 @@ public final class RunatalStore {
         switch selectedScriptTab {
         case .elder: return "elder-futhark"
         case .younger: return youngerForm.scriptId
+        case .medieval: return "medieval-runes"
         case .angloSaxon: return "anglo-frisian-futhorc"
         }
     }
@@ -177,27 +183,37 @@ public final class RunatalStore {
         return finds.filter { ids.contains($0.id) }
     }
 
-    public func write(text: String, language: WriteLanguage) throws -> WriteOutput {
+    public func write(
+        text: String,
+        language: WriteLanguage,
+        oldNorseScript: OldNorseWriteScript = .longBranch
+    ) throws -> WriteOutput {
         guard let wurda = engine?.wurda else {
             throw RunatalLoadError.missingRuneLorePack
         }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let primary = try wurda.write(WriteRequest(textOrId: trimmed, pairing: language.primaryPairing, trace: true))
-        var variants: [(label: String, result: WriteResult)] = []
-        for v in language.variantPairings {
+        let primaryPairing = language.primaryPairing(oldNorseScript: oldNorseScript)
+        let primaryScriptId = language.primaryScriptId(oldNorseScript: oldNorseScript)
+        let primary = try wurda.write(WriteRequest(textOrId: trimmed, pairing: primaryPairing, trace: true))
+        var variants: [(label: String, scriptId: String, result: WriteResult)] = []
+        for v in language.variantPairings(oldNorseScript: oldNorseScript) {
             if let vr = try? wurda.write(WriteRequest(textOrId: trimmed, pairing: v.pairingId, trace: false)) {
-                variants.append((v.label, vr))
+                variants.append((v.label, v.scriptId, vr))
             }
         }
-        return WriteOutput(primary: primary, variants: variants)
+        return WriteOutput(primary: primary, primaryScriptId: primaryScriptId, variants: variants)
     }
 
-    public func read(runes: String, language: WriteLanguage) throws -> ReadResult {
+    public func read(
+        runes: String,
+        language: WriteLanguage,
+        oldNorseScript: OldNorseWriteScript = .longBranch
+    ) throws -> ReadResult {
         guard let wurda = engine?.wurda else {
             throw RunatalLoadError.missingRuneLorePack
         }
         let trimmed = runes.trimmingCharacters(in: .whitespacesAndNewlines)
-        return try wurda.read(ReadRequest(runes: trimmed, pairing: language.primaryPairing))
+        return try wurda.read(ReadRequest(runes: trimmed, pairing: language.primaryPairing(oldNorseScript: oldNorseScript)))
     }
 
     public func openRune(letterId: String) {
@@ -211,9 +227,11 @@ public final class RunatalStore {
             case "younger-futhark.short-twig":
                 selectedScriptTab = .younger
                 youngerForm = .shortTwig
-            case "younger-futhark.staveless", "medieval-runes":
+            case "younger-futhark.staveless":
                 selectedScriptTab = .younger
-                youngerForm = .longBranch
+                youngerForm = .staveless
+            case "medieval-runes":
+                selectedScriptTab = .medieval
             case "anglo-frisian-futhorc":
                 selectedScriptTab = .angloSaxon
             default:
@@ -272,6 +290,7 @@ public final class RunatalStore {
     private struct Snapshot: Sendable {
         let scriptsById: [String: ScriptSummary]
         let runeBlocksById: [String: RuneBlock]
+        let runeSourcesById: [String: [LoreWork]]
         let poemSummaries: [LorePoemSummary]
         let loadedPoems: [String: LorePoem]
         let poemSources: [LoreWork]
@@ -293,11 +312,15 @@ public final class RunatalStore {
         // Preload every rune block across all 6 runic scripts for instant navigation
         // and cross-alphabet link traversal (including short-twig, staveless, medieval).
         var blocks: [String: RuneBlock] = [:]
+        var runeSources: [String: [LoreWork]] = [:]
         for sid in RuneRelationsResolver.preferredScripts {
             guard let script = scriptsById[sid] else { continue }
             for letter in script.letters {
                 if let res = try? wurda.rune(letter.id, script: sid), let blk = res.blocks.first {
                     blocks[blk.letterId] = blk
+                    if !res.sources.isEmpty {
+                        runeSources[blk.letterId] = res.sources
+                    }
                 }
             }
         }
@@ -368,6 +391,7 @@ public final class RunatalStore {
         return Snapshot(
             scriptsById: scriptsById,
             runeBlocksById: blocks,
+            runeSourcesById: runeSources,
             poemSummaries: sortedSummaries,
             loadedPoems: loadedPoems,
             poemSources: allWorksById.values.sorted { $0.id < $1.id },
@@ -429,6 +453,11 @@ public final class RunatalStore {
             case "younger-st":
                 selectedScriptTab = .younger
                 youngerForm = .shortTwig
+            case "younger-sl":
+                selectedScriptTab = .younger
+                youngerForm = .staveless
+            case "medieval":
+                selectedScriptTab = .medieval
             case "anglo": selectedScriptTab = .angloSaxon
             default: break
             }
@@ -447,6 +476,9 @@ public final class RunatalStore {
             selectedTab = .write
             debugWriteLanguage = lang
             debugWriteText = value(after: "--write-text") ?? lang.sampleWord
+            if let ws = value(after: "--write-script"), let parsed = OldNorseWriteScript(rawValue: ws) {
+                debugWriteScript = parsed
+            }
         }
     }
     #endif
