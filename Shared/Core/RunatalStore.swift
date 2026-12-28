@@ -98,6 +98,8 @@ public final class RunatalStore {
     #endif
 
     public private(set) var engine: RunatalEngine?
+    private var photoLoadTask: Task<Void, Never>?
+    private var photosLoaded = false
     private var inscriptionsLoadTask: Task<Void, Never>?
     private var detailCache: [String: InscriptionResult] = [:]
 
@@ -135,8 +137,12 @@ public final class RunatalStore {
             let readyMs = (CFAbsoluteTimeGetCurrent() - startTime) * 1000
             fputs(String(format: "PERF: core ready in %.1f ms\n", readyMs), stderr)
 
-            // Start loading all inscriptions and photo index immediately off the main thread.
+            #if !os(watchOS)
+            // Start loading photo index and inscriptions off the main thread on iOS/iPadOS/macOS only.
+            // watchOS has no inscriptions list or photos.
+            self.startPhotosLoad(bundle: bundle)
             self.startInscriptionsLoad(bundle: bundle)
+            #endif
 
             #if DEBUG
             Task { @MainActor [weak self] in
@@ -148,12 +154,67 @@ public final class RunatalStore {
         }
     }
 
+    public func ensurePhotosLoaded(bundle: Bundle = .main) async {
+        #if os(watchOS)
+        return
+        #else
+        if photosLoaded { return }
+        if photoLoadTask == nil {
+            startPhotosLoad(bundle: bundle)
+        }
+        await photoLoadTask?.value
+        #endif
+    }
+
     public func ensureInscriptionsLoaded(bundle: Bundle = .main) async {
+        #if os(watchOS)
+        return
+        #else
         if !allInscriptions.isEmpty { return }
         if inscriptionsLoadTask == nil {
             startInscriptionsLoad(bundle: bundle)
         }
         await inscriptionsLoadTask?.value
+        #endif
+    }
+
+    #if !os(watchOS)
+    private func startPhotosLoad(bundle: Bundle) {
+        guard !photosLoaded, photoLoadTask == nil else { return }
+        photoLoadTask = Task { @MainActor [weak self] in
+            let p0 = CFAbsoluteTimeGetCurrent()
+            let loadedStore = await Task.detached(priority: .userInitiated) {
+                InscriptionPhotoStore.loadFromBundle(subdirectory: "Photos", bundle: bundle)
+            }.value
+            let photoMs = (CFAbsoluteTimeGetCurrent() - p0) * 1000
+            guard let self else { return }
+            self.photoStore = loadedStore
+            self.photosLoaded = true
+            self.photoLoadTask = nil
+            // If inscriptions finished indexing before photos, attach thumbnail URLs now.
+            if !self.allInscriptions.isEmpty && !loadedStore.firstLocalPhotoURLByID.isEmpty {
+                let urls = loadedStore.firstLocalPhotoURLByID
+                let updated = self.allInscriptions.map { item -> IndexedInscription in
+                    if let url = urls[item.id], item.thumbnailURL != url {
+                        return item.withThumbnailURL(url)
+                    }
+                    return item
+                }
+                self.allInscriptions = updated
+                var map: [String: IndexedInscription] = [:]
+                map.reserveCapacity(updated.count)
+                for item in updated { map[item.id] = item }
+                self.inscriptionsById = map
+            }
+            fputs(
+                String(
+                    format: "PERF: photos ready count=%d photoIndex=%.1fms\n",
+                    loadedStore.summary?.photoCount ?? 0,
+                    photoMs
+                ),
+                stderr
+            )
+        }
     }
 
     private func startInscriptionsLoad(bundle: Bundle) {
@@ -162,35 +223,29 @@ public final class RunatalStore {
         inscriptionsLoading = true
         inscriptionsError = nil
         let wurda = engine.wurda
-        let loadPhotos = true
 
         inscriptionsLoadTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.ensurePhotosLoaded(bundle: bundle)
+            let photoURLs = self.photoStore.firstLocalPhotoURLByID
             let t0 = CFAbsoluteTimeGetCurrent()
-            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<([IndexedInscription], InscriptionPhotoStore, Double, Double), Error> in
-                let p0 = CFAbsoluteTimeGetCurrent()
-                let photoStore = loadPhotos
-                    ? InscriptionPhotoStore.loadFromBundle(subdirectory: "Photos", bundle: bundle)
-                    : .empty
-                let photoMs = (CFAbsoluteTimeGetCurrent() - p0) * 1000
-
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<([IndexedInscription], Double), Error> in
                 let i0 = CFAbsoluteTimeGetCurrent()
                 do {
                     let list = try wurda.inscriptions()
                     let indexed = InscriptionsCatalog.buildIndex(
                         from: list.inscriptions,
-                        firstLocalPhotoURLByID: photoStore.firstLocalPhotoURLByID
+                        firstLocalPhotoURLByID: photoURLs
                     )
                     let indexMs = (CFAbsoluteTimeGetCurrent() - i0) * 1000
-                    return .success((indexed, photoStore, photoMs, indexMs))
+                    return .success((indexed, indexMs))
                 } catch {
                     return .failure(error)
                 }
             }.value
 
-            guard let self else { return }
             switch outcome {
-            case .success(let (indexed, photoStore, photoMs, indexMs)):
-                self.photoStore = photoStore
+            case .success(let (indexed, indexMs)):
                 self.allInscriptions = indexed
                 var map: [String: IndexedInscription] = [:]
                 map.reserveCapacity(indexed.count)
@@ -204,10 +259,8 @@ public final class RunatalStore {
                 let totalMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000
                 fputs(
                     String(
-                        format: "PERF: inscriptions ready count=%d photos=%d photoIndex=%.1fms listAndIndex=%.1fms total=%.1fms\n",
+                        format: "PERF: inscriptions ready count=%d listAndIndex=%.1fms total=%.1fms\n",
                         indexed.count,
-                        photoStore.summary?.photoCount ?? 0,
-                        photoMs,
                         indexMs,
                         totalMs
                     ),
@@ -215,10 +268,13 @@ public final class RunatalStore {
                 )
             case .failure(let error):
                 self.inscriptionsError = error.localizedDescription
+                // Clear handle so a subsequent ensureInscriptionsLoaded() can retry.
+                self.inscriptionsLoadTask = nil
             }
             self.inscriptionsLoading = false
         }
     }
+    #endif
 
     public func configure(with engine: RunatalEngine, photoFolderURL: URL? = nil) throws {
         let snapshot = try Self.buildSnapshot(from: engine.wurda)

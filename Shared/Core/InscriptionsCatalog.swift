@@ -233,6 +233,19 @@ public enum InscriptionsFormatting {
     private static let rundataStripMarks: Set<Character> = Set("()[]<>^|¶{}°¬")
     private static let rundataSeparators: Set<Character> = Set("·:×¤'+÷")
 
+    public static let featuredTitles: [String: String] = [
+        "n-a104": "Bø church",
+        "g-88": "Kylver stone",
+        "og-178": "Vadstena bracteate",
+        "dr-239": "Gørlev runestone",
+        "de-stol8": "Bone from Oldenburg",
+        "oe-gb-52": "Thames scramasax",
+    ]
+
+    public static let proposedReadings: [String: String] = [
+        "n-a104": "Guðrún",
+    ]
+
     public static func formatCount(_ count: Int) -> String {
         count.formatted(.number.locale(englishLocale))
     }
@@ -548,7 +561,7 @@ public struct IndexedInscription: Identifiable, Sendable {
     public let id: String
     public let signum: String
     public let corpus: String
-    public let age: InscriptionAgeFilter
+    public let age: InscriptionAgeFilter?
     public let region: InscriptionRegionFilter
     public let hasPhoto: Bool
     public let thumbnailURL: URL?
@@ -557,6 +570,23 @@ public struct IndexedInscription: Identifiable, Sendable {
     public let isStaveless: Bool
     public let searchHaystack: String
     public let summary: InscriptionSummary
+
+    public func withThumbnailURL(_ url: URL?) -> IndexedInscription {
+        IndexedInscription(
+            id: id,
+            signum: signum,
+            corpus: corpus,
+            age: age,
+            region: region,
+            hasPhoto: url != nil,
+            thumbnailURL: url,
+            metadataLine: metadataLine,
+            rowRunesLine: rowRunesLine,
+            isStaveless: isStaveless,
+            searchHaystack: searchHaystack,
+            summary: summary
+        )
+    }
 }
 
 /// Lightweight link target stored on rune pages pointing to inscriptions.
@@ -603,7 +633,7 @@ public enum InscriptionsCatalog {
 
         for summary in sorted {
             let corpus = recordCorpus(for: summary)
-            let age = InscriptionAgeFilter.age(forCorpus: corpus) ?? .early
+            let age = InscriptionAgeFilter.age(forCorpus: corpus)
             let region = InscriptionRegionFilter.region(corpus: corpus, countryCode: summary.findPlace.country)
             let thumb = firstLocalPhotoURLByID[summary.id]
             let metadata = InscriptionsFormatting.displayMetadataLine(
@@ -622,6 +652,7 @@ public enum InscriptionsCatalog {
 
             let place = InscriptionsFormatting.formatSummaryFindPlace(signum: summary.signum, findPlace: summary.findPlace)
             var hayParts: [String] = [summary.signum, place, summary.transliteration]
+            if let featured = InscriptionsFormatting.featuredTitles[summary.id] { hayParts.append(featured) }
             if let v = summary.findPlace.place, !v.isEmpty { hayParts.append(v) }
             if let v = summary.findPlace.parish, !v.isEmpty { hayParts.append(v) }
             if let v = summary.findPlace.district, !v.isEmpty { hayParts.append(v) }
@@ -677,7 +708,9 @@ public enum InscriptionsCatalog {
     public static func countByAge(_ items: [IndexedInscription]) -> [InscriptionAgeFilter: Int] {
         var counts: [InscriptionAgeFilter: Int] = [.all: items.count]
         for item in items {
-            counts[item.age, default: 0] += 1
+            if let age = item.age {
+                counts[age, default: 0] += 1
+            }
         }
         return counts
     }

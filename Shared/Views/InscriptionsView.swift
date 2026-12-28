@@ -62,8 +62,12 @@ public struct InscriptionsView: View {
         .onChange(of: store.allInscriptions.count) { _, _ in
             recomputeFilter()
         }
-        .onChange(of: query) { _, _ in
-            recomputeFilter()
+        .task(id: query) {
+            if !query.isEmpty {
+                try? await Task.sleep(for: .milliseconds(120))
+            }
+            guard !Task.isCancelled else { return }
+            await recomputeFilterAsync()
         }
         .onChange(of: selectedAge) { _, _ in
             recomputeFilter()
@@ -151,6 +155,7 @@ public struct InscriptionsView: View {
                     .menuIndicator(.hidden)
                     .fixedSize()
                     #endif
+                    .accessibilityLabel("Region filter, \(selectedRegion.title)")
                 }
             }
             .padding(.horizontal, WurdaSpace.s4)
@@ -206,7 +211,7 @@ public struct InscriptionsView: View {
                                 .padding(.leading, WurdaSpace.s4 + 60 + WurdaSpace.s3)
                         }
 
-                        Text("Based on Samnordisk runtextdatabas (Rundata, ODbL) and RuneS-Datenbank.")
+                        Text("Based on Samnordisk runtextdatabas (Rundata, ODbL) and RuneS-Datenbank (CC BY-SA 4.0).")
                             .font(WurdaTypography.small)
                             .foregroundStyle(WurdaColor.textMuted)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -304,8 +309,20 @@ public struct InscriptionsView: View {
         .contentShape(Rectangle())
     }
 
+    private func recomputeFilterAsync() async {
+        let items = store.allInscriptions
+        let q = query
+        let age = selectedAge
+        let region = selectedRegion
+        let photoOnly = withPhotoOnly
+        let next = await Task.detached(priority: .userInitiated) {
+            InscriptionsCatalog.filter(items, query: q, age: age, region: region, withPhotoOnly: photoOnly)
+        }.value
+        guard !Task.isCancelled else { return }
+        applyFiltered(next)
+    }
+
     private func recomputeFilter() {
-        let t0 = CFAbsoluteTimeGetCurrent()
         let next = InscriptionsCatalog.filter(
             store.allInscriptions,
             query: query,
@@ -313,13 +330,12 @@ public struct InscriptionsView: View {
             region: selectedRegion,
             withPhotoOnly: withPhotoOnly
         )
+        applyFiltered(next)
+    }
+
+    private func applyFiltered(_ next: [IndexedInscription]) {
         filtered = next
-        let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
-        if ms > 10 {
-            fputs(String(format: "PERF: filter(%d -> %d) in %.1f ms\n", store.allInscriptions.count, next.count, ms), stderr)
-        }
         if useSplitLayout, let current = store.selectedInscriptionId, !next.contains(where: { $0.id == current }) {
-            // Keep selected item if detail is already opened explicitly; otherwise select first visible.
             if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !withPhotoOnly && selectedAge == .all && selectedRegion == .all {
                 store.selectedInscriptionId = next.first(where: { $0.id == "dr-42" })?.id ?? next.first?.id
             }
@@ -383,6 +399,12 @@ public struct InscriptionDetailView: View {
                 .textSelection(.enabled)
                 #endif
                 .accessibilityAddTraits(.isHeader)
+        }
+
+        if let featuredTitle = InscriptionsFormatting.featuredTitles[ins.id] {
+            Text(featuredTitle)
+                .font(WurdaTypography.heading)
+                .foregroundStyle(WurdaColor.textSecondary)
         }
 
         let metadata = InscriptionsFormatting.displayMetadataLine(
@@ -508,8 +530,8 @@ public struct InscriptionDetailView: View {
                 }
             }
 
-            if ins.id == "n-a104" {
-                Text("Guðrún")
+            if let proposed = InscriptionsFormatting.proposedReadings[ins.id] {
+                Text(proposed)
                     .font(WurdaTypography.lemmaList)
                     .foregroundStyle(WurdaColor.runePanelFg)
                 RunatalStatusPill("proposed reading")
@@ -765,7 +787,7 @@ public struct InscriptionDetailView: View {
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
                 }
-                Text("Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), and RuneS-Datenbank.")
+                Text("Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), and RuneS-Datenbank (CC BY-SA 4.0).")
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textMuted)
                 if let sourceURL {
@@ -786,9 +808,8 @@ public struct InscriptionDetailView: View {
             let loaded = try await store.loadInscriptionDetail(inscriptionId)
             guard !Task.isCancelled else { return }
             inscription = loaded
-            // Ensure the background photo index has finished loading so deep links
-            // and rune-page links never miss an inscription's photo.
-            await store.ensureInscriptionsLoaded()
+            // Wait only for the fast photo index (~90-170 ms), not the full 6,690-row list.
+            await store.ensurePhotosLoaded()
             guard !Task.isCancelled else { return }
             let resolvedPhotos = await store.photoStore.content(for: loaded.id)
             if !Task.isCancelled {

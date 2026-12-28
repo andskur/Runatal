@@ -113,6 +113,10 @@ final class RunatalDataTests: XCTestCase {
     func testNA104LinksToExpectedSixRunesInOrder() throws {
         let store = try Self.makeStore()
         XCTAssertNotNil(store.inscriptionsById["n-a104"])
+        XCTAssertEqual(InscriptionsFormatting.featuredTitles["n-a104"], "Bø church")
+        XCTAssertEqual(InscriptionsFormatting.featuredTitles["g-88"], "Kylver stone")
+        XCTAssertEqual(InscriptionsFormatting.featuredTitles["og-178"], "Vadstena bracteate")
+        XCTAssertEqual(InscriptionsFormatting.proposedReadings["n-a104"], "Guðrún")
         let names = store.na104Kennings.map(\.runeName)
         XCTAssertEqual(names, ["kaun", "úr", "þurs", "reið", "úr", "nauðr"])
         XCTAssertFalse(store.icelandicParallels.isEmpty)
@@ -135,6 +139,7 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "medieval"), .medieval)
         XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "gotland-medieval"), .medieval)
         XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "old-english"), .angloSaxon)
+        XCTAssertNil(InscriptionAgeFilter.age(forCorpus: "unknown-corpus"))
 
         // Verify region grouping matches wurda-web/src/lib/inscriptionsFilter.ts
         XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "SE"), .sweden)

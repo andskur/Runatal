@@ -176,7 +176,7 @@ public struct MoreView: View {
                     Text("Scandinavian inscription records come from Samnordisk runtextdatabas (Rundata 3.1), Uppsala University, under ODbL 1.0 and DbCL 1.0.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
-                    Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities).")
+                    Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities, CC BY-SA 4.0).")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                 }
@@ -292,9 +292,27 @@ public struct MoreView: View {
                     }
                 }
                 SectionCard(title: "App code and libraries") {
-                    Text("Photo scripts, store, views, and rune completeness checks are adapted from wurda-dictionary-ui 1.1.0 under the MIT License.")
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.textSecondary)
+                    VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                        Text("Photo scripts, store, views, and rune completeness checks are adapted from wurda-dictionary-ui 1.1.0 (MIT License).")
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                        Text("Copyright (c) 2026 Wurda contributors.")
+                            .font(WurdaTypography.label)
+                            .foregroundStyle(WurdaColor.textMuted)
+                        DisclosureGroup("MIT License (wurda-dictionary-ui)") {
+                            Text("""
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+""")
+                            .font(.caption2)
+                            .foregroundStyle(WurdaColor.textMuted)
+                            .padding(.top, 4)
+                        }
+                        .font(WurdaTypography.label)
+                    }
                 }
             }
             .padding(WurdaSpace.s4)

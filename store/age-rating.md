@@ -21,4 +21,4 @@ Recommended rating: **4+** (all platforms).
 
 ## Notes for review
 
-Runatal is an offline historical and linguistic reference app presenting Elder Futhark, Younger Futhark, and Anglo-Saxon runes, medieval rune poems, and curated runic inscriptions. It contains no divination, fortune-telling, or modern esoteric claims.
+Runatal is an offline historical and linguistic reference app presenting Elder Futhark, Younger Futhark, Medieval, and Anglo-Saxon runes, medieval rune poems, and 6,690 runic inscriptions with offline museum and Wikimedia Commons photos. It contains no divination, fortune-telling, or modern esoteric claims.
