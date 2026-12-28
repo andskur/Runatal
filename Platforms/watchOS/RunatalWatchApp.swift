@@ -182,10 +182,6 @@ struct WatchRuneDetailView: View {
                             Text(gloss)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
-                        } else if block.meaning?.status == "disputed" {
-                            Text("disputed")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
                         } else if !sounds.isEmpty {
                             Text("Sound: \(sounds)")
                                 .font(.caption)

@@ -531,10 +531,9 @@ public struct InscriptionDetailView: View {
             }
 
             if let proposed = InscriptionsFormatting.proposedReadings[ins.id] {
-                Text(proposed)
-                    .font(WurdaTypography.lemmaList)
-                    .foregroundStyle(WurdaColor.runePanelFg)
-                RunatalStatusPill("proposed reading")
+                Text("Proposed reading: \(proposed)")
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.runePanelMeta)
             }
 
             if let notice = display.notice {

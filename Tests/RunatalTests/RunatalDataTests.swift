@@ -53,11 +53,15 @@ final class RunatalDataTests: XCTestCase {
     }
 
     @MainActor
-    func testPerthoIsMarkedDisputedWithExplanations() throws {
+    func testPerthoHasCompetingExplanations() throws {
         let store = try Self.makeStore()
         let pertho = try XCTUnwrap(store.runeBlock(for: "elder.pertho"))
-        XCTAssertEqual(pertho.meaning?.status, "disputed")
-        XCTAssertGreaterThanOrEqual(pertho.meaning?.competingExplanations.count ?? 0, 2)
+        let explanations = pertho.meaning?.competingExplanations ?? []
+        XCTAssertGreaterThanOrEqual(explanations.count, 2)
+        for exp in explanations {
+            XCTAssertFalse(exp.proposal.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            XCTAssertFalse(exp.proposedBy.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
     }
 
     @MainActor
@@ -462,14 +466,15 @@ final class RunatalDataTests: XCTestCase {
     }
 
     @MainActor
-    func testDescriptionNamePreservesUncertainFlagFromPack() throws {
+    func testSpokenNameOmitsStatusLabelAndKeepsAsterisk() throws {
         let store = try Self.makeStore()
-        let cealc = try XCTUnwrap(store.runeBlock(for: "fu.cealc"))
-        let entry = try XCTUnwrap(RunatalStore.primaryNameEntry(for: cealc))
-        XCTAssertEqual(entry.description, true)
-        XCTAssertEqual(entry.uncertain, true)
-        let letter = try XCTUnwrap(store.letters(for: "anglo-frisian-futhorc").first { $0.id == "fu.cealc" })
-        XCTAssertTrue(RunatalStore.isUncertainName(for: letter))
+        let elderFehu = try XCTUnwrap(store.letters(for: "elder-futhark").first { $0.id == "elder.fehu" })
+        XCTAssertEqual(RunatalStore.primaryName(for: elderFehu), "*fehu")
+        XCTAssertFalse(RunatalStore.spokenName(for: elderFehu).lowercased().contains("uncertain"))
+        let cealc = try XCTUnwrap(store.letters(for: "anglo-frisian-futhorc").first { $0.id == "fu.cealc" })
+        XCTAssertFalse(RunatalStore.primaryName(for: cealc).isEmpty)
+        XCTAssertFalse(RunatalStore.spokenName(for: cealc).lowercased().contains("uncertain"))
+        XCTAssertFalse(RuneScriptTab.elder.caption.lowercased().contains("reconstructed"))
     }
 
     func testSignedRuneLoreRequiredRejectsMissingAndTamperedSignature() throws {

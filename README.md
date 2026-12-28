@@ -4,7 +4,7 @@ Offline runic reference app and keyboard for iOS, iPadOS, macOS, and watchOS, bu
 
 ## Features
 
-- **Runes**: Elder Futhark (24), Younger Futhark (16, long-branch, short-twig, and staveless), Medieval runes (29), and Anglo-Saxon runes (31), with names, meanings, disputed explanations, rune poem stanzas, kennings, cross-alphabet links, and related inscriptions.
+- **Runes**: Elder Futhark (24), Younger Futhark (16, long-branch, short-twig, and staveless), Medieval runes (29), and Anglo-Saxon runes (31), with names, meanings, scholarly explanations, rune poem stanzas, kennings, cross-alphabet links, and related inscriptions.
 - **Poems**: Old English, Norwegian, Icelandic, Swedish, and Abecedarium Nordmannicum rune poems with original text, approved English translations, manuscript notes, and third-party attribution.
 - **Write**: Convert between letters and runes for Proto-Germanic, Old Norse (long-branch, short-twig, staveless, and medieval), and Old English.
 - **Inscriptions**: Browse all 6,690 inscriptions from six signed packs (Rundata/ODbL and RuneS-Datenbank/CC BY-SA 4.0) with search, age and region filters, a With photo filter, and 1,918 offline resized photos (1,861 inscriptions with photos) bundled inside the iOS, iPadOS, and macOS apps. Keeps the rune lessons on Bø church (`N A104`), Kylver stone (`G 88`), and Vadstena bracteate (`Ög 178`).

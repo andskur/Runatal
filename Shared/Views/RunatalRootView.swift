@@ -3,30 +3,6 @@ import Wurda
 import WurdaDesign
 import WurdaDesignUI
 
-public struct RunatalStatusPill: View {
-    public let text: String
-    public let isAttested: Bool
-
-    public init(_ text: String, isAttested: Bool = false) {
-        self.text = text
-        self.isAttested = isAttested
-    }
-
-    public var body: some View {
-        Text(text)
-            .font(WurdaTypography.label)
-            .lineLimit(1)
-            .fixedSize(horizontal: true, vertical: false)
-            .foregroundStyle(isAttested ? WurdaColor.labelAttestedFg : WurdaColor.labelReconstructedFg)
-            .padding(.horizontal, WurdaSpace.s2 + 2)
-            .padding(.vertical, WurdaSpace.s1)
-            .background(
-                Capsule().fill(isAttested ? WurdaColor.labelAttestedBg : WurdaColor.labelReconstructedBg)
-            )
-            .accessibilityLabel("Status: \(text)")
-    }
-}
-
 public struct RunatalRootView: View {
     @Environment(RunatalStore.self) private var store
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass

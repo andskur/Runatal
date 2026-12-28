@@ -470,10 +470,6 @@ public final class RunatalStore {
         primaryNameEntry(for: letter)?.name ?? letter.translit
     }
 
-    nonisolated public static func isUncertainName(for letter: ScriptLetter) -> Bool {
-        primaryNameEntry(for: letter)?.uncertain ?? false
-    }
-
     nonisolated public static func primaryNameEntry(for block: RuneBlock) -> ScriptLetterName? {
         block.names.first(where: { !($0.description ?? false) }) ?? block.names.first
     }
@@ -484,8 +480,7 @@ public final class RunatalStore {
 
     nonisolated public static func spokenName(for letter: ScriptLetter) -> String {
         let name = primaryName(for: letter).replacingOccurrences(of: "*", with: "")
-        let uncertain = isUncertainName(for: letter) ? ", uncertain name" : ""
-        return "\(name), sound \(letter.translit)\(uncertain)"
+        return "\(name), sound \(letter.translit)"
     }
 
     nonisolated public static func sourceTitle(for workId: String, in works: [LoreWork]) -> String? {

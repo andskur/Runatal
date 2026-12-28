@@ -269,11 +269,6 @@ public struct PoemDetailView: View {
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textMuted)
             }
-            if tr?.uncertain == true {
-                Text("Uncertain translation")
-                    .font(WurdaTypography.label)
-                    .foregroundStyle(WurdaColor.textMuted)
-            }
             if let nt = tr?.noteTranslation, !nt.isEmpty {
                 Text("Note: \(nt)")
                     .font(WurdaTypography.small)

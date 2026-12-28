@@ -10,9 +10,6 @@ public struct ResolvedRuneLink: Identifiable, Hashable, Sendable {
     public let scriptId: String
     public let runeChar: String?
     public let name: String?
-    public let status: String?
-    public let isUncertainName: Bool
-    public let isDescriptionName: Bool
     public let kind: String
     public let sources: [String]
     public let note: String?
@@ -70,9 +67,6 @@ public enum RuneRelationsResolver {
                     scriptId: rel.scriptId,
                     runeChar: rel.char,
                     name: rel.name ?? primaryName?.name,
-                    status: target?.meaning?.status,
-                    isUncertainName: primaryName?.uncertain ?? false,
-                    isDescriptionName: primaryName?.description ?? false,
                     kind: rel.kind.rawValue,
                     sources: rel.sources,
                     note: rel.note,
