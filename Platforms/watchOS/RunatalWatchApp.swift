@@ -8,6 +8,7 @@ struct RunatalWatchApp: App {
 
     init() {
         WurdaFonts.registerAll()
+        StavelessFont.registerIfNeeded()
     }
 
     var body: some Scene {
@@ -23,6 +24,7 @@ struct WatchRunesRootView: View {
     #if DEBUG
     @State private var debugRuneId: String?
     @State private var debugTab: RuneScriptTab?
+    @State private var debugYoungerForm: YoungerForm = .longBranch
     #endif
 
     var body: some View {
@@ -59,7 +61,7 @@ struct WatchRunesRootView: View {
                     }
                     #if DEBUG
                     .navigationDestination(item: $debugTab) { tab in
-                        WatchRuneGridView(tab: tab)
+                        WatchRuneGridView(tab: tab, initialYoungerForm: debugYoungerForm)
                     }
                     .navigationDestination(item: $debugRuneId) { id in
                         if let block = store.runeBlock(for: id) {
@@ -78,7 +80,13 @@ struct WatchRunesRootView: View {
             if let idx = args.firstIndex(of: "--watch-script"), idx + 1 < args.count {
                 switch args[idx + 1] {
                 case "elder": debugTab = .elder
-                case "younger": debugTab = .younger
+                case "younger":
+                    debugYoungerForm = .longBranch
+                    debugTab = .younger
+                case "staveless":
+                    debugYoungerForm = .staveless
+                    debugTab = .younger
+                case "medieval": debugTab = .medieval
                 case "anglo": debugTab = .angloSaxon
                 default: break
                 }
@@ -93,26 +101,50 @@ struct WatchRunesRootView: View {
 struct WatchRuneGridView: View {
     @Environment(RunatalStore.self) private var store
     let tab: RuneScriptTab
+    @State private var youngerForm: YoungerForm
+
+    init(tab: RuneScriptTab, initialYoungerForm: YoungerForm = .longBranch) {
+        self.tab = tab
+        self._youngerForm = State(initialValue: initialYoungerForm)
+    }
+
+    private var activeScriptId: String {
+        tab == .younger ? youngerForm.scriptId : tab.defaultScriptId
+    }
 
     var body: some View {
-        let letters = store.letters(for: tab.defaultScriptId)
+        let scriptId = activeScriptId
+        let letters = store.letters(for: scriptId)
         ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
-                ForEach(letters, id: \.id) { letter in
-                    NavigationLink(value: letter.id) {
-                        VStack(spacing: 1) {
-                            Text(letter.char ?? "")
-                                .wurdaRunicFont(baseSize: 22, relativeTo: .title3)
-                            Text(RunatalStore.primaryName(for: letter))
-                                .font(.caption2)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.65)
+            VStack(spacing: 6) {
+                if tab == .younger {
+                    Picker("Form", selection: $youngerForm) {
+                        ForEach(YoungerForm.allCases) { form in
+                            Text(form.title).tag(form)
                         }
-                        .frame(maxWidth: .infinity, minHeight: 48)
-                        .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.10)))
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(RunatalStore.spokenName(for: letter))
+                    .labelsHidden()
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
+                    ForEach(letters, id: \.id) { letter in
+                        let glyph = StavelessFont.isStavelessScript(scriptId)
+                            ? StavelessFont.displayText(letter.char ?? "")
+                            : (letter.char ?? "")
+                        NavigationLink(value: letter.id) {
+                            VStack(spacing: 1) {
+                                Text(glyph)
+                                    .runatalRunicFont(scriptId: scriptId, baseSize: 22, relativeTo: .title3)
+                                Text(RunatalStore.primaryName(for: letter))
+                                    .font(.caption2)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.65)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 48)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.10)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(RunatalStore.spokenName(for: letter))
+                    }
                 }
             }
             .padding(.horizontal, 2)
@@ -133,12 +165,16 @@ struct WatchRuneDetailView: View {
         let name = RunatalStore.primaryName(for: block)
         let gloss = block.meaning?.meanings["en"]?.gloss
         let stanza = block.stanzas.first
+        let glyph = StavelessFont.isStavelessScript(block.scriptId)
+            ? StavelessFont.displayText(block.char ?? "")
+            : (block.char ?? "")
+        let sounds = block.sounds.joined(separator: ", ")
 
         ScrollView {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 10) {
-                    Text(block.char ?? "")
-                        .wurdaRunicFont(baseSize: 34, relativeTo: .largeTitle)
+                    Text(glyph)
+                        .runatalRunicFont(scriptId: block.scriptId, baseSize: 34, relativeTo: .largeTitle)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name)
                             .font(WurdaTypography.heading)
@@ -148,6 +184,10 @@ struct WatchRuneDetailView: View {
                                 .foregroundStyle(.secondary)
                         } else if block.meaning?.status == "disputed" {
                             Text("disputed")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        } else if !sounds.isEmpty {
+                            Text("Sound: \(sounds)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

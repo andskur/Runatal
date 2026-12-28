@@ -13,6 +13,7 @@ struct RunatalMacApp: App {
 
     init() {
         WurdaFonts.registerAll()
+        StavelessFont.registerIfNeeded()
     }
 
     var body: some Scene {
@@ -51,6 +52,11 @@ struct RunatalMacApp: App {
                     store.selectedScriptTab = .younger
                 }
                 .keyboardShortcut("y", modifiers: [.command, .shift])
+                Button("Medieval runes") {
+                    store.selectedTab = .runes
+                    store.selectedScriptTab = .medieval
+                }
+                .keyboardShortcut("m", modifiers: [.command, .shift])
                 Button("Anglo-Saxon runes") {
                     store.selectedTab = .runes
                     store.selectedScriptTab = .angloSaxon

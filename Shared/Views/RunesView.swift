@@ -71,10 +71,10 @@ public struct RunesView: View {
                     .pickerStyle(.segmented)
                 }
 
-                if store.selectedScriptTab == .angloSaxon {
+                if store.selectedScriptTab == .angloSaxon || store.selectedScriptTab == .medieval {
                     LazyVGrid(columns: gridItems, spacing: WurdaSpace.s2 + 2) {
                         ForEach(letters, id: \.id) { letter in
-                            runeTile(letter)
+                            runeTile(letter, scriptId: store.currentScriptId)
                         }
                     }
                 } else {
@@ -86,7 +86,7 @@ public struct RunesView: View {
 
                             LazyVGrid(columns: gridItems, spacing: WurdaSpace.s2 + 2) {
                                 ForEach(group.letters, id: \.id) { letter in
-                                    runeTile(letter)
+                                    runeTile(letter, scriptId: store.currentScriptId)
                                 }
                             }
                         }
@@ -100,8 +100,14 @@ public struct RunesView: View {
 
     private var scriptCaption: String {
         if store.selectedScriptTab == .younger {
-            let formLabel = store.youngerForm == .longBranch ? "Long-branch forms." : "Short-twig forms."
-            return "\(store.selectedScriptTab.caption) \(formLabel)"
+            switch store.youngerForm {
+            case .longBranch:
+                return "\(store.selectedScriptTab.caption) Long-branch forms."
+            case .shortTwig:
+                return "\(store.selectedScriptTab.caption) Short-twig forms."
+            case .staveless:
+                return "16 runes. Also called Hälsinge runes."
+            }
         }
         return store.selectedScriptTab.caption
     }
@@ -130,20 +136,24 @@ public struct RunesView: View {
     }
 
     @ViewBuilder
-    private func runeTile(_ letter: ScriptLetter) -> some View {
+    private func runeTile(_ letter: ScriptLetter, scriptId: String) -> some View {
         let name = RunatalStore.primaryName(for: letter)
         let uncertain = RunatalStore.isUncertainName(for: letter)
         let isSelected = useSplitLayout && store.selectedRuneId == letter.id
+        let glyph = StavelessFont.isStavelessScript(scriptId)
+            ? StavelessFont.displayText(letter.char ?? "")
+            : (letter.char ?? "")
 
         let tileContent = VStack(spacing: WurdaSpace.s1) {
-            Text(letter.char ?? "")
-                .wurdaRunicFont(baseSize: 28, relativeTo: .title2)
+            Text(glyph)
+                .runatalRunicFont(scriptId: scriptId, baseSize: 28, relativeTo: .title2)
                 .foregroundStyle(isSelected ? WurdaColor.accent : WurdaColor.textPrimary)
                 .minimumScaleFactor(0.7)
             Text(name)
                 .font(WurdaTypography.custom(WurdaFonts.sourceSerifRegular, size: 13, relativeTo: .caption))
                 .foregroundStyle(WurdaColor.textSecondary)
-                .lineLimit(1)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
                 .minimumScaleFactor(0.75)
             Text(uncertain ? "uncertain" : " ")
                 .font(WurdaTypography.custom(WurdaFonts.interMedium, size: 9, relativeTo: .caption2))

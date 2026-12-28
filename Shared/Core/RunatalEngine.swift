@@ -134,6 +134,7 @@ public struct LoadedFind: Identifiable, Sendable {
 public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
     case elder
     case younger
+    case medieval
     case angloSaxon
 
     public var id: String { rawValue }
@@ -142,6 +143,7 @@ public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .elder: return "Elder"
         case .younger: return "Younger"
+        case .medieval: return "Medieval"
         case .angloSaxon: return "Anglo-Saxon"
         }
     }
@@ -150,6 +152,7 @@ public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .elder: return "Elder Futhark"
         case .younger: return "Younger Futhark"
+        case .medieval: return "Medieval runes"
         case .angloSaxon: return "Anglo-Saxon runes"
         }
     }
@@ -158,6 +161,7 @@ public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .elder: return "elder-futhark"
         case .younger: return "younger-futhark.long-branch"
+        case .medieval: return "medieval-runes"
         case .angloSaxon: return "anglo-frisian-futhorc"
         }
     }
@@ -168,6 +172,8 @@ public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
             return "24 runes, about 150 to 700. All the names are reconstructed."
         case .younger:
             return "16 runes, about 700 to 1100."
+        case .medieval:
+            return "29 runes, with dotted runes for new sounds."
         case .angloSaxon:
             return "31 runes. Later alphabets added signs for new Old English sounds."
         }
@@ -177,6 +183,7 @@ public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
 public enum YoungerForm: String, CaseIterable, Identifiable, Sendable {
     case longBranch
     case shortTwig
+    case staveless
 
     public var id: String { rawValue }
 
@@ -184,6 +191,7 @@ public enum YoungerForm: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .longBranch: return "Long-branch"
         case .shortTwig: return "Short-twig"
+        case .staveless: return "Staveless"
         }
     }
 
@@ -191,6 +199,52 @@ public enum YoungerForm: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .longBranch: return "younger-futhark.long-branch"
         case .shortTwig: return "younger-futhark.short-twig"
+        case .staveless: return "younger-futhark.staveless"
+        }
+    }
+}
+
+public enum OldNorseWriteScript: String, CaseIterable, Identifiable, Sendable {
+    case longBranch
+    case shortTwig
+    case staveless
+    case medieval
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .longBranch: return "Long-branch"
+        case .shortTwig: return "Short-twig"
+        case .staveless: return "Staveless"
+        case .medieval: return "Medieval"
+        }
+    }
+
+    public var pairingId: String {
+        switch self {
+        case .longBranch: return "non.younger-futhark.long-branch"
+        case .shortTwig: return "non.younger-futhark.short-twig"
+        case .staveless: return "non.younger-futhark.staveless"
+        case .medieval: return "non.medieval-runes"
+        }
+    }
+
+    public var scriptId: String {
+        switch self {
+        case .longBranch: return "younger-futhark.long-branch"
+        case .shortTwig: return "younger-futhark.short-twig"
+        case .staveless: return "younger-futhark.staveless"
+        case .medieval: return "medieval-runes"
+        }
+    }
+
+    public var displayLabel: String {
+        switch self {
+        case .longBranch: return "Long-branch runes"
+        case .shortTwig: return "Short-twig runes"
+        case .staveless: return "Staveless runes"
+        case .medieval: return "Medieval runes"
         }
     }
 }
@@ -219,32 +273,49 @@ public enum WriteLanguage: String, CaseIterable, Identifiable, Sendable {
     }
 
     public var primaryPairing: String {
+        primaryPairing(oldNorseScript: .longBranch)
+    }
+
+    public func primaryPairing(oldNorseScript: OldNorseWriteScript) -> String {
         switch self {
         case .protoGermanic: return "gem-pro.elder-futhark"
-        case .oldNorse: return "non.younger-futhark.long-branch"
+        case .oldNorse: return oldNorseScript.pairingId
         case .oldEnglish: return "ang.futhorc"
         }
     }
 
+    public func primaryScriptId(oldNorseScript: OldNorseWriteScript) -> String {
+        switch self {
+        case .protoGermanic: return "elder-futhark"
+        case .oldNorse: return oldNorseScript.scriptId
+        case .oldEnglish: return "anglo-frisian-futhorc"
+        }
+    }
+
     public var primaryPairingLabel: String {
+        primaryPairingLabel(oldNorseScript: .longBranch)
+    }
+
+    public func primaryPairingLabel(oldNorseScript: OldNorseWriteScript) -> String {
         switch self {
         case .protoGermanic: return "Elder Futhark"
-        case .oldNorse: return "Long-branch runes"
+        case .oldNorse: return oldNorseScript.displayLabel
         case .oldEnglish: return "Anglo-Saxon runes"
         }
     }
 
-    public var variantPairings: [(label: String, pairingId: String)] {
+    public var variantPairings: [(label: String, pairingId: String, scriptId: String)] {
+        variantPairings(oldNorseScript: .longBranch)
+    }
+
+    public func variantPairings(oldNorseScript: OldNorseWriteScript) -> [(label: String, pairingId: String, scriptId: String)] {
         switch self {
-        case .protoGermanic:
+        case .protoGermanic, .oldEnglish:
             return []
         case .oldNorse:
-            return [
-                ("Short-twig", "non.younger-futhark.short-twig"),
-                ("Medieval", "non.medieval-runes"),
-            ]
-        case .oldEnglish:
-            return []
+            return OldNorseWriteScript.allCases
+                .filter { $0 != oldNorseScript }
+                .map { ($0.title, $0.pairingId, $0.scriptId) }
         }
     }
 

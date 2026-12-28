@@ -3,9 +3,16 @@ import Wurda
 import WurdaDesign
 import WurdaDesignUI
 
+#if os(macOS)
+import AppKit
+#else
+import UIKit
+#endif
+
 public struct RuneDetailView: View {
     @Environment(RunatalStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var copiedStaveless = false
     public let block: RuneBlock
 
     public init(block: RuneBlock) {
@@ -19,13 +26,16 @@ public struct RuneDetailView: View {
         let matchingFinds = store.inscriptionsMentioning(letterId: block.letterId)
         let totalInScript = store.letters(for: block.scriptId).count
         let indexInScript = (store.letters(for: block.scriptId).firstIndex(where: { $0.id == block.letterId }) ?? 0) + 1
+        let sourceLines = runeSourceLines(for: block)
 
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s4) {
                 // Dark rune hero panel matching RuneFe.png / RuneThurs.png
                 heroPanel(name: name, index: indexInScript, total: totalInScript)
 
-                if let meaning = block.meaning, meaning.status == "disputed" || meaning.status == "unknown" {
+                if let meaning = block.meaning,
+                   (meaning.status == "disputed" || meaning.status == "unknown"),
+                   ((meaning.unknownReason?.isEmpty == false) || !meaning.competingExplanations.isEmpty) {
                     disputedSection(meaning)
                 }
 
@@ -44,6 +54,10 @@ public struct RuneDetailView: View {
                 if !matchingFinds.isEmpty {
                     inscriptionsSection(matchingFinds)
                 }
+
+                if !sourceLines.isEmpty {
+                    sourcesSection(sourceLines)
+                }
             }
             .padding(WurdaSpace.s4)
         }
@@ -61,76 +75,106 @@ public struct RuneDetailView: View {
         let uncertainName = primaryEntry?.uncertain ?? false
         let isDescriptionName = primaryEntry?.description ?? false
         let sounds = block.sounds.joined(separator: ", ")
+        let isStaveless = StavelessFont.isStavelessScript(block.scriptId)
+        let glyph = isStaveless ? StavelessFont.displayText(block.char ?? "") : (block.char ?? "")
 
         let stackLayout = dynamicTypeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: WurdaSpace.s2))
             : AnyLayout(HStackLayout(alignment: .center, spacing: WurdaSpace.s4))
 
-        return stackLayout {
-            Text(block.char ?? "")
-                .font(WurdaTypography.custom(WurdaFonts.notoSansRunic, size: 60, relativeTo: .largeTitle))
-                .foregroundStyle(WurdaColor.runePanelFg)
-                .frame(minWidth: 68, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center)
-                .accessibilityLabel("Rune \(name.replacingOccurrences(of: "*", with: ""))")
+        return VStack(alignment: .leading, spacing: WurdaSpace.s3) {
+            stackLayout {
+                Text(glyph)
+                    .runatalRunicFont(scriptId: block.scriptId, baseSize: 60, relativeTo: .largeTitle)
+                    .foregroundStyle(WurdaColor.runePanelFg)
+                    .frame(minWidth: 68, alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .center)
+                    .accessibilityLabel("Rune \(name.replacingOccurrences(of: "*", with: ""))")
 
-            VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: WurdaSpace.s2) {
-                        Text(name)
-                            .font(WurdaTypography.headwordCompact)
-                            .foregroundStyle(WurdaColor.runePanelFg)
-                        if uncertainName {
-                            RunatalStatusPill("uncertain")
+                VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: WurdaSpace.s2) {
+                            Text(name)
+                                .font(WurdaTypography.headwordCompact)
+                                .foregroundStyle(WurdaColor.runePanelFg)
+                            if uncertainName {
+                                RunatalStatusPill("uncertain")
+                            }
+                            if isDescriptionName {
+                                RunatalStatusPill("description")
+                            }
                         }
-                        if isDescriptionName {
-                            RunatalStatusPill("description")
+                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                            Text(name)
+                                .font(WurdaTypography.headwordCompact)
+                                .foregroundStyle(WurdaColor.runePanelFg)
+                            if uncertainName {
+                                RunatalStatusPill("uncertain")
+                            }
+                            if isDescriptionName {
+                                RunatalStatusPill("description")
+                            }
                         }
                     }
-                    VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                        Text(name)
-                            .font(WurdaTypography.headwordCompact)
-                            .foregroundStyle(WurdaColor.runePanelFg)
-                        if uncertainName {
-                            RunatalStatusPill("uncertain")
-                        }
-                        if isDescriptionName {
-                            RunatalStatusPill("description")
-                        }
+                    if let gloss, !gloss.isEmpty {
+                        Text(gloss)
+                            .font(WurdaTypography.body)
+                            .foregroundStyle(WurdaColor.runePanelFg.opacity(0.92))
+                    } else if status == "disputed" {
+                        Text("Meaning disputed")
+                            .font(WurdaTypography.body)
+                            .foregroundStyle(WurdaColor.runePanelMeta)
                     }
-                }
-                if let gloss, !gloss.isEmpty {
-                    Text(gloss)
-                        .font(WurdaTypography.body)
-                        .foregroundStyle(WurdaColor.runePanelFg.opacity(0.92))
-                } else if status == "disputed" {
-                    Text("Meaning disputed")
-                        .font(WurdaTypography.body)
+                    Text(sounds.isEmpty
+                         ? RunatalStore.scriptDisplayLabel(for: block.scriptId)
+                         : "\(RunatalStore.scriptDisplayLabel(for: block.scriptId)) · Sound: \(sounds)")
+                        .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.runePanelMeta)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: WurdaSpace.s2) {
+                            Text("Rune \(index) of \(total)")
+                                .font(WurdaTypography.small)
+                                .foregroundStyle(WurdaColor.runePanelMeta)
+                            if let status, !status.isEmpty {
+                                RunatalStatusPill(status, isAttested: status == "attested")
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                            Text("Rune \(index) of \(total)")
+                                .font(WurdaTypography.small)
+                                .foregroundStyle(WurdaColor.runePanelMeta)
+                            if let status, !status.isEmpty {
+                                RunatalStatusPill(status, isAttested: status == "attested")
+                            }
+                        }
+                    }
                 }
-                Text("\(RunatalStore.scriptDisplayLabel(for: block.scriptId)) · Sound: \(sounds)")
-                    .font(WurdaTypography.small)
-                    .foregroundStyle(WurdaColor.runePanelMeta)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: WurdaSpace.s2) {
-                        Text("Rune \(index) of \(total)")
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.runePanelMeta)
-                        if let status, !status.isEmpty {
-                            RunatalStatusPill(status, isAttested: status == "attested")
-                        }
-                    }
-                    VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                        Text("Rune \(index) of \(total)")
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.runePanelMeta)
-                        if let status, !status.isEmpty {
-                            RunatalStatusPill(status, isAttested: status == "attested")
-                        }
-                    }
+                if !dynamicTypeSize.isAccessibilitySize {
+                    Spacer(minLength: 0)
                 }
             }
-            if !dynamicTypeSize.isAccessibilitySize {
-                Spacer(minLength: 0)
+
+            if isStaveless, !glyph.isEmpty {
+                VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                    Button {
+                        copyText(glyph)
+                        copiedStaveless = true
+                        Task {
+                            try? await Task.sleep(for: .seconds(2))
+                            copiedStaveless = false
+                        }
+                    } label: {
+                        Label(copiedStaveless ? "Copied" : "Copy rune", systemImage: copiedStaveless ? "checkmark" : "doc.on.doc")
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.runePanelFg)
+                    }
+                    .buttonStyle(.plain)
+
+                    if copiedStaveless {
+                        Text(StavelessFont.copyNotice)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.runePanelMeta)
+                    }
+                }
             }
         }
         .padding(WurdaSpace.s5)
@@ -249,8 +293,10 @@ public struct RuneDetailView: View {
                     store.openRune(letterId: link.letterId)
                 } label: {
                     HStack(spacing: WurdaSpace.s3) {
-                        Text(link.runeChar ?? "")
-                            .wurdaRunicFont(baseSize: 22, relativeTo: .title3)
+                        Text(StavelessFont.isStavelessScript(link.scriptId)
+                             ? StavelessFont.displayText(link.runeChar ?? "")
+                             : (link.runeChar ?? ""))
+                            .runatalRunicFont(scriptId: link.scriptId, baseSize: 22, relativeTo: .title3)
                             .foregroundStyle(WurdaColor.textPrimary)
                             .frame(width: 28)
                         VStack(alignment: .leading, spacing: 2) {
@@ -294,6 +340,68 @@ public struct RuneDetailView: View {
                 }
             }
         }
+    }
+
+    private func sourcesSection(_ lines: [String]) -> some View {
+        SectionCard(title: "Sources") {
+            ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
+                if idx > 0 {
+                    Divider()
+                }
+                Text(line)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+            }
+        }
+    }
+
+    private func runeSourceLines(for block: RuneBlock) -> [String] {
+        var lines: [String] = []
+        var seen = Set<String>()
+        if let works = store.runeSourcesById[block.letterId] {
+            for w in works {
+                let text = "\(w.author) (\(w.year)), \(w.title)"
+                if seen.insert(text).inserted {
+                    lines.append(text)
+                }
+            }
+        }
+        for name in block.names {
+            let label = Self.scriptSourceLabel(name.source)
+            if !label.isEmpty && seen.insert(label).inserted {
+                lines.append(label)
+            }
+        }
+        if StavelessFont.isStavelessScript(block.scriptId) {
+            let fontLabel = "BabelStone Runic Staveless v3.002 (OFL 1.1)"
+            if seen.insert(fontLabel).inserted {
+                lines.append(fontLabel)
+            }
+        }
+        return lines
+    }
+
+    private static func scriptSourceLabel(_ id: String) -> String {
+        switch id {
+        case "rundata": return "Samnordisk runtextdatabas (Rundata 3.1)"
+        case "unicode-runic": return "Unicode Runic block"
+        case "unicode-l2-24-129": return "Unicode L2/24-129"
+        case "babelstone-staveless": return "BabelStone Runic Staveless v3.002 (OFL 1.1)"
+        case "wikipedia-elder-futhark": return "Wikipedia (Elder Futhark)"
+        case "wikipedia-younger-futhark": return "Wikipedia (Younger Futhark)"
+        case "wikipedia-anglo-saxon-runes": return "Wikipedia (Anglo-Saxon runes)"
+        case "wikipedia-eihwaz": return "Wikipedia (Eihwaz)"
+        default: return id
+        }
+    }
+
+    private func copyText(_ text: String) {
+        #if os(macOS)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        #else
+        UIPasteboard.general.string = text
+        #endif
     }
 
     private func kenningSourceLabel(_ k: LoreKenning) -> String {
