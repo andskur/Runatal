@@ -6,7 +6,7 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
     case runes
     case poems
     case write
-    case finds
+    case inscriptions
     case more
 
     public var id: String { rawValue }
@@ -16,7 +16,7 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
         case .runes: return "Runes"
         case .poems: return "Poems"
         case .write: return "Write"
-        case .finds: return "Finds"
+        case .inscriptions: return "Inscriptions"
         case .more: return "More"
         }
     }
@@ -26,7 +26,7 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
         case .runes: return "character"
         case .poems: return "text.alignleft"
         case .write: return "pencil"
-        case .finds: return "building.columns"
+        case .inscriptions: return "rectangle.portrait"
         case .more: return "ellipsis.circle"
         }
     }
@@ -69,28 +69,45 @@ public final class RunatalStore {
     public var loadedPoems: [String: LorePoem] = [:]
     public var poemSources: [LoreWork] = []
     public var packLicence: String = ""
-    public var finds: [LoadedFind] = []
     public var na104Kennings: [NA104KenningEntry] = []
     public var icelandicParallels: [(kenning: LoreKenning, runeName: String)] = []
     public var coreInfo: InfoResult?
 
+    public var allInscriptions: [IndexedInscription] = []
+    public var inscriptionsById: [String: IndexedInscription] = [:]
+    public var inscriptionsLoading = false
+    public var inscriptionsError: String?
+    public var photoStore: InscriptionPhotoStore = .empty
+    public var runeLinkedInscriptionsById: [String: RuneInscriptionLink] = [:]
+
     public var selectedRuneId: String?
     public var selectedPoemId: String?
+    public var selectedInscriptionId: String?
     public var runesPath: [String] = []
     public var poemsPath: [String] = []
-    public var findsPath: [String] = []
+    public var inscriptionsPath: [String] = []
+
     #if DEBUG
     public var debugWriteLanguage: WriteLanguage?
     public var debugWriteText: String?
     public var debugWriteScript: OldNorseWriteScript?
+    public var debugInscriptionsQuery: String?
+    public var debugInscriptionsPhotoOnly: Bool?
+    public var debugInscriptionsAge: InscriptionAgeFilter?
+    public var debugMoreSection: String?
     #endif
 
     public private(set) var engine: RunatalEngine?
+    private var photoLoadTask: Task<Void, Never>?
+    private var photosLoaded = false
+    private var inscriptionsLoadTask: Task<Void, Never>?
+    private var detailCache: [String: InscriptionResult] = [:]
 
     public init() {}
 
     public func loadIfNeeded(bundle: Bundle = .main) async {
         guard case .loading = loadState else { return }
+        let startTime = CFAbsoluteTimeGetCurrent()
         LegacyDatabaseCleaner.cleanIfNeeded()
         do {
             let loaded = try await RunatalEngine.loadBundled(bundle: bundle)
@@ -105,9 +122,9 @@ public final class RunatalStore {
             self.loadedPoems = snapshot.loadedPoems
             self.poemSources = snapshot.poemSources
             self.packLicence = snapshot.packLicence
-            self.finds = snapshot.finds
             self.na104Kennings = snapshot.na104Kennings
             self.icelandicParallels = snapshot.icelandicParallels
+            self.runeLinkedInscriptionsById = snapshot.runeLinkedInscriptionsById
             self.coreInfo = snapshot.coreInfo
             if self.selectedRuneId == nil {
                 self.selectedRuneId = self.letters(for: self.currentScriptId).first?.id
@@ -117,6 +134,16 @@ public final class RunatalStore {
                     ?? self.poemSummaries.first?.id
             }
             self.loadState = .ready
+            let readyMs = (CFAbsoluteTimeGetCurrent() - startTime) * 1000
+            fputs(String(format: "PERF: core ready in %.1f ms\n", readyMs), stderr)
+
+            #if !os(watchOS)
+            // Start loading photo index and inscriptions off the main thread on iOS/iPadOS/macOS only.
+            // watchOS has no inscriptions list or photos.
+            self.startPhotosLoad(bundle: bundle)
+            self.startInscriptionsLoad(bundle: bundle)
+            #endif
+
             #if DEBUG
             Task { @MainActor [weak self] in
                 self?.applyDebugLaunchArgs()
@@ -127,8 +154,147 @@ public final class RunatalStore {
         }
     }
 
-    public func configure(with engine: RunatalEngine) throws {
+    public func ensurePhotosLoaded(bundle: Bundle = .main) async {
+        #if os(watchOS)
+        return
+        #else
+        if photosLoaded { return }
+        if photoLoadTask == nil {
+            startPhotosLoad(bundle: bundle)
+        }
+        await photoLoadTask?.value
+        #endif
+    }
+
+    public func ensureInscriptionsLoaded(bundle: Bundle = .main) async {
+        #if os(watchOS)
+        return
+        #else
+        if !allInscriptions.isEmpty { return }
+        if inscriptionsLoadTask == nil {
+            startInscriptionsLoad(bundle: bundle)
+        }
+        await inscriptionsLoadTask?.value
+        #endif
+    }
+
+    #if !os(watchOS)
+    private func startPhotosLoad(bundle: Bundle) {
+        guard !photosLoaded, photoLoadTask == nil else { return }
+        photoLoadTask = Task { @MainActor [weak self] in
+            let p0 = CFAbsoluteTimeGetCurrent()
+            let loadedStore = await Task.detached(priority: .userInitiated) {
+                InscriptionPhotoStore.loadFromBundle(subdirectory: "Photos", bundle: bundle)
+            }.value
+            let photoMs = (CFAbsoluteTimeGetCurrent() - p0) * 1000
+            guard let self else { return }
+            self.photoStore = loadedStore
+            self.photosLoaded = true
+            self.photoLoadTask = nil
+            // If inscriptions finished indexing before photos, attach thumbnail URLs now.
+            if !self.allInscriptions.isEmpty && !loadedStore.firstLocalPhotoURLByID.isEmpty {
+                let urls = loadedStore.firstLocalPhotoURLByID
+                let updated = self.allInscriptions.map { item -> IndexedInscription in
+                    if let url = urls[item.id], item.thumbnailURL != url {
+                        return item.withThumbnailURL(url)
+                    }
+                    return item
+                }
+                self.allInscriptions = updated
+                var map: [String: IndexedInscription] = [:]
+                map.reserveCapacity(updated.count)
+                for item in updated { map[item.id] = item }
+                self.inscriptionsById = map
+            }
+            fputs(
+                String(
+                    format: "PERF: photos ready count=%d photoIndex=%.1fms\n",
+                    loadedStore.summary?.photoCount ?? 0,
+                    photoMs
+                ),
+                stderr
+            )
+        }
+    }
+
+    private func startInscriptionsLoad(bundle: Bundle) {
+        guard let engine else { return }
+        guard inscriptionsLoadTask == nil else { return }
+        inscriptionsLoading = true
+        inscriptionsError = nil
+        let wurda = engine.wurda
+
+        inscriptionsLoadTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.ensurePhotosLoaded(bundle: bundle)
+            let photoURLs = self.photoStore.firstLocalPhotoURLByID
+            let t0 = CFAbsoluteTimeGetCurrent()
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<([IndexedInscription], Double), Error> in
+                let i0 = CFAbsoluteTimeGetCurrent()
+                do {
+                    let list = try wurda.inscriptions()
+                    let indexed = InscriptionsCatalog.buildIndex(
+                        from: list.inscriptions,
+                        firstLocalPhotoURLByID: photoURLs
+                    )
+                    let indexMs = (CFAbsoluteTimeGetCurrent() - i0) * 1000
+                    return .success((indexed, indexMs))
+                } catch {
+                    return .failure(error)
+                }
+            }.value
+
+            switch outcome {
+            case .success(let (indexed, indexMs)):
+                self.allInscriptions = indexed
+                var map: [String: IndexedInscription] = [:]
+                map.reserveCapacity(indexed.count)
+                for item in indexed {
+                    map[item.id] = item
+                }
+                self.inscriptionsById = map
+                if self.selectedInscriptionId == nil {
+                    self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
+                }
+                let totalMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000
+                fputs(
+                    String(
+                        format: "PERF: inscriptions ready count=%d listAndIndex=%.1fms total=%.1fms\n",
+                        indexed.count,
+                        indexMs,
+                        totalMs
+                    ),
+                    stderr
+                )
+            case .failure(let error):
+                self.inscriptionsError = error.localizedDescription
+                // Clear handle so a subsequent ensureInscriptionsLoaded() can retry.
+                self.inscriptionsLoadTask = nil
+            }
+            self.inscriptionsLoading = false
+        }
+    }
+    #endif
+
+    public func configure(with engine: RunatalEngine, photoFolderURL: URL? = nil) throws {
         let snapshot = try Self.buildSnapshot(from: engine.wurda)
+        let loadedPhotoStore: InscriptionPhotoStore
+        if let photoFolderURL {
+            loadedPhotoStore = InscriptionPhotoStore.loadFromFolder(photoFolderURL)
+        } else {
+            loadedPhotoStore = .empty
+        }
+        let list = try engine.wurda.inscriptions()
+        let indexed = InscriptionsCatalog.buildIndex(
+            from: list.inscriptions,
+            firstLocalPhotoURLByID: loadedPhotoStore.firstLocalPhotoURLByID
+        )
+        var map: [String: IndexedInscription] = [:]
+        map.reserveCapacity(indexed.count)
+        for item in indexed {
+            map[item.id] = item
+        }
+
         self.engine = engine
         self.scriptsById = snapshot.scriptsById
         self.runeBlocksById = snapshot.runeBlocksById
@@ -137,11 +303,30 @@ public final class RunatalStore {
         self.loadedPoems = snapshot.loadedPoems
         self.poemSources = snapshot.poemSources
         self.packLicence = snapshot.packLicence
-        self.finds = snapshot.finds
         self.na104Kennings = snapshot.na104Kennings
         self.icelandicParallels = snapshot.icelandicParallels
+        self.runeLinkedInscriptionsById = snapshot.runeLinkedInscriptionsById
         self.coreInfo = snapshot.coreInfo
+        self.photoStore = loadedPhotoStore
+        self.allInscriptions = indexed
+        self.inscriptionsById = map
+        self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
         self.loadState = .ready
+    }
+
+    public func loadInscriptionDetail(_ idOrSignum: String) async throws -> InscriptionResult {
+        if let cached = detailCache[idOrSignum] {
+            return cached
+        }
+        guard let wurda = engine?.wurda else {
+            throw RunatalLoadError.missingInscriptionPacks
+        }
+        let result = try await Task.detached(priority: .userInitiated) {
+            try wurda.inscription(idOrSignum)
+        }.value
+        detailCache[idOrSignum] = result
+        detailCache[result.id] = result
+        return result
     }
 
     public var currentScriptId: String {
@@ -173,14 +358,37 @@ public final class RunatalStore {
         }
     }
 
-    public func finds(in section: FindSection) -> [LoadedFind] {
-        finds.filter { $0.spec.section == section }
+    public func inscriptionsMentioning(letterId: String) -> [RuneInscriptionLink] {
+        guard let block = runeBlocksById[letterId] else { return [] }
+        var seen = Set<String>()
+        var links: [RuneInscriptionLink] = []
+        for ref in block.inscriptions {
+            guard seen.insert(ref.inscriptionId).inserted else { continue }
+            if let indexed = inscriptionsById[ref.inscriptionId] {
+                let title = indexed.summary.findPlace.place ?? indexed.summary.objectTypeEn ?? indexed.signum
+                links.append(
+                    RuneInscriptionLink(
+                        id: indexed.id,
+                        signum: indexed.signum,
+                        displayTitle: title,
+                        metadataLine: indexed.metadataLine,
+                        rowRunesLine: indexed.rowRunesLine,
+                        isStaveless: indexed.isStaveless
+                    )
+                )
+            } else if let preloaded = runeLinkedInscriptionsById[ref.inscriptionId] {
+                links.append(preloaded)
+            }
+        }
+        return links
     }
 
-    public func inscriptionsMentioning(letterId: String) -> [LoadedFind] {
-        guard let block = runeBlocksById[letterId] else { return [] }
-        let ids = Set(block.inscriptions.map(\.inscriptionId))
-        return finds.filter { ids.contains($0.id) }
+    public func openInscription(id: String) {
+        selectedInscriptionId = id
+        selectedTab = .inscriptions
+        if inscriptionsPath.last != id {
+            inscriptionsPath.append(id)
+        }
     }
 
     public func write(
@@ -295,9 +503,9 @@ public final class RunatalStore {
         let loadedPoems: [String: LorePoem]
         let poemSources: [LoreWork]
         let packLicence: String
-        let finds: [LoadedFind]
         let na104Kennings: [NA104KenningEntry]
         let icelandicParallels: [(kenning: LoreKenning, runeName: String)]
+        let runeLinkedInscriptionsById: [String: RuneInscriptionLink]
         let coreInfo: InfoResult
     }
 
@@ -313,6 +521,7 @@ public final class RunatalStore {
         // and cross-alphabet link traversal (including short-twig, staveless, medieval).
         var blocks: [String: RuneBlock] = [:]
         var runeSources: [String: [LoreWork]] = [:]
+        var referencedInscriptionIDs = Set<String>()
         for sid in RuneRelationsResolver.preferredScripts {
             guard let script = scriptsById[sid] else { continue }
             for letter in script.letters {
@@ -321,8 +530,40 @@ public final class RunatalStore {
                     if !res.sources.isEmpty {
                         runeSources[blk.letterId] = res.sources
                     }
+                    for ref in blk.inscriptions {
+                        referencedInscriptionIDs.insert(ref.inscriptionId)
+                    }
                 }
             }
+        }
+
+        // Preload only the inscriptions referenced directly by rune blocks so rune pages
+        // show their links immediately without waiting for the full 6,690-row list.
+        var linkedInscriptions: [String: RuneInscriptionLink] = [:]
+        for insID in referencedInscriptionIDs {
+            guard let ins = try? wurda.inscription(insID) else { continue }
+            let cleanTranslit = InscriptionsFormatting.cleanRundataText(ins.transliteration)
+            let line = InscriptionRuneCompleteness.displayLine(
+                transliteration: ins.transliteration,
+                runes: ins.runes,
+                fallbackTransliteration: cleanTranslit
+            )
+            let metadata = InscriptionsFormatting.displayMetadataLine(
+                signum: ins.signum,
+                objectTypeEn: ins.object.objectTypeEn,
+                findPlace: ins.object.findPlace,
+                datingText: ins.dating.text,
+                lost: ins.object.lost
+            )
+            let title = ins.object.findPlace.place ?? ins.object.objectTypeEn ?? ins.signum
+            linkedInscriptions[ins.id] = RuneInscriptionLink(
+                id: ins.id,
+                signum: ins.signum,
+                displayTitle: title,
+                metadataLine: metadata,
+                rowRunesLine: line,
+                isStaveless: ins.runeVariant?.contains(where: { $0.contains("staveless") }) == true
+            )
         }
 
         let poemList = try wurda.poems()
@@ -341,17 +582,6 @@ public final class RunatalStore {
             if let pr = try? wurda.poem(s.id), let full = pr.poem {
                 loadedPoems[full.id] = full
                 for w in pr.sources { allWorksById[w.id] = w }
-            }
-        }
-
-        // Load curated Finds from the bundled signed inscription packs.
-        var finds: [LoadedFind] = []
-        for spec in CuratedFindSpec.all {
-            if let ins = try? wurda.inscription(spec.id) {
-                if spec.section == .angloSaxon && (ins.runes?.isEmpty ?? true) {
-                    continue
-                }
-                finds.append(LoadedFind(spec: spec, inscription: ins))
             }
         }
 
@@ -396,9 +626,9 @@ public final class RunatalStore {
             loadedPoems: loadedPoems,
             poemSources: allWorksById.values.sorted { $0.id < $1.id },
             packLicence: poemList.licence,
-            finds: finds,
             na104Kennings: na104List,
             icelandicParallels: parallels,
+            runeLinkedInscriptionsById: linkedInscriptions,
             coreInfo: info
         )
     }
@@ -443,8 +673,12 @@ public final class RunatalStore {
             guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
             return args[i + 1]
         }
-        if let tabRaw = value(after: "--tab"), let tab = AppTab(rawValue: tabRaw) {
-            selectedTab = tab
+        if let tabRaw = value(after: "--tab") {
+            if tabRaw == "finds" {
+                selectedTab = .inscriptions
+            } else if let tab = AppTab(rawValue: tabRaw) {
+                selectedTab = tab
+            }
         }
         if let script = value(after: "--script") {
             switch script {
@@ -468,9 +702,23 @@ public final class RunatalStore {
         if let poemId = value(after: "--poem") {
             openPoem(id: poemId)
         }
-        if let findId = value(after: "--find") {
-            selectedTab = .finds
-            findsPath = [findId]
+        if let insId = value(after: "--inscription") ?? value(after: "--find") {
+            selectedTab = .inscriptions
+            selectedInscriptionId = insId
+            inscriptionsPath = [insId]
+        }
+        if let q = value(after: "--inscriptions-query") {
+            debugInscriptionsQuery = q
+        }
+        if args.contains("--inscriptions-photo-only") {
+            debugInscriptionsPhotoOnly = true
+        }
+        if let ageRaw = value(after: "--inscriptions-age"), let age = InscriptionAgeFilter(rawValue: ageRaw) {
+            debugInscriptionsAge = age
+        }
+        if let sec = value(after: "--more-section") {
+            selectedTab = .more
+            debugMoreSection = sec
         }
         if let langRaw = value(after: "--write-lang"), let lang = WriteLanguage(rawValue: langRaw) {
             selectedTab = .write

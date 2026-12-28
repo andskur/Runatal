@@ -3,12 +3,13 @@ Runatal 2.0.0 is a completely rebuilt app on Wurda.
 What changed:
 - Replaced the old unattributed rune texts and translations with sourced, signed Wurda packs.
 - The old translations and Russian localization are removed for now. Version 2.0.0 is English only; the app uses a string catalog so translations can return later.
-- Added Younger Futhark (long-branch and short-twig) and Anglo-Saxon runes alongside Elder Futhark, with disputed meanings, kennings, cross-alphabet links, and related inscriptions.
+- Added Younger Futhark (long-branch, short-twig, and staveless), Medieval runes, and Anglo-Saxon runes alongside Elder Futhark, with disputed meanings, kennings, cross-alphabet links, and related inscriptions.
 - Added all five rune poems, including the Abecedarium Nordmannicum, with original text, approved English translations, and edition details.
-- Added Write to convert between letters and runes for Proto-Germanic, Old Norse, and Old English.
-- Added Finds with six curated historical inscriptions, including Bø church (N A104) and the Thames scramasax (OE-GB-52).
+- Added Write to convert between letters and runes for Proto-Germanic, Old Norse (long-branch, short-twig, staveless, and medieval), and Old English.
+- Added the full Inscriptions tab with 6,690 inscriptions across six signed packs, search, age and region filters, a With photo filter, and 1,918 offline resized photos (1,861 inscriptions with photos). Because the photos are stored inside the app, the bundle is about 103 MB on iOS and 101 MB on Mac.
+- Kept the rune lessons on Bø church (N A104), Kylver stone (G 88), and Vadstena bracteate (Ög 178).
 - Rebuilt the iPhone and iPad rune keyboard in UIKit with Elder Futhark, Younger Futhark (long-branch and short-twig), Medieval runes, and Anglo-Saxon runes, native touch feedback, hold-and-slide alternate forms, no Open Access, and no network access.
-- Added a native Mac app (Apple silicon and Intel, sandboxed) and updated the standalone Apple Watch app.
+- Added a native Mac app (Apple silicon and Intel, sandboxed) and updated the standalone Apple Watch app with all four alphabets and the staveless font.
 
 System requirements: iOS 17, iPadOS 17, macOS 14, or watchOS 27.
 

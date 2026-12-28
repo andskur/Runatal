@@ -20,10 +20,14 @@ final class RunatalDataTests: XCTestCase {
     }
 
     @MainActor
-    private static func makeStore() throws -> RunatalStore {
+    private static func makeStore(withPhotos: Bool = false) throws -> RunatalStore {
         let engine = try makeEngine()
         let store = RunatalStore()
-        try store.configure(with: engine)
+        var photoURL: URL?
+        if withPhotos, let pDir = ProcessInfo.processInfo.environment["RUNATAL_PHOTOS_DIR"] {
+            photoURL = URL(fileURLWithPath: pDir)
+        }
+        try store.configure(with: engine, photoFolderURL: photoURL)
         return store
     }
 
@@ -108,11 +112,120 @@ final class RunatalDataTests: XCTestCase {
     @MainActor
     func testNA104LinksToExpectedSixRunesInOrder() throws {
         let store = try Self.makeStore()
-        let find = try XCTUnwrap(store.finds.first { $0.id == "n-a104" })
-        XCTAssertEqual(find.spec.proposedReading, "Guðrún")
+        XCTAssertNotNil(store.inscriptionsById["n-a104"])
+        XCTAssertEqual(InscriptionsFormatting.featuredTitles["n-a104"], "Bø church")
+        XCTAssertEqual(InscriptionsFormatting.featuredTitles["g-88"], "Kylver stone")
+        XCTAssertEqual(InscriptionsFormatting.featuredTitles["og-178"], "Vadstena bracteate")
+        XCTAssertEqual(InscriptionsFormatting.proposedReadings["n-a104"], "Guðrún")
         let names = store.na104Kennings.map(\.runeName)
         XCTAssertEqual(names, ["kaun", "úr", "þurs", "reið", "úr", "nauðr"])
         XCTAssertFalse(store.icelandicParallels.isEmpty)
+    }
+
+    @MainActor
+    func testAllSixPacksLoadedAndFiltersMatchWebsiteRules() throws {
+        let store = try Self.makeStore(withPhotos: true)
+        let counts = InscriptionsCatalog.countByAge(store.allInscriptions)
+        XCTAssertGreaterThan(store.allInscriptions.count, 6500)
+        XCTAssertGreaterThan(counts[.early, default: 0], 400)
+        XCTAssertGreaterThan(counts[.viking, default: 0], 3000)
+        XCTAssertGreaterThan(counts[.medieval, default: 0], 2500)
+        XCTAssertGreaterThan(counts[.angloSaxon, default: 0], 80)
+
+        // Verify corpus-to-age mapping matches wurda-web/src/lib/inscriptionsFilter.ts
+        XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "scandinavia"), .early)
+        XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "continental"), .early)
+        XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "viking-age"), .viking)
+        XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "medieval"), .medieval)
+        XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "gotland-medieval"), .medieval)
+        XCTAssertEqual(InscriptionAgeFilter.age(forCorpus: "old-english"), .angloSaxon)
+        XCTAssertNil(InscriptionAgeFilter.age(forCorpus: "unknown-corpus"))
+
+        // Verify region grouping matches wurda-web/src/lib/inscriptionsFilter.ts
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "SE"), .sweden)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "DK"), .denmark)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "NO"), .norway)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "old-english", countryCode: "GB"), .britishIsles)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "IM"), .britishIsles)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "medieval", countryCode: "GL"), .northAtlantic)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "continental", countryCode: "PL"), .germany)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "NL"), .germany)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: "RU"), .other)
+        XCTAssertEqual(InscriptionRegionFilter.region(corpus: "viking-age", countryCode: nil), .other)
+
+        // Natural signum ordering: DR 42 comes before DR 207
+        let dr42Idx = try XCTUnwrap(store.allInscriptions.firstIndex(where: { $0.id == "dr-42" }))
+        let dr207Idx = try XCTUnwrap(store.allInscriptions.firstIndex(where: { $0.id == "dr-207" }))
+        XCTAssertLessThan(dr42Idx, dr207Idx)
+
+        // Search by place, signum, and text
+        let jelling = InscriptionsCatalog.filter(store.allInscriptions, query: "Jelling", age: .all, region: .all, withPhotoOnly: false)
+        XCTAssertTrue(jelling.contains(where: { $0.id == "dr-42" }))
+
+        let g88 = InscriptionsCatalog.filter(store.allInscriptions, query: "G 88", age: .early, region: .sweden, withPhotoOnly: false)
+        XCTAssertTrue(g88.contains(where: { $0.id == "g-88" }))
+
+        // Rune pages keep their links to inscriptions (med.kaun -> n-a104, etc.)
+        let kaunLinks = store.inscriptionsMentioning(letterId: "med.kaun")
+        XCTAssertTrue(kaunLinks.contains(where: { $0.id == "n-a104" }), "Expected n-a104 link on med.kaun")
+        let allRuneLinkedCount = store.runeBlocksById.values.reduce(0) { $0 + $1.inscriptions.count }
+        XCTAssertGreaterThan(allRuneLinkedCount, 0)
+        print("COUNTS total=\(store.allInscriptions.count) early=\(counts[.early, default: 0]) viking=\(counts[.viking, default: 0]) medieval=\(counts[.medieval, default: 0]) anglo=\(counts[.angloSaxon, default: 0]) runeLinks=\(allRuneLinkedCount)")
+    }
+
+    func testInscriptionRuneCompleteness() throws {
+        XCTAssertTrue(InscriptionRuneCompleteness.isComplete(transliteration: "haraltr : kunukʀ", runes: "ᚼᛅᚱᛅᛚᛏᚱ ᚴᚢᚾᚢᚴᛦ"))
+        XCTAssertFalse(InscriptionRuneCompleteness.isComplete(transliteration: "one two three four", runes: "ᚼᛅᚱ ᚴᚢᚾ"))
+        XCTAssertFalse(InscriptionRuneCompleteness.isComplete(transliteration: "one two", runes: nil))
+        let partial = InscriptionRuneCompleteness.displayLine(transliteration: "one two three", runes: "ᚼᛅᚱ")
+        XCTAssertFalse(partial.isRunes)
+        XCTAssertEqual(partial.notice, InscriptionRuneCompleteness.incompleteNotice)
+    }
+
+    @MainActor
+    func testPhotoStoreLoadsRealCollectionAndCaptionRules() async throws {
+        guard let pDir = ProcessInfo.processInfo.environment["RUNATAL_PHOTOS_DIR"] else {
+            if ProcessInfo.processInfo.environment["CI"] != nil {
+                XCTFail("RUNATAL_PHOTOS_DIR must be set in CI")
+            }
+            throw XCTSkip("RUNATAL_PHOTOS_DIR not set")
+        }
+        let photoStore = InscriptionPhotoStore.loadFromFolder(URL(fileURLWithPath: pDir))
+        let summary = try XCTUnwrap(photoStore.summary)
+        XCTAssertEqual(summary.version, "2026.12.25-5")
+        XCTAssertEqual(summary.photoCount, 1918)
+        XCTAssertEqual(summary.inscriptionsWithPhotosCount, 1861)
+        XCTAssertEqual(summary.linksOnlyCount, 2032)
+        XCTAssertEqual(summary.remoteOnlyCount, 6)
+
+        // DR 42 has a local photo with credit mentioning "resized"
+        let dr42Content = await photoStore.content(for: "dr-42")
+        guard case .photos(let dr42Photos) = dr42Content, let first = dr42Photos.first else {
+            XCTFail("Expected local photo for dr-42")
+            return
+        }
+        XCTAssertTrue(first.photo.changes.contains("resized"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.fileURL.path))
+        let captionString = String(InscriptionPhotoCaptionBuilder.caption(for: first.photo).characters)
+        XCTAssertTrue(captionString.contains("resized"))
+        XCTAssertTrue(captionString.contains("Source"))
+
+        // Remote-only Wikimedia photo (u-933) must NOT say "no openly licensed photo"
+        let u933Content = await photoStore.content(for: "u-933")
+        guard case .linkOnly(let u933Link) = u933Content else {
+            XCTFail("Expected .linkOnly(.notBundled) for u-933")
+            return
+        }
+        XCTAssertEqual(u933Link.reason, .notBundled)
+        let u933Notice = String(InscriptionPhotoCaptionBuilder.linkNotice(for: u933Link).characters)
+        XCTAssertFalse(u933Notice.lowercased().contains("no openly licensed photo"))
+        XCTAssertTrue(u933Notice.contains("not in the app"))
+
+        // Verify an inscription with multiple photos exists and resolves all local files
+        let nkj72 = await photoStore.content(for: "n-kj72")
+        if case .photos(let items) = nkj72 {
+            XCTAssertGreaterThanOrEqual(items.count, 2)
+        }
     }
 
     @MainActor

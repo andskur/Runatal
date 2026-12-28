@@ -8,6 +8,8 @@ public struct MoreView: View {
 
     public init() {}
 
+    @State private var openSources = false
+
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s4) {
@@ -28,7 +30,7 @@ public struct MoreView: View {
                     .buttonStyle(.plain)
                     Divider()
                     NavigationLink(destination: sourcesView) {
-                        moreRow("Sources and licences", subtitle: "Editions of the poems, and Rundata (ODbL)")
+                        moreRow("Sources and licences", subtitle: "Poems, Rundata (ODbL), RuneS, photos, and fonts")
                     }
                     .buttonStyle(.plain)
                     Divider()
@@ -64,6 +66,17 @@ public struct MoreView: View {
         }
         .background(WurdaColor.bgPage)
         .navigationTitle("More")
+        .navigationDestination(isPresented: $openSources) {
+            sourcesView
+        }
+        #if DEBUG
+        .task {
+            if store.debugMoreSection == "sources" {
+                store.debugMoreSection = nil
+                openSources = true
+            }
+        }
+        #endif
     }
 
     private func moreRow(_ title: String, subtitle: String) -> some View {
@@ -153,6 +166,7 @@ public struct MoreView: View {
 
     private var sourcesView: some View {
         let stavelessCredit = StavelessFont.creditMetadata()
+        let photoSummary = store.photoStore.summary
         return ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
                 SectionCard(title: "Licence") {
@@ -162,7 +176,59 @@ public struct MoreView: View {
                     Text("Scandinavian inscription records come from Samnordisk runtextdatabas (Rundata 3.1), Uppsala University, under ODbL 1.0 and DbCL 1.0.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
+                    Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities, CC BY-SA 4.0).")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
                 }
+                #if !os(watchOS)
+                if let photoSummary, photoSummary.photoCount > 0 {
+                    SectionCard(title: "Inscription photos") {
+                        VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                            Text("\(InscriptionsFormatting.formatCount(photoSummary.photoCount)) photos of \(InscriptionsFormatting.formatCount(photoSummary.inscriptionsWithPhotosCount)) inscriptions.")
+                                .font(WurdaTypography.body)
+                                .foregroundStyle(WurdaColor.textPrimary)
+                            if !photoSummary.licences.isEmpty {
+                                Text("Licences: \(photoSummary.licences.joined(separator: ", ")).")
+                                    .font(WurdaTypography.small)
+                                    .foregroundStyle(WurdaColor.textSecondary)
+                            }
+                            Text("All bundled photos and drawings are resized to at most 800 px and stored offline as AVIF inside this app on iPhone, iPad, and Mac. No photos are loaded from a network. Each page shows the creator, institution, licence, changes, and source.")
+                                .font(WurdaTypography.small)
+                                .foregroundStyle(WurdaColor.textMuted)
+                            if let url = URL(string: "https://pub.raa.se/") {
+                                Link("Swedish National Heritage Board (Riksantikvarieämbetet)", destination: url)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            if let url = URL(string: "https://samlinger.natmus.dk/") {
+                                Link("National Museum of Denmark (Nationalmuseet)", destination: url)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            if let url = URL(string: "https://samlingar.shm.se/") {
+                                Link("Swedish History Museum (Historiska museet)", destination: url)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            if let url = URL(string: "https://commons.wikimedia.org/") {
+                                Link("Wikimedia Commons", destination: url)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            if let url = URL(string: "https://github.com/andskur/wurda-inscriptions/releases/tag/photos-2026.12.25-5") {
+                                Link("Photo collection (photos-2026.12.25-5)", destination: url)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                                    .multilineTextAlignment(.leading)
+                            }
+                        }
+                    }
+                }
+                #endif
                 SectionCard(title: "Fonts") {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("BabelStone Runic Staveless")
@@ -223,6 +289,29 @@ public struct MoreView: View {
                                 .font(WurdaTypography.label)
                                 .foregroundStyle(WurdaColor.textMuted)
                         }
+                    }
+                }
+                SectionCard(title: "App code and libraries") {
+                    VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                        Text("Photo scripts, store, views, and rune completeness checks are adapted from wurda-dictionary-ui 1.1.0 (MIT License).")
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                        Text("Copyright (c) 2026 Wurda contributors.")
+                            .font(WurdaTypography.label)
+                            .foregroundStyle(WurdaColor.textMuted)
+                        DisclosureGroup("MIT License (wurda-dictionary-ui)") {
+                            Text("""
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+""")
+                            .font(.caption2)
+                            .foregroundStyle(WurdaColor.textMuted)
+                            .padding(.top, 4)
+                        }
+                        .font(WurdaTypography.label)
                     }
                 }
             }

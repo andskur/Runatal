@@ -37,7 +37,7 @@ struct RunatalMacApp: App {
                     .keyboardShortcut("2", modifiers: .command)
                 Button("Write") { store.selectedTab = .write }
                     .keyboardShortcut("3", modifiers: .command)
-                Button("Finds") { store.selectedTab = .finds }
+                Button("Inscriptions") { store.selectedTab = .inscriptions }
                     .keyboardShortcut("4", modifiers: .command)
                 Button("More") { store.selectedTab = .more }
                     .keyboardShortcut("5", modifiers: .command)
@@ -81,7 +81,12 @@ struct RunatalMacApp: App {
         for _ in 0..<100 {
             switch store.loadState {
             case .ready:
-                try? await Task.sleep(nanoseconds: 600_000_000)
+                if store.selectedTab == .inscriptions {
+                    await store.ensureInscriptionsLoaded()
+                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                } else {
+                    try? await Task.sleep(nanoseconds: 600_000_000)
+                }
                 await renderMacScreenshot(store: store, to: outPath)
                 return
             case .failed(let msg):
@@ -255,13 +260,8 @@ private struct DebugMacScreenshotView: View {
                     PoemsView(useSplitLayout: true)
                 case .write:
                     WriteView()
-                case .finds:
-                    if let findId = store.findsPath.last,
-                       let find = store.finds.first(where: { $0.id == findId }) {
-                        FindDetailView(find: find)
-                    } else {
-                        FindsView()
-                    }
+                case .inscriptions:
+                    InscriptionsView(useSplitLayout: true)
                 case .more:
                     MoreView()
                 }

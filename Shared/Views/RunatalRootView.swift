@@ -107,11 +107,11 @@ public struct RunatalRootView: View {
             .tabItem { Label(AppTab.write.title, systemImage: AppTab.write.systemImage) }
             .tag(AppTab.write)
 
-            NavigationStack(path: $bindable.findsPath) {
-                FindsView()
+            NavigationStack(path: $bindable.inscriptionsPath) {
+                InscriptionsView(useSplitLayout: false)
             }
-            .tabItem { Label(AppTab.finds.title, systemImage: AppTab.finds.systemImage) }
-            .tag(AppTab.finds)
+            .tabItem { Label(AppTab.inscriptions.title, systemImage: AppTab.inscriptions.systemImage) }
+            .tag(AppTab.inscriptions)
 
             NavigationStack {
                 MoreView()
@@ -142,6 +142,7 @@ public struct RunatalRootView: View {
             .listStyle(.sidebar)
             .scrollContentBackground(.hidden)
             .background(WurdaColor.bgPage)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 260)
         } detail: {
             switch store.selectedTab {
             case .runes:
@@ -150,8 +151,8 @@ public struct RunatalRootView: View {
                 PoemsView(useSplitLayout: true)
             case .write:
                 NavigationStack { WriteView() }
-            case .finds:
-                NavigationStack(path: $bindable.findsPath) { FindsView() }
+            case .inscriptions:
+                InscriptionsView(useSplitLayout: true)
             case .more:
                 NavigationStack { MoreView() }
             }

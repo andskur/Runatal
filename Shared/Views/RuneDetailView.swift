@@ -321,23 +321,44 @@ public struct RuneDetailView: View {
         }
     }
 
-    private func inscriptionsSection(_ finds: [LoadedFind]) -> some View {
+    private func inscriptionsSection(_ links: [RuneInscriptionLink]) -> some View {
         SectionCard(title: "Inscriptions") {
-            ForEach(Array(finds.enumerated()), id: \.element.id) { idx, find in
+            ForEach(Array(links.enumerated()), id: \.element.id) { idx, link in
                 if idx > 0 {
                     Divider()
                 }
-                VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                    if let runes = find.inscription.runes, !runes.isEmpty {
-                        Text(runes)
-                            .wurdaRunicFont(baseSize: 18, relativeTo: .body)
-                            .foregroundStyle(WurdaColor.textPrimary)
-                            .lineLimit(2)
+                Button {
+                    store.openInscription(id: link.id)
+                } label: {
+                    HStack(spacing: WurdaSpace.s3) {
+                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                            if link.rowRunesLine.isRunes {
+                                Text(link.isStaveless ? StavelessFont.displayText(link.rowRunesLine.text) : link.rowRunesLine.text)
+                                    .runatalRunicFont(
+                                        scriptId: link.isStaveless ? "younger-futhark.staveless" : "elder-futhark",
+                                        baseSize: 18,
+                                        relativeTo: .body
+                                    )
+                                    .foregroundStyle(WurdaColor.textPrimary)
+                                    .lineLimit(2)
+                            } else if !link.rowRunesLine.text.isEmpty {
+                                Text(link.rowRunesLine.text)
+                                    .font(WurdaTypography.small)
+                                    .foregroundStyle(WurdaColor.textSecondary)
+                                    .lineLimit(2)
+                            }
+                            Text("\(link.displayTitle) (\(link.signum))")
+                                .font(WurdaTypography.body)
+                                .foregroundStyle(WurdaColor.textSecondary)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote)
+                            .foregroundStyle(WurdaColor.textMuted)
                     }
-                    Text("\(find.spec.displayTitle) (\(find.inscription.signum))")
-                        .font(WurdaTypography.body)
-                        .foregroundStyle(WurdaColor.textSecondary)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
             }
         }
     }
