@@ -63,6 +63,13 @@ jobs:
             exit 1
           fi
 
+      - name: Check no prepared photos are committed
+        run: |
+          if git ls-files | grep -E '(^|/)(Resources/Photos/|photos\.json$)|\.(avif|webp)$'; then
+            echo "::error::Prepared photo files must never be committed." >&2
+            exit 1
+          fi
+
       - name: Check generated keyboard tables match wurda-alphabet
         run: |
           git clone --depth 1 --branch "${WURDA_ALPHABET_TAG}" https://github.com/andskur/wurda-alphabet.git /tmp/wa
@@ -81,9 +88,21 @@ jobs:
       - name: Fetch signed data packs
         run: ./scripts/fetch-packs.sh
 
+      - name: Cache prepared inscription photos
+        id: photos-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Resources/Photos
+          key: ${{ runner.os }}-runatal-photos-f17178bcc482ec94d5266db437047c912d35502119930051b8e55eeacc092e9e-${{ hashFiles('scripts/fetch-photos.sh', 'scripts/prepare-photos.py') }}
+
+      - name: Fetch and prepare inscription photos
+        if: steps.photos-cache.outputs.cache-hit != 'true'
+        run: ./scripts/fetch-photos.sh
+
       - name: Run macOS unit tests
         env:
           TEST_RUNNER_RUNATAL_PACKS_DIR: ${{ github.workspace }}/Resources/Packs
+          TEST_RUNNER_RUNATAL_PHOTOS_DIR: ${{ github.workspace }}/Resources/Photos
         run: |
           xcodebuild test -project Runatal.xcodeproj -scheme RunatalMac -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO
 
@@ -95,6 +114,7 @@ jobs:
           lipo -info "${APP}/Contents/MacOS/Runatal" | tee /dev/stderr | grep -q 'arm64'
           lipo -info "${APP}/Contents/MacOS/Runatal" | grep -q 'x86_64'
           test -f "${APP}/Contents/Resources/PrivacyInfo.xcprivacy"
+          test -f "${APP}/Contents/Resources/Photos/photos.json"
           ls "${APP}/Contents/Resources/Packs/"*.wpk
           if grep -q 'com.apple.security.network' Platforms/macOS/RunatalMac.entitlements; then
             echo "::error::macOS app must not request network entitlements." >&2
@@ -115,10 +135,40 @@ jobs:
       - name: Fetch signed data packs
         run: ./scripts/fetch-packs.sh
 
+      - name: Cache prepared inscription photos
+        id: photos-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: Resources/Photos
+          key: ${{ runner.os }}-runatal-photos-f17178bcc482ec94d5266db437047c912d35502119930051b8e55eeacc092e9e-${{ hashFiles('scripts/fetch-photos.sh', 'scripts/prepare-photos.py') }}
+
+      - name: Fetch and prepare inscription photos
+        if: steps.photos-cache.outputs.cache-hit != 'true'
+        run: ./scripts/fetch-photos.sh
+
       - name: Build generic iOS device target with embedded Keyboard and Watch app
         run: |
-          xcodebuild build -project Runatal.xcodeproj -scheme Runatal -destination "generic/platform=iOS" CODE_SIGNING_ALLOWED=NO
+          DERIVED="$(mktemp -d)"
+          xcodebuild build -project Runatal.xcodeproj -scheme Runatal -destination "generic/platform=iOS" -derivedDataPath "${DERIVED}" CODE_SIGNING_ALLOWED=NO
+          APP="${DERIVED}/Build/Products/Debug-iphoneos/Runatal.app"
+          test -f "${APP}/Photos/photos.json"
+          if [[ -e "${APP}/Watch/RunatalWatch.app/Photos" ]]; then
+            echo "::error::Watch app must not contain inscription photos." >&2
+            exit 1
+          fi
+          if [[ -e "${APP}/PlugIns/FutharkKeyboard.appex/Photos" ]]; then
+            echo "::error::Keyboard extension must not contain inscription photos." >&2
+            exit 1
+          fi
+          rm -rf "${DERIVED}"
 
       - name: Build generic watchOS device target
         run: |
-          xcodebuild build -project Runatal.xcodeproj -scheme RunatalWatch -destination "generic/platform=watchOS" CODE_SIGNING_ALLOWED=NO
+          DERIVED="$(mktemp -d)"
+          xcodebuild build -project Runatal.xcodeproj -scheme RunatalWatch -destination "generic/platform=watchOS" -derivedDataPath "${DERIVED}" CODE_SIGNING_ALLOWED=NO
+          WATCH_APP="${DERIVED}/Build/Products/Debug-watchos/RunatalWatch.app"
+          if [[ -e "${WATCH_APP}/Photos" ]]; then
+            echo "::error::Watch app must not contain inscription photos." >&2
+            exit 1
+          fi
+          rm -rf "${DERIVED}"

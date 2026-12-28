@@ -9,6 +9,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "Runatal.xcodeproj" / "project.pbxproj"
 
 SHARED_CORE = [
+    "InscriptionPhotoStore.swift",
+    "InscriptionRuneCompleteness.swift",
+    "InscriptionsCatalog.swift",
     "LegacyDatabaseCleaner.swift",
     "RuneRelationsResolver.swift",
     "RunatalEngine.swift",
@@ -16,13 +19,14 @@ SHARED_CORE = [
     "StavelessFont.swift",
 ]
 SHARED_VIEWS = [
+    "InscriptionPhotoViews.swift",
+    "InscriptionsView.swift",
     "RunatalFontHelpers.swift",
     "RunatalRootView.swift",
     "RunesView.swift",
     "RuneDetailView.swift",
     "PoemsView.swift",
     "WriteView.swift",
-    "FindsView.swift",
     "MoreView.swift",
 ]
 SHARED_RESOURCES = [
@@ -80,6 +84,7 @@ def build_pbxproj() -> str:
     kb_plist_ref = uid("2013", 2)
     test_file_ref = uid("2014", 1)
     packs_ref = uid("2015", 1)
+    photos_ref = uid("2015", 2)
     mac_entitlements_ref = uid("2011", 2)
 
     fr_lines += [
@@ -93,6 +98,7 @@ def build_pbxproj() -> str:
         f'\t\t{kb_plist_ref} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "futhark keyboard/Info.plist"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{test_file_ref} /* RunatalDataTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalDataTests.swift"; sourceTree = "<group>"; }};',
         f'\t\t{packs_ref} /* Packs */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Packs"; sourceTree = SOURCE_ROOT; }};',
+        f'\t\t{photos_ref} /* Photos */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Photos"; sourceTree = SOURCE_ROOT; }};',
     ]
 
     kb_refs = {}
@@ -126,10 +132,10 @@ def build_pbxproj() -> str:
         return ids
 
     ios_src_bfs = add_bf("1101", [(ios_app_ref, "RunatalApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS])
-    ios_res_bfs = add_bf("1102", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
+    ios_res_bfs = add_bf("1102", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     mac_src_bfs = add_bf("1201", [(mac_app_ref, "RunatalMacApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS])
-    mac_res_bfs = add_bf("1202", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
+    mac_res_bfs = add_bf("1202", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     watch_src_bfs = add_bf("1301", [(watch_app_ref, "RunatalWatchApp.swift"), (view_refs["RunatalFontHelpers.swift"], "RunatalFontHelpers.swift")] + [(core_refs[n], n) for n in SHARED_CORE])
     watch_res_bfs = add_bf("1302", [(watch_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
@@ -314,6 +320,7 @@ def build_pbxproj() -> str:
 				{ios_assets_ref},
 				{watch_assets_ref},
 				{packs_ref},
+				{photos_ref},
 				{kb_font_ref},
 				{kb_plist_ref},
 {join_ids([kb_refs[n] for _, n in KEYBOARD_SOURCES])}

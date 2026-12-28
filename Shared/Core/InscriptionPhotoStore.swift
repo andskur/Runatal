@@ -1,0 +1,390 @@
+// Adapted from wurda-dictionary-ui 1.1.0 (MIT License, Copyright (c) 2026 Wurda contributors).
+
+import Foundation
+import Wurda
+
+#if !os(watchOS)
+import CoreGraphics
+import ImageIO
+#endif
+
+/// A locally bundled inscription photo paired with its resolved file URL.
+public struct ResolvedInscriptionPhoto: Equatable, Sendable, Identifiable {
+    public var id: String { fileURL.lastPathComponent }
+    public let photo: InscriptionPhoto
+    public let fileURL: URL
+
+    public init(photo: InscriptionPhoto, fileURL: URL) {
+        self.photo = photo
+        self.fileURL = fileURL
+    }
+}
+
+/// External link to pictures of an inscription that has no local photo in the app.
+public struct ResolvedPhotoLink: Equatable, Sendable {
+    public enum Reason: Equatable, Sendable {
+        /// No openly licensed photo is available; only an external reference link exists.
+        case noOpenPhoto
+        /// An openly licensed photo exists at the source but is not bundled in the app.
+        case notBundled
+    }
+
+    public let label: String
+    public let url: URL
+    public let reason: Reason
+
+    public init(label: String, url: URL, reason: Reason = .noOpenPhoto) {
+        self.label = label
+        self.url = url
+        self.reason = reason
+    }
+}
+
+/// Resolved photo presentation for a single inscription.
+public enum InscriptionPhotoContent: Equatable, Sendable {
+    case photos([ResolvedInscriptionPhoto])
+    case linkOnly(ResolvedPhotoLink)
+    case none
+}
+
+/// Summary statistics computed once from a bundled `photos.json`.
+public struct InscriptionPhotoSummary: Equatable, Sendable {
+    public let version: String
+    public let photoCount: Int
+    public let inscriptionsWithPhotosCount: Int
+    public let linksOnlyCount: Int
+    public let remoteOnlyCount: Int
+    public let licences: [String]
+
+    public init(
+        version: String,
+        photoCount: Int,
+        inscriptionsWithPhotosCount: Int,
+        linksOnlyCount: Int,
+        remoteOnlyCount: Int = 0,
+        licences: [String]
+    ) {
+        self.version = version
+        self.photoCount = photoCount
+        self.inscriptionsWithPhotosCount = inscriptionsWithPhotosCount
+        self.linksOnlyCount = linksOnlyCount
+        self.remoteOnlyCount = remoteOnlyCount
+        self.licences = licences
+    }
+}
+
+/// Pure resolver mapping an `InscriptionResult.id` to local photos or an external link.
+/// Never exposes or loads `remoteURL` image bytes.
+public enum InscriptionPhotoResolver {
+    public static func isSafeHTTPS(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "https" && url.host != nil
+    }
+
+    public static func resolve(
+        inscriptionID: String,
+        in collection: InscriptionPhotos,
+        fileExists: (URL) -> Bool = { FileManager.default.fileExists(atPath: $0.path) }
+    ) -> InscriptionPhotoContent {
+        let rawPhotos = collection.photos(for: inscriptionID)
+        var localPhotos: [ResolvedInscriptionPhoto] = []
+        localPhotos.reserveCapacity(rawPhotos.count)
+
+        for photo in rawPhotos {
+            guard let fileURL = collection.fileURL(for: photo), fileExists(fileURL) else {
+                continue
+            }
+            localPhotos.append(ResolvedInscriptionPhoto(photo: photo, fileURL: fileURL))
+        }
+
+        if !localPhotos.isEmpty {
+            return .photos(localPhotos)
+        }
+
+        if let remoteOnly = rawPhotos.first(where: { $0.file == nil }), isSafeHTTPS(remoteOnly.sourceURL) {
+            return .linkOnly(ResolvedPhotoLink(label: remoteOnly.sourceName, url: remoteOnly.sourceURL, reason: .notBundled))
+        }
+
+        if let link = collection.link(for: inscriptionID), isSafeHTTPS(link.url) {
+            return .linkOnly(ResolvedPhotoLink(label: link.label, url: link.url, reason: .noOpenPhoto))
+        }
+
+        return .none
+    }
+}
+
+/// Builds attributed captions and VoiceOver labels using `InscriptionPhoto.credit`.
+public enum InscriptionPhotoCaptionBuilder {
+    public static func linkNotice(for link: ResolvedPhotoLink) -> AttributedString {
+        let lead: String
+        switch link.reason {
+        case .noOpenPhoto:
+            lead = "We have no openly licensed photo of this find. "
+        case .notBundled:
+            lead = "The photo of this find is not in the app. "
+        }
+        var text = AttributedString(lead)
+        var linkText = AttributedString("See its pictures at \(link.label)")
+        linkText.link = link.url
+        text.append(linkText)
+        return text
+    }
+
+    public static func caption(for photo: InscriptionPhoto) -> AttributedString {
+        var result = AttributedString()
+
+        if photo.kind == .copy {
+            result.append(AttributedString("Modern copy. "))
+        }
+        if !photo.alsoShows.isEmpty {
+            let joined = photo.alsoShows.joined(separator: ", ")
+            result.append(AttributedString("The picture also shows \(joined). "))
+        }
+
+        var creditText = AttributedString(photo.credit)
+        if InscriptionPhotoResolver.isSafeHTTPS(photo.licenceURL),
+           let range = creditText.range(of: photo.licence, options: .backwards) {
+            creditText[range].link = photo.licenceURL
+        }
+        result.append(creditText)
+
+        if InscriptionPhotoResolver.isSafeHTTPS(photo.sourceURL) {
+            result.append(AttributedString(" "))
+            var sourceLink = AttributedString("Source")
+            sourceLink.link = photo.sourceURL
+            result.append(sourceLink)
+        }
+
+        return result
+    }
+
+    public static func kindDescription(for photo: InscriptionPhoto) -> String {
+        switch photo.kind {
+        case .drawing:
+            return "Drawing"
+        case .copy:
+            return "Photo of a modern copy"
+        case .photo:
+            return "Photo"
+        }
+    }
+
+    public static func accessibilityLabel(
+        signum: String,
+        photo: InscriptionPhoto,
+        index: Int? = nil,
+        total: Int? = nil
+    ) -> String {
+        var parts: [String] = []
+        parts.append("\(kindDescription(for: photo)) of \(signum)")
+        if let index, let total, total > 1 {
+            parts.append("\(index + 1) of \(total)")
+        }
+        if !photo.alsoShows.isEmpty {
+            parts.append("The picture also shows \(photo.alsoShows.joined(separator: ", "))")
+        }
+        parts.append(photo.credit)
+        return parts.joined(separator: ". ")
+    }
+}
+
+/// Loads an optional offline `Photos` directory once off the main thread.
+/// Missing or malformed collections never throw or block inscription screens.
+public actor InscriptionPhotoStore {
+    private let collection: InscriptionPhotos?
+    public nonisolated let summary: InscriptionPhotoSummary?
+    public nonisolated let firstLocalPhotoURLByID: [String: URL]
+
+    public init(
+        collection: InscriptionPhotos?,
+        summary: InscriptionPhotoSummary?,
+        firstLocalPhotoURLByID: [String: URL] = [:]
+    ) {
+        self.collection = collection
+        self.summary = summary
+        self.firstLocalPhotoURLByID = firstLocalPhotoURLByID
+    }
+
+    public static let empty = InscriptionPhotoStore(collection: nil, summary: nil, firstLocalPhotoURLByID: [:])
+
+    public nonisolated func hasLocalPhoto(for inscriptionID: String) -> Bool {
+        firstLocalPhotoURLByID[inscriptionID] != nil
+    }
+
+    public nonisolated func thumbnailURL(for inscriptionID: String) -> URL? {
+        firstLocalPhotoURLByID[inscriptionID]
+    }
+
+    /// Loads `Photos` from a bundle subdirectory off the main thread.
+    /// Always returns `.empty` on watchOS.
+    public static func loadFromBundle(
+        subdirectory: String? = "Photos",
+        bundle: Bundle = .main
+    ) -> InscriptionPhotoStore {
+        #if os(watchOS)
+        return .empty
+        #else
+        guard let subdirectory, !subdirectory.isEmpty else {
+            return .empty
+        }
+        guard let folderURL = bundle.resourceURL?.appendingPathComponent(subdirectory, isDirectory: true) else {
+            return .empty
+        }
+        return loadFromFolder(folderURL)
+        #endif
+    }
+
+    /// Loads `Photos` from a directory URL. Returns `.empty` on any missing or broken file.
+    public static func loadFromFolder(_ folderURL: URL) -> InscriptionPhotoStore {
+        #if os(watchOS)
+        return .empty
+        #else
+        let indexURL = folderURL.appendingPathComponent("photos.json")
+        guard FileManager.default.fileExists(atPath: indexURL.path) else {
+            return .empty
+        }
+        guard let collection = try? InscriptionPhotos(folder: folderURL),
+              let data = try? Data(contentsOf: indexURL),
+              let parsed = parseSummary(from: data, version: collection.version, folderURL: folderURL) else {
+            return .empty
+        }
+        return InscriptionPhotoStore(
+            collection: collection,
+            summary: parsed.summary,
+            firstLocalPhotoURLByID: parsed.firstLocalPhotoURLByID
+        )
+        #endif
+    }
+
+    public func content(for inscriptionID: String) -> InscriptionPhotoContent {
+        guard let collection else { return .none }
+        return InscriptionPhotoResolver.resolve(inscriptionID: inscriptionID, in: collection)
+    }
+
+    private struct RawIndex: Decodable {
+        struct RawPhoto: Decodable {
+            let file: String?
+            let licence: String
+        }
+        struct RawEntry: Decodable {
+            let photos: [RawPhoto]
+            let link: InscriptionPhotoLink?
+        }
+        let inscriptions: [String: RawEntry]
+    }
+
+    private static func parseSummary(
+        from data: Data,
+        version: String,
+        folderURL: URL
+    ) -> (summary: InscriptionPhotoSummary, firstLocalPhotoURLByID: [String: URL])? {
+        guard let decoded = try? JSONDecoder().decode(RawIndex.self, from: data) else {
+            return nil
+        }
+        let fm = FileManager.default
+        var photoCount = 0
+        var inscriptionsWithPhotos = 0
+        var linksOnly = 0
+        var remoteOnly = 0
+        var licences = Set<String>()
+        var firstLocal: [String: URL] = [:]
+        firstLocal.reserveCapacity(2000)
+
+        for (insID, entry) in decoded.inscriptions {
+            var localCount = 0
+            var entryHasRemoteOnly = false
+            for photo in entry.photos {
+                guard let file = photo.file else {
+                    entryHasRemoteOnly = true
+                    remoteOnly += 1
+                    continue
+                }
+                guard !file.contains("/"), !file.hasPrefix(".") else {
+                    continue
+                }
+                let fileURL = folderURL.appendingPathComponent(file)
+                if fm.fileExists(atPath: fileURL.path) {
+                    if firstLocal[insID] == nil {
+                        firstLocal[insID] = fileURL
+                    }
+                    localCount += 1
+                    licences.insert(photo.licence)
+                }
+            }
+            if localCount > 0 {
+                photoCount += localCount
+                inscriptionsWithPhotos += 1
+            } else if !entryHasRemoteOnly, entry.link != nil {
+                linksOnly += 1
+            }
+        }
+
+        let summary = InscriptionPhotoSummary(
+            version: version,
+            photoCount: photoCount,
+            inscriptionsWithPhotosCount: inscriptionsWithPhotos,
+            linksOnlyCount: linksOnly,
+            remoteOnlyCount: remoteOnly,
+            licences: licences.sorted()
+        )
+        return (summary, firstLocal)
+    }
+}
+
+#if !os(watchOS)
+/// Bounded off-main-thread thumbnail decoder and cache using ImageIO so only
+/// visible photos are decoded at their display size.
+public final class InscriptionPhotoImageCache: @unchecked Sendable {
+    public static let shared = InscriptionPhotoImageCache(countLimit: 12, totalCostLimitBytes: 16 * 1024 * 1024)
+    public static let thumbnailCache = InscriptionPhotoImageCache(countLimit: 120, totalCostLimitBytes: 24 * 1024 * 1024)
+
+    private let cache = NSCache<NSString, CGImage>()
+
+    public init(countLimit: Int = 12, totalCostLimitBytes: Int = 16 * 1024 * 1024) {
+        cache.countLimit = countLimit
+        cache.totalCostLimit = totalCostLimitBytes
+    }
+
+    /// Rounds requested pixel size to multiples of 64 to keep row thumbnails crisp
+    /// while reducing redundant cache entries across minor resizes.
+    public static func bucketedPixelSize(_ requested: CGFloat) -> Int {
+        let clamped = max(64, min(Int(ceil(requested)), 2400))
+        return ((clamped + 63) / 64) * 64
+    }
+
+    public func image(for fileURL: URL, maxPixelSize: Int) async -> CGImage? {
+        let bucket = Self.bucketedPixelSize(CGFloat(maxPixelSize))
+        let key = "\(fileURL.path)#\(bucket)" as NSString
+        if let cached = cache.object(forKey: key) {
+            return cached
+        }
+
+        let decoded: CGImage? = await Task.detached(priority: .userInitiated) {
+            guard !Task.isCancelled else { return nil }
+            return Self.decodeThumbnail(at: fileURL, maxPixelSize: bucket)
+        }.value
+
+        if let decoded {
+            let cost = decoded.bytesPerRow * decoded.height
+            cache.setObject(decoded, forKey: key, cost: cost)
+        }
+        return decoded
+    }
+
+    public func clear() {
+        cache.removeAllObjects()
+    }
+
+    public static func decodeThumbnail(at url: URL, maxPixelSize: Int) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+            return nil
+        }
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceShouldCacheImmediately: true,
+            kCGImageSourceThumbnailMaxPixelSize: max(64, maxPixelSize),
+        ]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    }
+}
+#endif

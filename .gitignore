@@ -14,8 +14,11 @@ xcuserdata/
 /.build/
 /LocalPackages/
 /Resources/Packs/
+/Resources/Photos/
 *.wpk
 *.wpk.minisig
+*.avif
+*.webp
 
 # Other
 /.env
