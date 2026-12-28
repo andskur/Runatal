@@ -534,7 +534,6 @@ public struct InscriptionDetailView: View {
                 Text(proposed)
                     .font(WurdaTypography.lemmaList)
                     .foregroundStyle(WurdaColor.runePanelFg)
-                RunatalStatusPill("proposed reading")
             }
 
             if let notice = display.notice {

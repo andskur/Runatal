@@ -34,9 +34,8 @@ public struct RuneDetailView: View {
                 heroPanel(name: name, index: indexInScript, total: totalInScript)
 
                 if let meaning = block.meaning,
-                   (meaning.status == "disputed" || meaning.status == "unknown"),
-                   ((meaning.unknownReason?.isEmpty == false) || !meaning.competingExplanations.isEmpty) {
-                    disputedSection(meaning)
+                   !meaning.competingExplanations.isEmpty || (meaning.meanings["en"]?.gloss?.isEmpty ?? true) {
+                    meaningSection(meaning)
                 }
 
                 if !block.stanzas.isEmpty {
@@ -70,10 +69,6 @@ public struct RuneDetailView: View {
 
     private func heroPanel(name: String, index: Int, total: Int) -> some View {
         let gloss = block.meaning?.meanings["en"]?.gloss
-        let status = block.meaning?.status
-        let primaryEntry = RunatalStore.primaryNameEntry(for: block)
-        let uncertainName = primaryEntry?.uncertain ?? false
-        let isDescriptionName = primaryEntry?.description ?? false
         let sounds = block.sounds.joined(separator: ", ")
         let isStaveless = StavelessFont.isStavelessScript(block.scriptId)
         let glyph = isStaveless ? StavelessFont.displayText(block.char ?? "") : (block.char ?? "")
@@ -91,62 +86,22 @@ public struct RuneDetailView: View {
                     .accessibilityLabel("Rune \(name.replacingOccurrences(of: "*", with: ""))")
 
                 VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: WurdaSpace.s2) {
-                            Text(name)
-                                .font(WurdaTypography.headwordCompact)
-                                .foregroundStyle(WurdaColor.runePanelFg)
-                            if uncertainName {
-                                RunatalStatusPill("uncertain")
-                            }
-                            if isDescriptionName {
-                                RunatalStatusPill("description")
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                            Text(name)
-                                .font(WurdaTypography.headwordCompact)
-                                .foregroundStyle(WurdaColor.runePanelFg)
-                            if uncertainName {
-                                RunatalStatusPill("uncertain")
-                            }
-                            if isDescriptionName {
-                                RunatalStatusPill("description")
-                            }
-                        }
-                    }
+                    Text(name)
+                        .font(WurdaTypography.headwordCompact)
+                        .foregroundStyle(WurdaColor.runePanelFg)
                     if let gloss, !gloss.isEmpty {
                         Text(gloss)
                             .font(WurdaTypography.body)
                             .foregroundStyle(WurdaColor.runePanelFg.opacity(0.92))
-                    } else if status == "disputed" {
-                        Text("Meaning disputed")
-                            .font(WurdaTypography.body)
-                            .foregroundStyle(WurdaColor.runePanelMeta)
                     }
                     Text(sounds.isEmpty
                          ? RunatalStore.scriptDisplayLabel(for: block.scriptId)
                          : "\(RunatalStore.scriptDisplayLabel(for: block.scriptId)) · Sound: \(sounds)")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.runePanelMeta)
-                    ViewThatFits(in: .horizontal) {
-                        HStack(spacing: WurdaSpace.s2) {
-                            Text("Rune \(index) of \(total)")
-                                .font(WurdaTypography.small)
-                                .foregroundStyle(WurdaColor.runePanelMeta)
-                            if let status, !status.isEmpty {
-                                RunatalStatusPill(status, isAttested: status == "attested")
-                            }
-                        }
-                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                            Text("Rune \(index) of \(total)")
-                                .font(WurdaTypography.small)
-                                .foregroundStyle(WurdaColor.runePanelMeta)
-                            if let status, !status.isEmpty {
-                                RunatalStatusPill(status, isAttested: status == "attested")
-                            }
-                        }
-                    }
+                    Text("Rune \(index) of \(total)")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.runePanelMeta)
                 }
                 if !dynamicTypeSize.isAccessibilitySize {
                     Spacer(minLength: 0)
@@ -185,24 +140,32 @@ public struct RuneDetailView: View {
         )
     }
 
-    private func disputedSection(_ meaning: LoreMeaning) -> some View {
-        SectionCard(title: meaning.status == "unknown" ? "Unknown meaning" : "Disputed meaning") {
+    private func meaningSection(_ meaning: LoreMeaning) -> some View {
+        SectionCard(title: "Meaning") {
             if let reason = meaning.unknownReason, !reason.isEmpty {
                 Text(reason)
                     .font(WurdaTypography.body)
                     .foregroundStyle(WurdaColor.textSecondary)
             }
-            ForEach(Array(meaning.competingExplanations.enumerated()), id: \.offset) { idx, exp in
-                if idx > 0 {
-                    Divider()
-                }
-                VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                    Text(exp.proposal)
+            if meaning.competingExplanations.isEmpty {
+                if (meaning.unknownReason?.isEmpty ?? true) {
+                    Text("No agreed meaning.")
                         .font(WurdaTypography.body)
-                        .foregroundStyle(WurdaColor.textPrimary)
-                    Text(exp.proposedBy)
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.textMuted)
+                        .foregroundStyle(WurdaColor.textSecondary)
+                }
+            } else {
+                ForEach(Array(meaning.competingExplanations.enumerated()), id: \.offset) { idx, exp in
+                    if idx > 0 || (meaning.unknownReason?.isEmpty == false) {
+                        Divider()
+                    }
+                    VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                        Text(exp.proposal)
+                            .font(WurdaTypography.body)
+                            .foregroundStyle(WurdaColor.textPrimary)
+                        Text(exp.proposedBy)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textMuted)
+                    }
                 }
             }
         }
@@ -308,11 +271,9 @@ public struct RuneDetailView: View {
                                 .foregroundStyle(WurdaColor.textSecondary)
                         }
                         Spacer()
-                        if link.isUncertainName {
-                            RunatalStatusPill("uncertain")
-                        } else if let status = link.status, !status.isEmpty {
-                            RunatalStatusPill(status, isAttested: status == "attested")
-                        }
+                        Image(systemName: "chevron.right")
+                            .font(.footnote)
+                            .foregroundStyle(WurdaColor.textMuted)
                     }
                     .contentShape(Rectangle())
                 }

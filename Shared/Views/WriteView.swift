@@ -152,7 +152,6 @@ public struct WriteView: View {
     @ViewBuilder
     private func writeResultCards(_ output: WriteOutput) -> some View {
         let primary = output.primary
-        let status = primary.label.kind.rawValue
         let isStaveless = StavelessFont.isStavelessScript(output.primaryScriptId)
         let displayedText = isStaveless ? StavelessFont.displayText(primary.text) : primary.text
         let pairingLabel = language.primaryPairingLabel(oldNorseScript: oldNorseScript)
@@ -170,12 +169,9 @@ public struct WriteView: View {
                     .foregroundStyle(WurdaColor.runePanelFg.opacity(0.9))
             }
 
-            HStack(spacing: WurdaSpace.s2) {
-                RunatalStatusPill(status, isAttested: status == "attested")
-                Text(pairingLabel)
-                    .font(WurdaTypography.small)
-                    .foregroundStyle(WurdaColor.runePanelMeta)
-            }
+            Text(pairingLabel)
+                .font(WurdaTypography.small)
+                .foregroundStyle(WurdaColor.runePanelMeta)
         }
         .padding(WurdaSpace.s5)
         .frame(maxWidth: .infinity, alignment: .leading)

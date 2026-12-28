@@ -138,7 +138,6 @@ public struct RunesView: View {
     @ViewBuilder
     private func runeTile(_ letter: ScriptLetter, scriptId: String) -> some View {
         let name = RunatalStore.primaryName(for: letter)
-        let uncertain = RunatalStore.isUncertainName(for: letter)
         let isSelected = useSplitLayout && store.selectedRuneId == letter.id
         let glyph = StavelessFont.isStavelessScript(scriptId)
             ? StavelessFont.displayText(letter.char ?? "")
@@ -155,13 +154,8 @@ public struct RunesView: View {
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .minimumScaleFactor(0.75)
-            Text(uncertain ? "uncertain" : " ")
-                .font(WurdaTypography.custom(WurdaFonts.interMedium, size: 9, relativeTo: .caption2))
-                .foregroundStyle(WurdaColor.textMuted)
-                .opacity(uncertain ? 1 : 0)
-                .accessibilityHidden(!uncertain)
         }
-        .frame(maxWidth: .infinity, minHeight: 88)
+        .frame(maxWidth: .infinity, minHeight: 80)
         .padding(.vertical, WurdaSpace.s2)
         .padding(.horizontal, WurdaSpace.s1)
         .background(

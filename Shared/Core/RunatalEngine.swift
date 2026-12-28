@@ -39,7 +39,7 @@ public enum RuneScriptTab: String, CaseIterable, Identifiable, Sendable {
     public var caption: String {
         switch self {
         case .elder:
-            return "24 runes, about 150 to 700. All the names are reconstructed."
+            return "24 runes, about 150 to 700."
         case .younger:
             return "16 runes, about 700 to 1100."
         case .medieval:

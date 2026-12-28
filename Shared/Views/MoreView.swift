@@ -19,11 +19,6 @@ public struct MoreView: View {
                     }
                     .buttonStyle(.plain)
                     Divider()
-                    NavigationLink(destination: labelsGuideView) {
-                        moreRow("Labels", subtitle: "Attested, reconstructed, and what the asterisk means")
-                    }
-                    .buttonStyle(.plain)
-                    Divider()
                     NavigationLink(destination: kenningsGuideView) {
                         moreRow("Kennings", subtitle: "What a kenning is, with examples")
                     }
@@ -119,34 +114,6 @@ public struct MoreView: View {
         .navigationTitle("Rune keyboard")
     }
 
-    private var labelsGuideView: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: WurdaSpace.s3) {
-                SectionCard {
-                    labelItem("attested", "Recorded directly in historical rune poems, manuscripts, or inscriptions.", attested: true)
-                    Divider()
-                    labelItem("reconstructed", "Rebuilt by scholars using comparative linguistics. Marked with an asterisk (*), such as *fehu.", attested: false)
-                    Divider()
-                    labelItem("disputed", "Scholars propose more than one explanation. Runatal lists each proposal and who made it.", attested: false)
-                    Divider()
-                    labelItem("uncertain", "The name or reading is uncertain in the surviving record.", attested: false)
-                }
-            }
-            .padding(WurdaSpace.s4)
-        }
-        .background(WurdaColor.bgPage)
-        .navigationTitle("Labels")
-    }
-
-    private func labelItem(_ title: String, _ text: String, attested: Bool) -> some View {
-        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-            RunatalStatusPill(title, isAttested: attested)
-            Text(text)
-                .font(WurdaTypography.body)
-                .foregroundStyle(WurdaColor.textSecondary)
-        }
-    }
-
     private var kenningsGuideView: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
@@ -177,6 +144,9 @@ public struct MoreView: View {
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                     Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities, CC BY-SA 4.0).")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
+                    Text("Names starting with an asterisk (*), such as *fehu, are rebuilt by scholars from later rune names and related languages.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                 }
