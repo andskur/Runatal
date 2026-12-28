@@ -19,16 +19,19 @@ struct RunatalWatchApp: App {
     }
 }
 
+#if DEBUG
+private struct DebugWatchTarget: Hashable {
+    let tab: RuneScriptTab
+    let youngerForm: YoungerForm
+}
+#endif
+
 struct WatchRunesRootView: View {
     @Environment(RunatalStore.self) private var store
-    #if DEBUG
-    @State private var debugRuneId: String?
-    @State private var debugTab: RuneScriptTab?
-    @State private var debugYoungerForm: YoungerForm = .longBranch
-    #endif
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 switch store.loadState {
                 case .loading:
@@ -56,21 +59,21 @@ struct WatchRunesRootView: View {
                         }
                     }
                     .navigationTitle("Runes")
-                    .navigationDestination(for: RuneScriptTab.self) { tab in
-                        WatchRuneGridView(tab: tab)
-                    }
-                    #if DEBUG
-                    .navigationDestination(item: $debugTab) { tab in
-                        WatchRuneGridView(tab: tab, initialYoungerForm: debugYoungerForm)
-                    }
-                    .navigationDestination(item: $debugRuneId) { id in
-                        if let block = store.runeBlock(for: id) {
-                            WatchRuneDetailView(block: block)
-                        }
-                    }
-                    #endif
                 }
             }
+            .navigationDestination(for: RuneScriptTab.self) { tab in
+                WatchRuneGridView(tab: tab)
+            }
+            #if DEBUG
+            .navigationDestination(for: DebugWatchTarget.self) { target in
+                WatchRuneGridView(tab: target.tab, initialYoungerForm: target.youngerForm)
+            }
+            .navigationDestination(for: String.self) { id in
+                if let block = store.runeBlock(for: id) {
+                    WatchRuneDetailView(block: block)
+                }
+            }
+            #endif
         }
         .tint(WurdaColor.accent)
         .task {
@@ -79,19 +82,15 @@ struct WatchRunesRootView: View {
             let args = ProcessInfo.processInfo.arguments
             if let idx = args.firstIndex(of: "--watch-script"), idx + 1 < args.count {
                 switch args[idx + 1] {
-                case "elder": debugTab = .elder
-                case "younger":
-                    debugYoungerForm = .longBranch
-                    debugTab = .younger
-                case "staveless":
-                    debugYoungerForm = .staveless
-                    debugTab = .younger
-                case "medieval": debugTab = .medieval
-                case "anglo": debugTab = .angloSaxon
+                case "elder": path.append(DebugWatchTarget(tab: .elder, youngerForm: .longBranch))
+                case "younger": path.append(DebugWatchTarget(tab: .younger, youngerForm: .longBranch))
+                case "staveless": path.append(DebugWatchTarget(tab: .younger, youngerForm: .staveless))
+                case "medieval": path.append(DebugWatchTarget(tab: .medieval, youngerForm: .longBranch))
+                case "anglo": path.append(DebugWatchTarget(tab: .angloSaxon, youngerForm: .longBranch))
                 default: break
                 }
             } else if let idx = args.firstIndex(of: "--rune"), idx + 1 < args.count {
-                debugRuneId = args[idx + 1]
+                path.append(args[idx + 1])
             }
             #endif
         }
@@ -102,6 +101,7 @@ struct WatchRuneGridView: View {
     @Environment(RunatalStore.self) private var store
     let tab: RuneScriptTab
     @State private var youngerForm: YoungerForm
+    @State private var showFormPicker = false
 
     init(tab: RuneScriptTab, initialYoungerForm: YoungerForm = .longBranch) {
         self.tab = tab
@@ -118,12 +118,23 @@ struct WatchRuneGridView: View {
         ScrollView {
             VStack(spacing: 6) {
                 if tab == .younger {
-                    Picker("Form", selection: $youngerForm) {
-                        ForEach(YoungerForm.allCases) { form in
-                            Text(form.title).tag(form)
+                    Button {
+                        showFormPicker = true
+                    } label: {
+                        HStack {
+                            Text(youngerForm.title)
+                                .font(.footnote.weight(.medium))
+                            Spacer()
+                            Image(systemName: "chevron.up.chevron.down")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
                         }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.12)))
                     }
-                    .labelsHidden()
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Younger form: \(youngerForm.title)")
                 }
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 3), spacing: 6) {
                     ForEach(letters, id: \.id) { letter in
@@ -150,6 +161,24 @@ struct WatchRuneGridView: View {
             .padding(.horizontal, 2)
         }
         .navigationTitle(tab.title)
+        .sheet(isPresented: $showFormPicker) {
+            List(YoungerForm.allCases) { form in
+                Button {
+                    youngerForm = form
+                    showFormPicker = false
+                } label: {
+                    HStack {
+                        Text(form.title)
+                        Spacer()
+                        if form == youngerForm {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(WurdaColor.accent)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Form")
+        }
         .navigationDestination(for: String.self) { id in
             if let block = store.runeBlock(for: id) {
                 WatchRuneDetailView(block: block)
