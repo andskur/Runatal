@@ -85,7 +85,7 @@ struct RunatalMacApp: App {
         for _ in 0..<100 {
             switch store.loadState {
             case .ready:
-                if store.selectedTab == .inscriptions {
+                if store.selectedTab == .inscriptions || store.selectedTab == .runes {
                     await store.ensureInscriptionsLoaded()
                     try? await Task.sleep(nanoseconds: 1_500_000_000)
                 } else {

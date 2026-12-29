@@ -8,7 +8,7 @@ Runatal 2.0.0 is an offline scholarly reference app and keyboard for historical 
 
 - No account or login is required.
 - No ads, analytics, tracking, or third-party telemetry SDKs are included.
-- The app works completely offline. All rune lore packs, inscription packs, and 1,918 resized inscription photos (AVIF, max 800 px) are bundled inside the iOS, iPadOS, and macOS apps.
+- The app works completely offline. All rune lore packs, inscription packs, and 2,723 resized inscription photos (AVIF, max 800 px, with 2,666 160 px list thumbnails) are bundled inside the iOS, iPadOS, and macOS apps. There are also 6 Wikimedia-only link entries.
 - Optional external links (source editions, museum archives, Wikimedia Commons, licences, `app.wurda.net`, and GitHub issues) open only when tapped, in the system browser.
 - The macOS app runs inside the App Sandbox with no network entitlements.
 - The Watch app contains only the rune alphabets and rune details, with no inscriptions list and no photos.
