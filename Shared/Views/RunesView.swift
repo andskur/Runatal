@@ -18,12 +18,22 @@ public struct RunesView: View {
                 runeListPane
                     .frame(minWidth: 320, idealWidth: 380, maxWidth: 440)
                 Divider()
-                Group {
-                    if let id = store.selectedRuneId, let block = store.runeBlock(for: id) {
-                        RuneDetailView(block: block)
-                    } else {
-                        ContentUnavailableView("Select a rune", systemImage: "character")
+                NavigationStack(path: splitTailBinding) {
+                    Group {
+                        if let root = splitRootRoute {
+                            RunatalRouteDestinationView(
+                                route: root,
+                                sideBySidePoems: true,
+                                showInlineInscriptionTitle: true
+                            )
+                        } else {
+                            ContentUnavailableView("Select a rune", systemImage: "character")
+                        }
                     }
+                    .runatalRouteDestinations(
+                        sideBySidePoems: true,
+                        showInlineInscriptionTitle: true
+                    )
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -35,12 +45,24 @@ public struct RunesView: View {
             runeListPane
                 .navigationTitle("Runes")
                 .background(WurdaColor.bgPage)
-                .navigationDestination(for: String.self) { letterId in
-                    if let block = store.runeBlock(for: letterId) {
-                        RuneDetailView(block: block)
-                    }
-                }
         }
+    }
+
+    private var splitRootRoute: AppRoute? {
+        store.runesPath.first ?? store.defaultSplitRoot(for: .runes)
+    }
+
+    private var splitTailBinding: Binding<[AppRoute]> {
+        Binding(
+            get: { Array(store.runesPath.dropFirst()) },
+            set: { newTail in
+                if let root = splitRootRoute {
+                    store.setPath([root] + newTail, for: .runes)
+                } else {
+                    store.setPath(newTail, for: .runes)
+                }
+            }
+        )
     }
 
     private var runeListPane: some View {
@@ -172,13 +194,13 @@ public struct RunesView: View {
 
         if useSplitLayout {
             Button {
-                store.selectedRuneId = letter.id
+                store.selectSplitRoot(.rune(letterId: letter.id), for: .runes)
             } label: {
                 tileContent
             }
             .buttonStyle(.plain)
         } else {
-            NavigationLink(value: letter.id) {
+            NavigationLink(value: AppRoute.rune(letterId: letter.id)) {
                 tileContent
             }
             .buttonStyle(.plain)

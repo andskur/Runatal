@@ -8,23 +8,21 @@ public struct MoreView: View {
 
     public init() {}
 
-    @State private var openSources = false
-
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s4) {
                 SectionCard {
-                    NavigationLink(destination: keyboardGuideView) {
+                    NavigationLink(value: AppRoute.moreKeyboard) {
                         moreRow("Rune keyboard", subtitle: "How to turn it on and use it in other apps")
                     }
                     .buttonStyle(.plain)
                     Divider()
-                    NavigationLink(destination: kenningsGuideView) {
+                    NavigationLink(value: AppRoute.moreKennings) {
                         moreRow("Kennings", subtitle: "What a kenning is, with examples")
                     }
                     .buttonStyle(.plain)
                     Divider()
-                    NavigationLink(destination: sourcesView) {
+                    NavigationLink(value: AppRoute.moreSources) {
                         moreRow("Sources and licences", subtitle: "Poems, Rundata (ODbL), RuneS, photos, and fonts")
                     }
                     .buttonStyle(.plain)
@@ -61,17 +59,6 @@ public struct MoreView: View {
         }
         .background(WurdaColor.bgPage)
         .navigationTitle("More")
-        .navigationDestination(isPresented: $openSources) {
-            sourcesView
-        }
-        #if DEBUG
-        .task {
-            if store.debugMoreSection == "sources" {
-                store.debugMoreSection = nil
-                openSources = true
-            }
-        }
-        #endif
     }
 
     private func moreRow(_ title: String, subtitle: String) -> some View {
@@ -92,8 +79,12 @@ public struct MoreView: View {
         .padding(.vertical, WurdaSpace.s1)
         .contentShape(Rectangle())
     }
+}
 
-    private var keyboardGuideView: some View {
+public struct MoreKeyboardGuideView: View {
+    public init() {}
+
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
                 SectionCard(title: "Setup") {
@@ -113,8 +104,12 @@ public struct MoreView: View {
         .background(WurdaColor.bgPage)
         .navigationTitle("Rune keyboard")
     }
+}
 
-    private var kenningsGuideView: some View {
+public struct MoreKenningsGuideView: View {
+    public init() {}
+
+    public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
                 SectionCard {
@@ -130,8 +125,14 @@ public struct MoreView: View {
         .background(WurdaColor.bgPage)
         .navigationTitle("Kennings")
     }
+}
 
-    private var sourcesView: some View {
+public struct MoreSourcesView: View {
+    @Environment(RunatalStore.self) private var store
+
+    public init() {}
+
+    public var body: some View {
         let stavelessCredit = StavelessFont.creditMetadata()
         let photoSummary = store.photoStore.summary
         return ScrollView {

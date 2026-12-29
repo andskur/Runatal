@@ -185,6 +185,7 @@ public struct InscriptionHeroPhotoView: View {
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
+            .background(CarouselPopGestureCoordinator())
             #else
             let item = items[activeIndex]
             Button {
@@ -573,6 +574,61 @@ public struct InscriptionPhotoViewer: View {
 }
 
 #if os(iOS)
+/// Ensures the enclosing `UINavigationController` interactive pop gesture takes
+/// precedence over the horizontal `TabView(.page)` scroll view at the left edge.
+private struct CarouselPopGestureCoordinator: UIViewRepresentable {
+    func makeUIView(context: Context) -> UIView {
+        let view = PopCoordinatorView()
+        view.isUserInteractionEnabled = false
+        view.backgroundColor = .clear
+        return view
+    }
+
+    func updateUIView(_ uiView: UIView, context: Context) {
+        (uiView as? PopCoordinatorView)?.coordinatePopGesture()
+    }
+
+    private final class PopCoordinatorView: UIView {
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            DispatchQueue.main.async { [weak self] in
+                self?.coordinatePopGesture()
+            }
+        }
+
+        func coordinatePopGesture() {
+            guard let nav = findNavigationController(),
+                  let popGesture = nav.interactivePopGestureRecognizer,
+                  let host = superview else { return }
+            for scrollView in findScrollViews(in: host) where scrollView.isPagingEnabled {
+                scrollView.panGestureRecognizer.require(toFail: popGesture)
+            }
+        }
+
+        private func findNavigationController() -> UINavigationController? {
+            var responder: UIResponder? = self
+            while let current = responder {
+                if let nav = current as? UINavigationController {
+                    return nav
+                }
+                responder = current.next
+            }
+            return nil
+        }
+
+        private func findScrollViews(in root: UIView) -> [UIScrollView] {
+            var result: [UIScrollView] = []
+            if let sv = root as? UIScrollView {
+                result.append(sv)
+            }
+            for child in root.subviews {
+                result.append(contentsOf: findScrollViews(in: child))
+            }
+            return result
+        }
+    }
+}
+
 private struct ZoomablePhotoRepresentable: UIViewRepresentable {
     let fileURL: URL
     let accessibilityText: String

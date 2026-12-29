@@ -17,12 +17,22 @@ public struct PoemsView: View {
                 poemList
                     .frame(minWidth: 240, idealWidth: 280, maxWidth: 320)
                 Divider()
-                Group {
-                    if let id = store.selectedPoemId, let poem = store.loadedPoems[id] {
-                        PoemDetailView(poem: poem, sideBySide: true)
-                    } else {
-                        ContentUnavailableView("Select a poem", systemImage: "text.alignleft")
+                NavigationStack(path: splitTailBinding) {
+                    Group {
+                        if let root = splitRootRoute {
+                            RunatalRouteDestinationView(
+                                route: root,
+                                sideBySidePoems: true,
+                                showInlineInscriptionTitle: true
+                            )
+                        } else {
+                            ContentUnavailableView("Select a poem", systemImage: "text.alignleft")
+                        }
                     }
+                    .runatalRouteDestinations(
+                        sideBySidePoems: true,
+                        showInlineInscriptionTitle: true
+                    )
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -37,7 +47,7 @@ public struct PoemsView: View {
                         if idx > 0 {
                             Divider()
                         }
-                        NavigationLink(value: summary.id) {
+                        NavigationLink(value: AppRoute.poem(id: summary.id, stanzaId: nil)) {
                             poemRow(summary)
                         }
                         .buttonStyle(.plain)
@@ -47,20 +57,31 @@ public struct PoemsView: View {
             }
             .background(WurdaColor.bgPage)
             .scrollContentBackground(.hidden)
-        .background(WurdaColor.bgPage)
-        .navigationTitle("Poems")
-            .navigationDestination(for: String.self) { id in
-                if let poem = store.loadedPoems[id] {
-                    PoemDetailView(poem: poem, sideBySide: false)
+            .navigationTitle("Poems")
+        }
+    }
+
+    private var splitRootRoute: AppRoute? {
+        store.poemsPath.first ?? store.defaultSplitRoot(for: .poems)
+    }
+
+    private var splitTailBinding: Binding<[AppRoute]> {
+        Binding(
+            get: { Array(store.poemsPath.dropFirst()) },
+            set: { newTail in
+                if let root = splitRootRoute {
+                    store.setPath([root] + newTail, for: .poems)
+                } else {
+                    store.setPath(newTail, for: .poems)
                 }
             }
-        }
+        )
     }
 
     private var poemList: some View {
         List(selection: Binding<String?>(
             get: { store.selectedPoemId },
-            set: { if let id = $0 { store.selectedPoemId = id } }
+            set: { if let id = $0 { store.selectSplitRoot(.poem(id: id, stanzaId: nil), for: .poems) } }
         )) {
             ForEach(store.poemSummaries, id: \.id) { summary in
                 VStack(alignment: .leading, spacing: 2) {
@@ -113,92 +134,108 @@ public struct PoemDetailView: View {
     @Environment(RunatalStore.self) private var store
     public let poem: LorePoem
     public let sideBySide: Bool
+    public let initialStanzaId: String?
 
-    private enum DisplayMode: String, CaseIterable, Identifiable {
-        case both = "Both"
-        case original = "Original"
-        case translation = "Translation"
-        var id: String { rawValue }
-    }
+    @State private var didScrollToInitialStanza = false
 
-    @State private var mode: DisplayMode = .both
-
-    public init(poem: LorePoem, sideBySide: Bool) {
+    public init(poem: LorePoem, sideBySide: Bool, initialStanzaId: String? = nil) {
         self.poem = poem
         self.sideBySide = sideBySide
+        self.initialStanzaId = initialStanzaId
+    }
+
+    private var modeBinding: Binding<PoemDisplayMode> {
+        Binding(
+            get: { store.poemDisplayMode(for: poem.id) },
+            set: { store.setPoemDisplayMode($0, for: poem.id) }
+        )
+    }
+
+    private var mode: PoemDisplayMode {
+        store.poemDisplayMode(for: poem.id)
     }
 
     public var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: WurdaSpace.s4) {
-                VStack(alignment: .leading, spacing: 4) {
-                    if let native = poem.nativeName, !native.isEmpty {
-                        Text("\(native) · \(poem.stanzas.count) stanzas")
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textSecondary)
-                    } else {
-                        Text("\(poem.language) · \(poem.date) · \(poem.stanzas.count) stanzas")
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textSecondary)
-                    }
-                    if let credit = thirdPartyCredit {
-                        HStack(spacing: WurdaSpace.s1) {
-                            Text("© \(credit.name), used with permission")
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: WurdaSpace.s4) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        if let native = poem.nativeName, !native.isEmpty {
+                            Text("\(native) · \(poem.stanzas.count) stanzas")
                                 .font(WurdaTypography.small)
-                                .foregroundStyle(WurdaColor.textMuted)
-                            if let urlStr = credit.url, let url = URL(string: urlStr) {
-                                Link("Source", destination: url)
+                                .foregroundStyle(WurdaColor.textSecondary)
+                        } else {
+                            Text("\(poem.language) · \(poem.date) · \(poem.stanzas.count) stanzas")
+                                .font(WurdaTypography.small)
+                                .foregroundStyle(WurdaColor.textSecondary)
+                        }
+                        if let credit = thirdPartyCredit {
+                            HStack(spacing: WurdaSpace.s1) {
+                                Text("© \(credit.name), used with permission")
                                     .font(WurdaTypography.small)
-                                    .foregroundStyle(WurdaColor.accent)
+                                    .foregroundStyle(WurdaColor.textMuted)
+                                if let urlStr = credit.url, let url = URL(string: urlStr) {
+                                    Link("Source", destination: url)
+                                        .font(WurdaTypography.small)
+                                        .foregroundStyle(WurdaColor.accent)
+                                }
                             }
                         }
                     }
-                }
 
-                if !sideBySide {
-                    Picker("Text", selection: $mode) {
-                        ForEach(DisplayMode.allCases) { m in
-                            Text(m.rawValue).tag(m)
+                    if !sideBySide {
+                        Picker("Text", selection: modeBinding) {
+                            ForEach(PoemDisplayMode.allCases) { m in
+                                Text(m.rawValue).tag(m)
+                            }
                         }
+                        .pickerStyle(.segmented)
                     }
-                    .pickerStyle(.segmented)
-                }
 
-                if sideBySide {
-                    HStack {
-                        Text("Original")
-                            .wurdaSectionHeadingStyle()
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        Text("Translation")
-                            .wurdaSectionHeadingStyle()
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    if sideBySide {
+                        HStack {
+                            Text("Original")
+                                .wurdaSectionHeadingStyle()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            Text("Translation")
+                                .wurdaSectionHeadingStyle()
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.leading, 40)
                     }
-                    .padding(.leading, 40)
-                }
 
-                ForEach(poem.stanzas, id: \.id) { stanza in
-                    stanzaRow(stanza)
-                    Divider()
-                }
+                    ForEach(poem.stanzas, id: \.id) { stanza in
+                        stanzaRow(stanza)
+                            .id(stanza.id)
+                        Divider()
+                    }
 
-                // Manuscript and edition at the end
-                VStack(alignment: .leading, spacing: WurdaSpace.s2) {
-                    Text("Manuscript and edition")
-                        .wurdaSectionHeadingStyle()
-                        .accessibilityAddTraits(.isHeader)
-                    ForEach(poem.manuscripts, id: \.id) { ms in
-                        Text("\(ms.name) (\(ms.status))")
+                    // Manuscript and edition at the end
+                    VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                        Text("Manuscript and edition")
+                            .wurdaSectionHeadingStyle()
+                            .accessibilityAddTraits(.isHeader)
+                        ForEach(poem.manuscripts, id: \.id) { ms in
+                            Text("\(ms.name) (\(ms.status))")
+                                .font(WurdaTypography.small)
+                                .foregroundStyle(WurdaColor.textSecondary)
+                        }
+                        let edTitle = RunatalStore.sourceTitle(for: poem.edition.workId, in: store.poemSources) ?? poem.edition.workId
+                        Text("\(edTitle), \(poem.edition.locator) (\(poem.edition.licence))")
                             .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textSecondary)
+                            .foregroundStyle(WurdaColor.textMuted)
                     }
-                    let edTitle = RunatalStore.sourceTitle(for: poem.edition.workId, in: store.poemSources) ?? poem.edition.workId
-                    Text("\(edTitle), \(poem.edition.locator) (\(poem.edition.licence))")
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.textMuted)
+                    .padding(.top, WurdaSpace.s2)
                 }
-                .padding(.top, WurdaSpace.s2)
+                .padding(WurdaSpace.s4)
             }
-            .padding(WurdaSpace.s4)
+            .onAppear {
+                guard !didScrollToInitialStanza, let target = initialStanzaId else { return }
+                didScrollToInitialStanza = true
+                Task { @MainActor in
+                    proxy.scrollTo(target, anchor: .top)
+                }
+            }
         }
         .background(WurdaColor.bgPage)
         .navigationTitle(poem.name)

@@ -6,16 +6,75 @@ import WurdaDesignUI
 public struct InscriptionsView: View {
     @Environment(RunatalStore.self) private var store
     public let useSplitLayout: Bool
+    public let initialRuneFilterId: String?
 
-    @State private var query = ""
-    @State private var selectedAge: InscriptionAgeFilter = .all
-    @State private var selectedRegion: InscriptionRegionFilter = .all
-    @State private var withPhotoOnly = false
+    @State private var localQuery = ""
+    @State private var localAge: InscriptionAgeFilter = .all
+    @State private var localRegion: InscriptionRegionFilter = .all
+    @State private var localPhotoOnly = false
+    @State private var localRuneFilterId: String?
     @State private var filtered: [IndexedInscription] = []
     @State private var appliedDebugArgs = false
 
-    public init(useSplitLayout: Bool) {
+    public init(useSplitLayout: Bool, initialRuneFilterId: String? = nil) {
         self.useSplitLayout = useSplitLayout
+        self.initialRuneFilterId = initialRuneFilterId
+        self._localRuneFilterId = State(initialValue: initialRuneFilterId)
+    }
+
+    private var usesLocalFilters: Bool {
+        initialRuneFilterId != nil
+    }
+
+    private var queryBinding: Binding<String> {
+        usesLocalFilters
+            ? $localQuery
+            : Binding(get: { store.inscriptionsQuery }, set: { store.inscriptionsQuery = $0 })
+    }
+
+    private var queryValue: String {
+        usesLocalFilters ? localQuery : store.inscriptionsQuery
+    }
+
+    private var selectedAge: InscriptionAgeFilter {
+        get { usesLocalFilters ? localAge : store.inscriptionsAge }
+    }
+
+    private func setSelectedAge(_ value: InscriptionAgeFilter) {
+        if usesLocalFilters { localAge = value } else { store.inscriptionsAge = value }
+    }
+
+    private var selectedRegion: InscriptionRegionFilter {
+        get { usesLocalFilters ? localRegion : store.inscriptionsRegion }
+    }
+
+    private func setSelectedRegion(_ value: InscriptionRegionFilter) {
+        if usesLocalFilters { localRegion = value } else { store.inscriptionsRegion = value }
+    }
+
+    private var withPhotoOnly: Bool {
+        get { usesLocalFilters ? localPhotoOnly : store.inscriptionsPhotoOnly }
+    }
+
+    private func toggleWithPhotoOnly() {
+        if usesLocalFilters { localPhotoOnly.toggle() } else { store.inscriptionsPhotoOnly.toggle() }
+    }
+
+    private var splitRootRoute: AppRoute? {
+        store.inscriptionsPath.first ?? store.defaultSplitRoot(for: .inscriptions)
+    }
+
+    private var splitTailBinding: Binding<[AppRoute]> {
+        Binding(
+            get: { Array(store.inscriptionsPath.dropFirst()) },
+            set: { newTail in
+                if let root = splitRootRoute {
+                    store.setPath([root] + newTail, for: .inscriptions)
+                } else {
+                    store.setPath(newTail, for: .inscriptions)
+                }
+            }
+        )
     }
 
     public var body: some View {
@@ -25,12 +84,22 @@ public struct InscriptionsView: View {
                     listColumn
                         .frame(minWidth: 300, idealWidth: 380, maxWidth: 440)
                     Divider()
-                    Group {
-                        if let id = store.selectedInscriptionId {
-                            InscriptionDetailView(inscriptionId: id, showInlineTitle: true)
-                        } else {
-                            ContentUnavailableView("Select an inscription", systemImage: "rectangle.portrait")
+                    NavigationStack(path: splitTailBinding) {
+                        Group {
+                            if let root = splitRootRoute {
+                                RunatalRouteDestinationView(
+                                    route: root,
+                                    sideBySidePoems: true,
+                                    showInlineInscriptionTitle: true
+                                )
+                            } else {
+                                ContentUnavailableView("Select an inscription", systemImage: "rectangle.portrait")
+                            }
                         }
+                        .runatalRouteDestinations(
+                            sideBySidePoems: true,
+                            showInlineInscriptionTitle: true
+                        )
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -42,19 +111,16 @@ public struct InscriptionsView: View {
                 listColumn
                     .navigationTitle("Inscriptions")
                     .background(WurdaColor.bgPage)
-                    .navigationDestination(for: String.self) { inscriptionId in
-                        InscriptionDetailView(inscriptionId: inscriptionId)
-                    }
             }
         }
         .task {
             await store.ensureInscriptionsLoaded()
             #if DEBUG
-            if !appliedDebugArgs {
+            if !appliedDebugArgs && !usesLocalFilters {
                 appliedDebugArgs = true
-                if let q = store.debugInscriptionsQuery { query = q }
-                if let p = store.debugInscriptionsPhotoOnly { withPhotoOnly = p }
-                if let a = store.debugInscriptionsAge { selectedAge = a }
+                if let q = store.debugInscriptionsQuery { store.inscriptionsQuery = q }
+                if let p = store.debugInscriptionsPhotoOnly { store.inscriptionsPhotoOnly = p }
+                if let a = store.debugInscriptionsAge { store.inscriptionsAge = a }
             }
             #endif
             recomputeFilter()
@@ -62,8 +128,8 @@ public struct InscriptionsView: View {
         .onChange(of: store.allInscriptions.count) { _, _ in
             recomputeFilter()
         }
-        .task(id: query) {
-            if !query.isEmpty {
+        .task(id: queryValue) {
+            if !queryValue.isEmpty {
                 try? await Task.sleep(for: .milliseconds(120))
             }
             guard !Task.isCancelled else { return }
@@ -83,7 +149,7 @@ public struct InscriptionsView: View {
     private var listColumn: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
-                SearchField(text: $query, prompt: "Search by place, number or text")
+                SearchField(text: queryBinding, prompt: "Search by place, number or text")
                     .submitLabel(.search)
 
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -103,7 +169,7 @@ public struct InscriptionsView: View {
                     Spacer(minLength: WurdaSpace.s2)
 
                     Button {
-                        withPhotoOnly.toggle()
+                        toggleWithPhotoOnly()
                     } label: {
                         Text("With photo")
                             .font(WurdaTypography.small.weight(.semibold))
@@ -125,7 +191,7 @@ public struct InscriptionsView: View {
                     Menu {
                         ForEach(InscriptionRegionFilter.allCases) { region in
                             Button {
-                                selectedRegion = region
+                                setSelectedRegion(region)
                             } label: {
                                 if selectedRegion == region {
                                     Label(region.title, systemImage: "checkmark")
@@ -195,13 +261,13 @@ public struct InscriptionsView: View {
                             if useSplitLayout {
                                 let isSelected = store.selectedInscriptionId == item.id
                                 Button {
-                                    store.selectedInscriptionId = item.id
+                                    store.selectSplitRoot(.inscription(id: item.id), for: .inscriptions)
                                 } label: {
                                     inscriptionRow(item, isSelected: isSelected)
                                 }
                                 .buttonStyle(.plain)
                             } else {
-                                NavigationLink(value: item.id) {
+                                NavigationLink(value: AppRoute.inscription(id: item.id)) {
                                     inscriptionRow(item, isSelected: false)
                                 }
                                 .buttonStyle(.plain)
@@ -226,7 +292,7 @@ public struct InscriptionsView: View {
     }
 
     private var isFiltered: Bool {
-        selectedAge != .all || selectedRegion != .all || withPhotoOnly || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        selectedAge != .all || selectedRegion != .all || withPhotoOnly || !queryValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var countText: String {
@@ -243,7 +309,7 @@ public struct InscriptionsView: View {
     private func ageChip(_ age: InscriptionAgeFilter) -> some View {
         let isSelected = selectedAge == age
         return Button {
-            selectedAge = age
+            setSelectedAge(age)
         } label: {
             Text(age.title)
                 .font(WurdaTypography.small.weight(.semibold))
@@ -311,7 +377,7 @@ public struct InscriptionsView: View {
 
     private func recomputeFilterAsync() async {
         let items = store.allInscriptions
-        let q = query
+        let q = queryValue
         let age = selectedAge
         let region = selectedRegion
         let photoOnly = withPhotoOnly
@@ -325,7 +391,7 @@ public struct InscriptionsView: View {
     private func recomputeFilter() {
         let next = InscriptionsCatalog.filter(
             store.allInscriptions,
-            query: query,
+            query: queryValue,
             age: selectedAge,
             region: selectedRegion,
             withPhotoOnly: withPhotoOnly
@@ -336,7 +402,7 @@ public struct InscriptionsView: View {
     private func applyFiltered(_ next: [IndexedInscription]) {
         filtered = next
         if useSplitLayout, let current = store.selectedInscriptionId, !next.contains(where: { $0.id == current }) {
-            if query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !withPhotoOnly && selectedAge == .all && selectedRegion == .all {
+            if queryValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !withPhotoOnly && selectedAge == .all && selectedRegion == .all {
                 store.selectedInscriptionId = next.first(where: { $0.id == "dr-42" })?.id ?? next.first?.id
             }
         }
