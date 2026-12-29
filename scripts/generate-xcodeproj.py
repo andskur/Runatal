@@ -17,6 +17,8 @@ SHARED_CORE = [
     "RuneInscriptionIndex.swift",
     "RuneRelationsResolver.swift",
     "RunatalEngine.swift",
+    "RunatalErrorFormatter.swift",
+    "RunatalReadService.swift",
     "RunatalStore.swift",
     "StavelessFont.swift",
 ]
@@ -134,13 +136,13 @@ def build_pbxproj() -> str:
             bf_lines.append(f'\t\t{bid} /* {comment} */ = {{isa = PBXBuildFile; fileRef = {fid} /* {comment} */; }};')
         return ids
 
-    ios_src_bfs = add_bf("1101", [(ios_app_ref, "RunatalApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS])
+    ios_src_bfs = add_bf("1101", [(ios_app_ref, "RunatalApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
     ios_res_bfs = add_bf("1102", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
-    mac_src_bfs = add_bf("1201", [(mac_app_ref, "RunatalMacApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS])
+    mac_src_bfs = add_bf("1201", [(mac_app_ref, "RunatalMacApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
     mac_res_bfs = add_bf("1202", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
-    watch_src_bfs = add_bf("1301", [(watch_app_ref, "RunatalWatchApp.swift"), (view_refs["RunatalFontHelpers.swift"], "RunatalFontHelpers.swift")] + [(core_refs[n], n) for n in SHARED_CORE])
+    watch_src_bfs = add_bf("1301", [(watch_app_ref, "RunatalWatchApp.swift"), (view_refs["RunatalFontHelpers.swift"], "RunatalFontHelpers.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
     watch_res_bfs = add_bf("1302", [(watch_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])

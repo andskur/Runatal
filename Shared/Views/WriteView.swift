@@ -23,13 +23,13 @@ public struct WriteView: View {
     @State private var direction: DirectionMode = .write
     @State private var inputText: String = "konungr"
     @State private var writeOutput: WriteOutput?
-    @State private var readOutput: ReadResult?
+    @State private var readOutput: RunatalReadOutput?
     @State private var errorMessage: String?
     @State private var copiedFeedback = false
     @State private var copiedStavelessNotice = false
     @State private var copiedVariantId: String?
-    @State private var shareImage: Image?
-    @State private var showShareSheet = false
+    @State private var preserveInputOnDirectionChange = false
+    @FocusState private var isInputFocused: Bool
 
     public init() {}
 
@@ -69,6 +69,11 @@ public struct WriteView: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: direction) { _, newDir in
+                    if preserveInputOnDirectionChange {
+                        preserveInputOnDirectionChange = false
+                        recompute()
+                        return
+                    }
                     if newDir == .write {
                         inputText = language.sampleWord
                     } else {
@@ -93,17 +98,29 @@ public struct WriteView: View {
                             RoundedRectangle(cornerRadius: WurdaRadius.control, style: .continuous)
                                 .stroke(WurdaColor.border, lineWidth: 1)
                         )
+                        .focused($isInputFocused)
+                        .submitLabel(.done)
+                        .onSubmit {
+                            isInputFocused = false
+                        }
                         #if !os(macOS)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         #endif
-                        .onChange(of: inputText) { _, _ in
+                        .onChange(of: inputText) { _, newVal in
+                            if newVal.contains("\n") && direction == .write {
+                                inputText = newVal.replacingOccurrences(of: "\n", with: "")
+                                isInputFocused = false
+                                return
+                            }
                             recompute()
                         }
 
-                    Text("English is not turned into runes.")
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.textMuted)
+                    if direction == .write {
+                        Text("English is not turned into runes.")
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textMuted)
+                    }
                 }
 
                 #if os(macOS)
@@ -120,12 +137,28 @@ public struct WriteView: View {
 
                 if direction == .write, let output = writeOutput {
                     writeResultCards(output)
-                } else if direction == .read, let read = readOutput {
+                } else if direction == .read, let read = readOutput, !read.segments.isEmpty {
                     readResultCard(read)
                 }
             }
             .padding(WurdaSpace.s4)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                isInputFocused = false
+            }
         }
+        #if os(iOS)
+        .scrollDismissesKeyboard(.interactively)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") {
+                    isInputFocused = false
+                }
+            }
+        }
+        #endif
         .background(WurdaColor.bgPage)
         .navigationTitle("Write")
         .onAppear {
@@ -134,6 +167,10 @@ public struct WriteView: View {
                 language = debugLang
                 if let ws = store.debugWriteScript {
                     oldNorseScript = ws
+                }
+                if ProcessInfo.processInfo.arguments.contains("--write-read") && direction != .read {
+                    preserveInputOnDirectionChange = true
+                    direction = .read
                 }
                 inputText = store.debugWriteText ?? debugLang.sampleWord
                 store.debugWriteLanguage = nil
@@ -156,7 +193,6 @@ public struct WriteView: View {
         let displayedText = isStaveless ? StavelessFont.displayText(primary.text) : primary.text
         let pairingLabel = language.primaryPairingLabel(oldNorseScript: oldNorseScript)
 
-        // Dark rune result panel matching Write.png
         VStack(alignment: .leading, spacing: WurdaSpace.s2) {
             Text(displayedText)
                 .runatalRunicFont(scriptId: output.primaryScriptId, baseSize: 36, relativeTo: .largeTitle)
@@ -274,18 +310,53 @@ public struct WriteView: View {
         }
     }
 
-    private func readResultCard(_ read: ReadResult) -> some View {
+    private func readResultCard(_ read: RunatalReadOutput) -> some View {
         SectionCard(title: "Spelling") {
-            Text(read.transliteration)
+            Text(attributedReadText(read.segments))
                 .font(WurdaTypography.headwordCompact)
                 .foregroundStyle(WurdaColor.textPrimary)
                 .textSelection(.enabled)
-            ForEach(Array(read.warnings.enumerated()), id: \.offset) { _, w in
-                Text(w.message)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let foreign = read.foreignMessage {
+                Text(foreign)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let suggestion = read.suggestedSwitch {
+                Button(suggestion.label) {
+                    language = suggestion.language
+                    oldNorseScript = suggestion.oldNorseScript
+                    recompute()
+                }
+                .font(WurdaTypography.bodySemibold)
+                .foregroundStyle(WurdaColor.accent)
+                .buttonStyle(.plain)
+            }
+
+            ForEach(Array(read.warnings.enumerated()), id: \.offset) { _, msg in
+                Text(msg)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
             }
         }
+    }
+
+    private func attributedReadText(_ segments: [ReadSegment]) -> AttributedString {
+        var result = AttributedString()
+        for seg in segments {
+            switch seg {
+            case .text(let s):
+                result.append(AttributedString(s))
+            case .unrecognized(let ch):
+                var part = AttributedString(String(ch))
+                part.foregroundColor = WurdaColor.accent
+                result.append(part)
+            }
+        }
+        return result
     }
 
     #if os(macOS)
@@ -345,17 +416,28 @@ public struct WriteView: View {
             errorMessage = nil
             return
         }
-        do {
-            if direction == .write {
-                writeOutput = try store.write(text: trimmed, language: language, oldNorseScript: oldNorseScript)
+        if direction == .write {
+            readOutput = nil
+            let recovered = store.writeWithRecovery(
+                text: trimmed,
+                language: language,
+                oldNorseScript: oldNorseScript
+            )
+            writeOutput = recovered.output
+            errorMessage = recovered.errorMessage
+        } else {
+            writeOutput = nil
+            do {
+                readOutput = try store.readRunes(
+                    input: inputText,
+                    language: language,
+                    oldNorseScript: oldNorseScript
+                )
+                errorMessage = nil
+            } catch {
                 readOutput = nil
-            } else {
-                readOutput = try store.read(runes: trimmed, language: language, oldNorseScript: oldNorseScript)
-                writeOutput = nil
+                errorMessage = RunatalErrorFormatter.readMessage(for: error)
             }
-            errorMessage = nil
-        } catch {
-            errorMessage = error.localizedDescription
         }
     }
 

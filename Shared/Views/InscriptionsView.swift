@@ -16,6 +16,7 @@ public struct InscriptionsView: View {
     @State private var showRunePickerSheet = false
     @State private var filtered: [IndexedInscription] = []
     @State private var appliedDebugArgs = false
+    @FocusState private var isSearchFocused: Bool
 
     public init(useSplitLayout: Bool, initialRuneFilterId: String? = nil) {
         self.useSplitLayout = useSplitLayout
@@ -182,8 +183,20 @@ public struct InscriptionsView: View {
     private var listColumn: some View {
         VStack(spacing: 0) {
             VStack(alignment: .leading, spacing: WurdaSpace.s3) {
-                SearchField(text: queryBinding, prompt: "Search by place, number or text")
-                    .submitLabel(.search)
+                SearchField(
+                    text: queryBinding,
+                    prompt: "Search by place, number or text",
+                    onSubmit: { isSearchFocused = false }
+                )
+                .focused($isSearchFocused)
+                .submitLabel(.search)
+                .onChange(of: queryValue) { _, newVal in
+                    // Custom keyboards insert "\n" on Return; dismiss search keyboard cleanly.
+                    if newVal.contains("\n") {
+                        queryBinding.wrappedValue = newVal.replacingOccurrences(of: "\n", with: "")
+                        isSearchFocused = false
+                    }
+                }
 
                 if let runeBlock = activeRuneBlock {
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -252,13 +265,15 @@ public struct InscriptionsView: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if let error = store.inscriptionsError, store.allInscriptions.isEmpty {
-                VStack(spacing: WurdaSpace.s2) {
-                    Text("Unable to load inscriptions")
-                        .font(WurdaTypography.bodySemibold)
-                        .foregroundStyle(WurdaColor.textPrimary)
+                VStack(spacing: WurdaSpace.s3) {
                     Text(error)
-                        .font(WurdaTypography.small)
+                        .font(WurdaTypography.body)
                         .foregroundStyle(WurdaColor.textSecondary)
+                        .multilineTextAlignment(.center)
+                    Button("Try again") {
+                        store.retryInscriptionsLoad()
+                    }
+                    .buttonStyle(WurdaPrimaryButtonStyle())
                 }
                 .padding(WurdaSpace.s4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -302,10 +317,22 @@ public struct InscriptionsView: View {
                         .padding(.vertical, WurdaSpace.s4)
                     }
                 }
-                .scrollDismissesKeyboard(.immediately)
+                .scrollDismissesKeyboard(.interactively)
             }
         }
-        .background(WurdaColor.bgPage)
+        .background(
+            WurdaColor.bgPage
+                .contentShape(Rectangle())
+                .onTapGesture { isSearchFocused = false }
+        )
+        #if os(iOS)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                Spacer()
+                Button("Done") { isSearchFocused = false }
+            }
+        }
+        #endif
     }
 
     private var isFiltered: Bool {
@@ -1013,7 +1040,7 @@ public struct InscriptionDetailView: View {
             }
         } catch {
             if !Task.isCancelled {
-                loadError = "Could not open this inscription."
+                loadError = RunatalErrorFormatter.inscriptionDetailMessage(for: error)
             }
         }
     }

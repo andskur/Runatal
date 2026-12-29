@@ -37,9 +37,15 @@ struct WatchRunesRootView: View {
                 case .loading:
                     ProgressView("Runes")
                 case .failed(let message):
-                    Text(message)
+                    VStack(spacing: 8) {
+                        Text(message)
+                            .font(.footnote)
+                            .multilineTextAlignment(.center)
+                        Button("Try again") {
+                            Task { await store.retryLoad() }
+                        }
                         .font(.footnote)
-                        .multilineTextAlignment(.center)
+                    }
                 case .ready:
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10) {
