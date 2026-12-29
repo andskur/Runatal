@@ -31,6 +31,10 @@ struct RunatalMacApp: App {
         }
         .commands {
             CommandMenu("Navigate") {
+                Button("Back") { store.goBack(isSplitLayout: true) }
+                    .keyboardShortcut("[", modifiers: .command)
+                    .disabled(!store.canGoBack(isSplitLayout: true))
+                Divider()
                 Button("Runes") { store.selectedTab = .runes }
                     .keyboardShortcut("1", modifiers: .command)
                 Button("Poems") { store.selectedTab = .poems }

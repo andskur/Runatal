@@ -412,24 +412,138 @@ final class RunatalDataTests: XCTestCase {
     @MainActor
     func testOpenRuneDrivesPhoneNavigationPathAndHandlesIndirectScripts() throws {
         let store = try Self.makeStore()
+        let initialScript = store.selectedScriptTab
+        let initialForm = store.youngerForm
+
+        // Opening a rune from a link stays in the current tab and does not change
+        // the Runes list's selected alphabet or Younger form.
+        store.selectedTab = .runes
         store.openRune(letterId: "med.kaun")
         XCTAssertEqual(store.selectedTab, .runes)
-        XCTAssertEqual(store.runesPath, ["med.kaun"])
-        XCTAssertEqual(store.selectedRuneId, "med.kaun")
-        XCTAssertEqual(store.selectedScriptTab, .medieval)
+        XCTAssertEqual(store.runesPath, [.rune(letterId: "med.kaun")])
+        XCTAssertEqual(store.selectedScriptTab, initialScript)
+        XCTAssertEqual(store.youngerForm, initialForm)
 
         store.openRune(letterId: "elder.fehu")
-        XCTAssertEqual(store.runesPath, ["med.kaun", "elder.fehu"])
-        XCTAssertEqual(store.selectedScriptTab, .elder)
+        XCTAssertEqual(store.runesPath, [.rune(letterId: "med.kaun"), .rune(letterId: "elder.fehu")])
+        XCTAssertEqual(store.selectedScriptTab, initialScript)
 
         store.openRune(letterId: "yf-sl.fe")
-        XCTAssertEqual(store.runesPath.last, "yf-sl.fe")
-        XCTAssertEqual(store.selectedScriptTab, .younger)
-        XCTAssertEqual(store.youngerForm, .staveless)
+        XCTAssertEqual(store.runesPath.last, .rune(letterId: "yf-sl.fe"))
+        XCTAssertEqual(store.selectedScriptTab, initialScript)
+        XCTAssertEqual(store.youngerForm, initialForm)
 
-        store.openPoem(id: "icelandic")
-        XCTAssertEqual(store.selectedTab, .poems)
-        XCTAssertEqual(store.poemsPath, ["icelandic"])
+        // Opening a poem stays in the same tab (runes), not switching to poems.
+        store.openPoem(id: "icelandic", stanzaId: "icelandic.1")
+        XCTAssertEqual(store.selectedTab, .runes)
+        XCTAssertEqual(store.runesPath.last, .poem(id: "icelandic", stanzaId: "icelandic.1"))
+    }
+
+    @MainActor
+    func testNavigationChainBackThreeTimesAcrossAllTabsAndWideLayout() throws {
+        let store = try Self.makeStore()
+        let chain: [AppRoute] = [
+            .rune(letterId: "elder.fehu"),
+            .poem(id: "icelandic", stanzaId: "icelandic.1"),
+            .rune(letterId: "elder.fehu"),
+            .inscription(id: "dr-42"),
+        ]
+
+        // Compact layout: test from every tab, including Write and More.
+        store.isWideLayoutActive = false
+        for tab in AppTab.allCases {
+            store.selectedTab = tab
+            store.popToRoot(for: tab)
+            store.openRune(letterId: "elder.fehu")
+            store.openPoem(id: "icelandic", stanzaId: "icelandic.1")
+            store.openRune(letterId: "elder.fehu")
+            store.openInscription(id: "dr-42")
+
+            XCTAssertEqual(store.selectedTab, tab, "Link switched tab away from \(tab)")
+            XCTAssertEqual(store.path(for: tab), chain, "Unexpected chain on tab \(tab)")
+
+            // Go back three times checking each page (same rune appears twice in chain).
+            XCTAssertTrue(store.goBack(isSplitLayout: false))
+            XCTAssertEqual(store.path(for: tab).last, .rune(letterId: "elder.fehu"))
+            XCTAssertTrue(store.goBack(isSplitLayout: false))
+            XCTAssertEqual(store.path(for: tab).last, .poem(id: "icelandic", stanzaId: "icelandic.1"))
+            XCTAssertTrue(store.goBack(isSplitLayout: false))
+            XCTAssertEqual(store.path(for: tab).last, .rune(letterId: "elder.fehu"))
+            XCTAssertTrue(store.goBack(isSplitLayout: false))
+            XCTAssertTrue(store.path(for: tab).isEmpty)
+            XCTAssertFalse(store.canGoBack(isSplitLayout: false))
+        }
+
+        // Switching tabs preserves each tab's path; popToRoot clears only active tab.
+        store.selectedTab = .runes
+        store.openRune(letterId: "elder.fehu")
+        store.selectedTab = .poems
+        store.openPoem(id: "norwegian")
+        XCTAssertEqual(store.runesPath, [.rune(letterId: "elder.fehu")])
+        XCTAssertEqual(store.poemsPath, [.poem(id: "norwegian", stanzaId: nil)])
+        store.popToRoot(for: .poems)
+        XCTAssertTrue(store.poemsPath.isEmpty)
+        XCTAssertEqual(store.runesPath, [.rune(letterId: "elder.fehu")])
+
+        // Wide layout: list selection starts a fresh root; links push on top; Back returns to root.
+        store.isWideLayoutActive = true
+        for tab in [AppTab.runes, .poems, .inscriptions] {
+            store.selectedTab = tab
+            let root: AppRoute
+            switch tab {
+            case .runes: root = .rune(letterId: "elder.uruz")
+            case .poems: root = .poem(id: "old-english", stanzaId: nil)
+            case .inscriptions: root = .inscription(id: "g-88")
+            default: fatalError()
+            }
+            store.selectSplitRoot(root, for: tab)
+            XCTAssertEqual(store.path(for: tab), [root])
+            XCTAssertFalse(store.canGoBack(isSplitLayout: true))
+
+            store.openRune(letterId: "elder.fehu")
+            store.openPoem(id: "icelandic", stanzaId: "icelandic.1")
+            store.openRune(letterId: "elder.fehu")
+            store.openInscription(id: "dr-42")
+            XCTAssertEqual(store.path(for: tab), [root] + chain)
+            XCTAssertTrue(store.canGoBack(isSplitLayout: true))
+
+            XCTAssertTrue(store.goBack(isSplitLayout: true))
+            XCTAssertEqual(store.path(for: tab).last, .rune(letterId: "elder.fehu"))
+            XCTAssertTrue(store.goBack(isSplitLayout: true))
+            XCTAssertEqual(store.path(for: tab).last, .poem(id: "icelandic", stanzaId: "icelandic.1"))
+            XCTAssertTrue(store.goBack(isSplitLayout: true))
+            XCTAssertEqual(store.path(for: tab).last, .rune(letterId: "elder.fehu"))
+            XCTAssertTrue(store.goBack(isSplitLayout: true))
+            XCTAssertEqual(store.path(for: tab).last, root)
+            XCTAssertFalse(store.canGoBack(isSplitLayout: true))
+            XCTAssertFalse(store.goBack(isSplitLayout: true))
+        }
+
+        // Write and More on wide layout keep full stack back to root.
+        for tab in [AppTab.write, .more] {
+            store.selectedTab = tab
+            store.popToRoot(for: tab)
+            store.openRune(letterId: "elder.fehu")
+            store.openPoem(id: "icelandic")
+            XCTAssertTrue(store.goBack(isSplitLayout: true))
+            XCTAssertEqual(store.path(for: tab).last, .rune(letterId: "elder.fehu"))
+            XCTAssertTrue(store.goBack(isSplitLayout: true))
+            XCTAssertTrue(store.path(for: tab).isEmpty)
+        }
+
+        // Resizing wide -> compact seeds default split root if path was empty.
+        store.selectedTab = .runes
+        store.selectedRuneId = "elder.uruz"
+        store.setPath([], for: .runes)
+        store.isWideLayoutActive = true
+        store.handleLayoutChange(isWide: false)
+        XCTAssertEqual(store.runesPath, [.rune(letterId: "elder.uruz")])
+
+        // Resizing compact -> wide syncs split selection to the stack root and keeps pushed tail.
+        store.setPath([.rune(letterId: "elder.fehu"), .poem(id: "icelandic", stanzaId: "icelandic.1")], for: .runes)
+        store.handleLayoutChange(isWide: true)
+        XCTAssertEqual(store.selectedRuneId, "elder.fehu")
+        XCTAssertEqual(store.runesPath, [.rune(letterId: "elder.fehu"), .poem(id: "icelandic", stanzaId: "icelandic.1")])
     }
 
     @MainActor

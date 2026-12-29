@@ -44,6 +44,14 @@ public struct RunatalRootView: View {
             }
         }
         .tint(WurdaColor.accent)
+        .onChange(of: horizontalSizeClass, initial: true) { _, newClass in
+            #if os(macOS)
+            let isWide = true
+            #else
+            let isWide = (newClass == .regular)
+            #endif
+            store.handleLayoutChange(isWide: isWide)
+        }
         .task {
             await store.loadIfNeeded()
         }
@@ -62,35 +70,59 @@ public struct RunatalRootView: View {
         #endif
     }
 
+    private func pathBinding(for tab: AppTab) -> Binding<[AppRoute]> {
+        Binding(
+            get: { store.path(for: tab) },
+            set: { store.setPath($0, for: tab) }
+        )
+    }
+
+    private var tabSelectionBinding: Binding<AppTab> {
+        Binding(
+            get: { store.selectedTab },
+            set: { newTab in
+                if newTab == store.selectedTab {
+                    store.popToRoot(for: newTab)
+                } else {
+                    store.selectedTab = newTab
+                }
+            }
+        )
+    }
+
     private var tabShell: some View {
-        @Bindable var bindable = store
-        return TabView(selection: $bindable.selectedTab) {
-            NavigationStack(path: $bindable.runesPath) {
+        TabView(selection: tabSelectionBinding) {
+            NavigationStack(path: pathBinding(for: .runes)) {
                 RunesView(useSplitLayout: false)
+                    .runatalRouteDestinations(sideBySidePoems: false, showInlineInscriptionTitle: false)
             }
             .tabItem { Label { Text(AppTab.runes.title) } icon: { Image("RuneTabIcon") } }
             .tag(AppTab.runes)
 
-            NavigationStack(path: $bindable.poemsPath) {
+            NavigationStack(path: pathBinding(for: .poems)) {
                 PoemsView(useSplitLayout: false)
+                    .runatalRouteDestinations(sideBySidePoems: false, showInlineInscriptionTitle: false)
             }
             .tabItem { Label(AppTab.poems.title, systemImage: AppTab.poems.systemImage) }
             .tag(AppTab.poems)
 
-            NavigationStack {
+            NavigationStack(path: pathBinding(for: .write)) {
                 WriteView()
+                    .runatalRouteDestinations(sideBySidePoems: false, showInlineInscriptionTitle: false)
             }
             .tabItem { Label(AppTab.write.title, systemImage: AppTab.write.systemImage) }
             .tag(AppTab.write)
 
-            NavigationStack(path: $bindable.inscriptionsPath) {
+            NavigationStack(path: pathBinding(for: .inscriptions)) {
                 InscriptionsView(useSplitLayout: false)
+                    .runatalRouteDestinations(sideBySidePoems: false, showInlineInscriptionTitle: false)
             }
             .tabItem { Label(AppTab.inscriptions.title, systemImage: AppTab.inscriptions.systemImage) }
             .tag(AppTab.inscriptions)
 
-            NavigationStack {
+            NavigationStack(path: pathBinding(for: .more)) {
                 MoreView()
+                    .runatalRouteDestinations(sideBySidePoems: false, showInlineInscriptionTitle: false)
             }
             .tabItem { Label(AppTab.more.title, systemImage: AppTab.more.systemImage) }
             .tag(AppTab.more)
@@ -126,11 +158,17 @@ public struct RunatalRootView: View {
             case .poems:
                 PoemsView(useSplitLayout: true)
             case .write:
-                NavigationStack { WriteView() }
+                NavigationStack(path: pathBinding(for: .write)) {
+                    WriteView()
+                        .runatalRouteDestinations(sideBySidePoems: true, showInlineInscriptionTitle: true)
+                }
             case .inscriptions:
                 InscriptionsView(useSplitLayout: true)
             case .more:
-                NavigationStack { MoreView() }
+                NavigationStack(path: pathBinding(for: .more)) {
+                    MoreView()
+                        .runatalRouteDestinations(sideBySidePoems: true, showInlineInscriptionTitle: true)
+                }
             }
         }
         .background(WurdaColor.bgPage)

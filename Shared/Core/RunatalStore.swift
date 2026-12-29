@@ -32,6 +32,23 @@ public enum AppTab: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public enum PoemDisplayMode: String, CaseIterable, Identifiable, Sendable {
+    case both = "Both"
+    case original = "Original"
+    case translation = "Translation"
+    public var id: String { rawValue }
+}
+
+public enum AppRoute: Hashable, Sendable {
+    case rune(letterId: String)
+    case poem(id: String, stanzaId: String? = nil)
+    case inscription(id: String)
+    case runeInscriptions(letterId: String)
+    case moreKeyboard
+    case moreKennings
+    case moreSources
+}
+
 public struct WriteOutput: Sendable {
     public let primary: WriteResult
     public let primaryScriptId: String
@@ -83,9 +100,19 @@ public final class RunatalStore {
     public var selectedRuneId: String?
     public var selectedPoemId: String?
     public var selectedInscriptionId: String?
-    public var runesPath: [String] = []
-    public var poemsPath: [String] = []
-    public var inscriptionsPath: [String] = []
+    public var runesPath: [AppRoute] = []
+    public var poemsPath: [AppRoute] = []
+    public var writePath: [AppRoute] = []
+    public var inscriptionsPath: [AppRoute] = []
+    public var morePath: [AppRoute] = []
+
+    // Persistent UI state preserved across tab switches, back navigation, and resizes.
+    public var inscriptionsQuery: String = ""
+    public var inscriptionsAge: InscriptionAgeFilter = .all
+    public var inscriptionsRegion: InscriptionRegionFilter = .all
+    public var inscriptionsPhotoOnly: Bool = false
+    public var inscriptionsRuneFilterId: String?
+    public var poemDisplayModes: [String: PoemDisplayMode] = [:]
 
     #if DEBUG
     public var debugWriteLanguage: WriteLanguage?
@@ -383,12 +410,129 @@ public final class RunatalStore {
         return links
     }
 
-    public func openInscription(id: String) {
-        selectedInscriptionId = id
-        selectedTab = .inscriptions
-        if inscriptionsPath.last != id {
-            inscriptionsPath.append(id)
+    public func path(for tab: AppTab) -> [AppRoute] {
+        switch tab {
+        case .runes: return runesPath
+        case .poems: return poemsPath
+        case .write: return writePath
+        case .inscriptions: return inscriptionsPath
+        case .more: return morePath
         }
+    }
+
+    public func setPath(_ newPath: [AppRoute], for tab: AppTab) {
+        switch tab {
+        case .runes: runesPath = newPath
+        case .poems: poemsPath = newPath
+        case .write: writePath = newPath
+        case .inscriptions: inscriptionsPath = newPath
+        case .more: morePath = newPath
+        }
+    }
+
+    public func defaultSplitRoot(for tab: AppTab) -> AppRoute? {
+        switch tab {
+        case .runes:
+            guard let id = selectedRuneId ?? letters(for: currentScriptId).first?.id else { return nil }
+            return .rune(letterId: id)
+        case .poems:
+            guard let id = selectedPoemId ?? poemSummaries.first?.id else { return nil }
+            return .poem(id: id, stanzaId: nil)
+        case .inscriptions:
+            guard let id = selectedInscriptionId ?? inscriptionsById["dr-42"]?.id ?? allInscriptions.first?.id else { return nil }
+            return .inscription(id: id)
+        case .write, .more:
+            return nil
+        }
+    }
+
+    public func syncSplitSelection(to route: AppRoute) {
+        switch route {
+        case .rune(let id):
+            selectedRuneId = id
+        case .poem(let id, _):
+            selectedPoemId = id
+        case .inscription(let id):
+            selectedInscriptionId = id
+        default:
+            break
+        }
+    }
+
+    public func selectSplitRoot(_ route: AppRoute, for tab: AppTab) {
+        syncSplitSelection(to: route)
+        setPath([route], for: tab)
+    }
+
+    public func push(_ route: AppRoute, on tab: AppTab? = nil, isSplitLayout: Bool = false) {
+        let targetTab = tab ?? selectedTab
+        var current = path(for: targetTab)
+        if isSplitLayout && current.isEmpty, let root = defaultSplitRoot(for: targetTab) {
+            current = [root]
+        }
+        guard current.last != route else { return }
+        current.append(route)
+        setPath(current, for: targetTab)
+    }
+
+    public func canGoBack(isSplitLayout: Bool, tab: AppTab? = nil) -> Bool {
+        let targetTab = tab ?? selectedTab
+        let current = path(for: targetTab)
+        if isSplitLayout && (targetTab == .runes || targetTab == .poems || targetTab == .inscriptions) {
+            return current.count > 1
+        }
+        return !current.isEmpty
+    }
+
+    @discardableResult
+    public func goBack(isSplitLayout: Bool, tab: AppTab? = nil) -> Bool {
+        let targetTab = tab ?? selectedTab
+        guard canGoBack(isSplitLayout: isSplitLayout, tab: targetTab) else { return false }
+        var current = path(for: targetTab)
+        current.removeLast()
+        setPath(current, for: targetTab)
+        return true
+    }
+
+    public func popToRoot(for tab: AppTab) {
+        setPath([], for: tab)
+    }
+
+    public func poemDisplayMode(for poemId: String) -> PoemDisplayMode {
+        poemDisplayModes[poemId] ?? .both
+    }
+
+    public func setPoemDisplayMode(_ mode: PoemDisplayMode, for poemId: String) {
+        poemDisplayModes[poemId] = mode
+    }
+
+    public var isWideLayoutActive = false
+
+    public func handleLayoutChange(isWide: Bool) {
+        let wasWide = isWideLayoutActive
+        isWideLayoutActive = isWide
+        if isWide && !wasWide {
+            for tab in [AppTab.runes, .poems, .inscriptions] {
+                if let first = path(for: tab).first {
+                    syncSplitSelection(to: first)
+                }
+            }
+        } else if !isWide && wasWide {
+            let tab = selectedTab
+            if (tab == .runes || tab == .poems || tab == .inscriptions),
+               path(for: tab).isEmpty,
+               let root = defaultSplitRoot(for: tab) {
+                setPath([root], for: tab)
+            }
+        }
+    }
+
+    public func openInscription(id: String) {
+        push(.inscription(id: id), isSplitLayout: isWideLayoutActive)
+    }
+
+    public func openRuneInscriptions(letterId: String) {
+        push(.runeInscriptions(letterId: letterId), isSplitLayout: isWideLayoutActive)
     }
 
     public func write(
@@ -425,40 +569,11 @@ public final class RunatalStore {
     }
 
     public func openRune(letterId: String) {
-        if let block = runeBlocksById[letterId] {
-            switch block.scriptId {
-            case "elder-futhark":
-                selectedScriptTab = .elder
-            case "younger-futhark.long-branch":
-                selectedScriptTab = .younger
-                youngerForm = .longBranch
-            case "younger-futhark.short-twig":
-                selectedScriptTab = .younger
-                youngerForm = .shortTwig
-            case "younger-futhark.staveless":
-                selectedScriptTab = .younger
-                youngerForm = .staveless
-            case "medieval-runes":
-                selectedScriptTab = .medieval
-            case "anglo-frisian-futhorc":
-                selectedScriptTab = .angloSaxon
-            default:
-                break
-            }
-        }
-        selectedRuneId = letterId
-        selectedTab = .runes
-        if runesPath.last != letterId {
-            runesPath.append(letterId)
-        }
+        push(.rune(letterId: letterId), isSplitLayout: isWideLayoutActive)
     }
 
-    public func openPoem(id: String) {
-        selectedPoemId = id
-        selectedTab = .poems
-        if poemsPath.last != id {
-            poemsPath.append(id)
-        }
+    public func openPoem(id: String, stanzaId: String? = nil) {
+        push(.poem(id: id, stanzaId: stanzaId), isSplitLayout: isWideLayoutActive)
     }
 
     nonisolated public static func primaryNameEntry(for letter: ScriptLetter) -> ScriptLetterName? {
@@ -692,28 +807,62 @@ public final class RunatalStore {
             }
         }
         if let runeId = value(after: "--rune") {
-            openRune(letterId: runeId)
+            if let block = runeBlocksById[runeId] {
+                switch block.scriptId {
+                case "elder-futhark":
+                    selectedScriptTab = .elder
+                case "younger-futhark.long-branch":
+                    selectedScriptTab = .younger
+                    youngerForm = .longBranch
+                case "younger-futhark.short-twig":
+                    selectedScriptTab = .younger
+                    youngerForm = .shortTwig
+                case "younger-futhark.staveless":
+                    selectedScriptTab = .younger
+                    youngerForm = .staveless
+                case "medieval-runes":
+                    selectedScriptTab = .medieval
+                case "anglo-frisian-futhorc":
+                    selectedScriptTab = .angloSaxon
+                default:
+                    break
+                }
+            }
+            selectedTab = .runes
+            selectedRuneId = runeId
+            runesPath = [.rune(letterId: runeId)]
         }
         if let poemId = value(after: "--poem") {
-            openPoem(id: poemId)
+            selectedTab = .poems
+            selectedPoemId = poemId
+            poemsPath = [.poem(id: poemId, stanzaId: nil)]
         }
         if let insId = value(after: "--inscription") ?? value(after: "--find") {
             selectedTab = .inscriptions
             selectedInscriptionId = insId
-            inscriptionsPath = [insId]
+            inscriptionsPath = [.inscription(id: insId)]
         }
         if let q = value(after: "--inscriptions-query") {
+            inscriptionsQuery = q
             debugInscriptionsQuery = q
         }
         if args.contains("--inscriptions-photo-only") {
+            inscriptionsPhotoOnly = true
             debugInscriptionsPhotoOnly = true
         }
         if let ageRaw = value(after: "--inscriptions-age"), let age = InscriptionAgeFilter(rawValue: ageRaw) {
+            inscriptionsAge = age
             debugInscriptionsAge = age
         }
         if let sec = value(after: "--more-section") {
             selectedTab = .more
             debugMoreSection = sec
+            switch sec {
+            case "sources": morePath = [.moreSources]
+            case "keyboard": morePath = [.moreKeyboard]
+            case "kennings": morePath = [.moreKennings]
+            default: break
+            }
         }
         if let langRaw = value(after: "--write-lang"), let lang = WriteLanguage(rawValue: langRaw) {
             selectedTab = .write

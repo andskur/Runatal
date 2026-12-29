@@ -22,6 +22,7 @@ SHARED_VIEWS = [
     "InscriptionPhotoViews.swift",
     "InscriptionsView.swift",
     "RunatalFontHelpers.swift",
+    "RunatalNavigation.swift",
     "RunatalRootView.swift",
     "RunesView.swift",
     "RuneDetailView.swift",
