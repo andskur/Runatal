@@ -801,6 +801,51 @@ final class RunatalDataTests: XCTestCase {
         print("ST_MADR_OWN_STANZAS=\(stMadr.stanzas.count) RELATED=\(store.resolvedStanzas(for: stMadr).related.map(\.id))")
     }
 
+    @MainActor
+    func testPoemRuneLinksResolveAndIorStaysPlain() throws {
+        let store = try Self.makeStore()
+        var foundIor = false
+        var foundMultiRuneAbecedarium = false
+
+        for (poemId, poem) in store.loadedPoems {
+            for stanza in poem.stanzas {
+                if poemId == "abecedarium-nordmannicum" && stanza.runes.count > 1 {
+                    let mappedIds = Set(stanza.runes.compactMap(\.letterId))
+                    if mappedIds.count > 1 {
+                        foundMultiRuneAbecedarium = true
+                    }
+                }
+                for rune in stanza.runes {
+                    if stanza.id == "old-english.28" {
+                        XCTAssertNil(rune.letterId, "old-english.28 (ior) must have nil letterId")
+                        foundIor = true
+                    } else if let letterId = rune.letterId {
+                        XCTAssertNotNil(
+                            store.runeBlock(for: letterId),
+                            "Poem \(poemId) stanza \(stanza.id) references missing letterId \(letterId)"
+                        )
+                    }
+                }
+            }
+        }
+
+        XCTAssertTrue(foundIor, "Expected old-english.28 (ior) stanza")
+        XCTAssertTrue(foundMultiRuneAbecedarium, "Expected Abecedarium stanza with multiple distinct letterIds")
+
+        // Opening a rune from Poems stays in Poems tab so Back returns to the poem.
+        store.selectedTab = .poems
+        store.isWideLayoutActive = false
+        store.popToRoot(for: .poems)
+        store.openPoem(id: "icelandic", stanzaId: "icelandic.1")
+        let icelandic = try XCTUnwrap(store.loadedPoems["icelandic"])
+        let firstLetterId = try XCTUnwrap(icelandic.stanzas.first?.runes.first?.letterId)
+        store.openRune(letterId: firstLetterId)
+        XCTAssertEqual(store.selectedTab, .poems)
+        XCTAssertEqual(store.poemsPath, [.poem(id: "icelandic", stanzaId: "icelandic.1"), .rune(letterId: firstLetterId)])
+        XCTAssertTrue(store.goBack(isSplitLayout: false))
+        XCTAssertEqual(store.poemsPath, [.poem(id: "icelandic", stanzaId: "icelandic.1")])
+    }
+
     func testKeyboardTouchEngineTapSlideHoldAndFastTyping() throws {
         let iphoneVP = KeyboardViewport(width: 402, isPad: false, isLandscape: false, isCompactWidth: true)
         let ipadVP = KeyboardViewport(width: 1032, isPad: true, isLandscape: false, isCompactWidth: false)

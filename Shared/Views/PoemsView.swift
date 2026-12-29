@@ -201,7 +201,7 @@ public struct PoemDetailView: View {
                                 .wurdaSectionHeadingStyle()
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .padding(.leading, 40)
+                        .padding(.leading, 68)
                     }
 
                     ForEach(poem.stanzas, id: \.id) { stanza in
@@ -256,14 +256,15 @@ public struct PoemDetailView: View {
 
     @ViewBuilder
     private func stanzaRow(_ stanza: LoreStanza) -> some View {
-        let runeText = stanza.runes.compactMap(\.runeInSource).joined(separator: " ")
         let tr = stanza.translations["en"]
 
         HStack(alignment: .top, spacing: WurdaSpace.s3) {
-            Text(runeText)
-                .wurdaRunicFont(baseSize: 24, relativeTo: .title3)
-                .foregroundStyle(WurdaColor.textPrimary)
-                .frame(minWidth: 30, alignment: .leading)
+            VStack(spacing: WurdaSpace.s2) {
+                ForEach(Array(stanza.runes.enumerated()), id: \.offset) { _, stanzaRune in
+                    stanzaRuneControl(stanzaRune)
+                }
+            }
+            .frame(minWidth: 56, alignment: .center)
 
             if sideBySide {
                 VStack(alignment: .leading, spacing: WurdaSpace.s1) {
@@ -292,6 +293,25 @@ public struct PoemDetailView: View {
             }
         }
         .padding(.vertical, WurdaSpace.s1)
+    }
+
+    @ViewBuilder
+    private func stanzaRuneControl(_ stanzaRune: LoreStanzaRune) -> some View {
+        let displayGlyph = stanzaRune.runeInSource ?? ""
+        if let letterId = stanzaRune.letterId, let block = store.runeBlock(for: letterId) {
+            PoemRuneButton(
+                glyph: displayGlyph.isEmpty ? (block.char ?? "") : displayGlyph,
+                name: RunatalStore.primaryName(for: block),
+                scriptId: block.scriptId
+            ) {
+                store.openRune(letterId: letterId)
+            }
+        } else if !displayGlyph.isEmpty {
+            Text(displayGlyph)
+                .wurdaRunicFont(baseSize: 24, relativeTo: .title3)
+                .foregroundStyle(WurdaColor.textPrimary)
+                .frame(minWidth: 56, minHeight: 44, alignment: .center)
+        }
     }
 
     @ViewBuilder
@@ -329,5 +349,69 @@ public struct PoemDetailView: View {
                     .foregroundStyle(WurdaColor.textMuted)
             }
         }
+    }
+}
+
+private struct PoemRuneButton: View {
+    let glyph: String
+    let name: String
+    let scriptId: String
+    let action: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        let cleanName = name.replacingOccurrences(of: "*", with: "")
+        Button(action: action) {
+            VStack(spacing: 2) {
+                Text(StavelessFont.isStavelessScript(scriptId) ? StavelessFont.displayText(glyph) : glyph)
+                    .runatalRunicFont(scriptId: scriptId, baseSize: 24, relativeTo: .title3)
+                    .foregroundStyle(WurdaColor.accent)
+                HStack(spacing: 2) {
+                    Text(name)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                    Text("›")
+                }
+                .font(WurdaTypography.label)
+                .foregroundStyle(WurdaColor.textSecondary)
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 6)
+            .frame(minWidth: 56, minHeight: 56)
+            .background(
+                RoundedRectangle(cornerRadius: WurdaRadius.control, style: .continuous)
+                    .fill(isHovered ? WurdaColor.bgSurface : WurdaColor.bgCard)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: WurdaRadius.control, style: .continuous)
+                    .stroke(isHovered ? WurdaColor.accent.opacity(0.6) : WurdaColor.border, lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: WurdaRadius.control, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        #if os(iOS)
+        .hoverEffect(.highlight)
+        #elseif os(macOS)
+        .onHover { hovering in
+            if hovering != isHovered {
+                isHovered = hovering
+                if hovering {
+                    NSCursor.pointingHand.push()
+                } else {
+                    NSCursor.pop()
+                }
+            }
+        }
+        .onDisappear {
+            if isHovered {
+                isHovered = false
+                NSCursor.pop()
+            }
+        }
+        #endif
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Open rune \(cleanName)")
+        .accessibilityAddTraits(.isButton)
     }
 }
