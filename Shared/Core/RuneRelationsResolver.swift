@@ -5,6 +5,17 @@ import Wurda
 /// and medieval runes. The engine links those forms through the long-branch Younger
 /// Futhark row, so this resolver walks through `yf-lb.*` (and `elder.*`) to reach
 /// Elder Futhark and Anglo-Saxon futhorc partners without mixing meanings.
+public struct RuneStanzaEntry: Identifiable, Sendable {
+    public let match: LoreStanzaMatch
+    public let sourceLetterId: String
+    public let sourceRuneChar: String
+    public let sourceRuneName: String
+    public let sourceScriptId: String
+    public let isOwn: Bool
+
+    public var id: String { match.stanza.id }
+}
+
 public struct ResolvedRuneLink: Identifiable, Hashable, Sendable {
     public let letterId: String
     public let scriptId: String
@@ -129,5 +140,160 @@ public enum RuneRelationsResolver {
             }
             return true
         }
+    }
+
+    public static let preferredPoemOrder: [String] = [
+        "old-english",
+        "norwegian",
+        "icelandic",
+        "swedish",
+        "abecedarium-nordmannicum",
+    ]
+
+    /// Returns all letter IDs reachable from `letterId` by following ONLY `kind == .same`
+    /// edges in BOTH directions (outgoing and incoming). Never follows `.sign`, `.name`, or `.derived`.
+    public static func sameRuneIds(
+        for letterId: String,
+        in blocks: [String: RuneBlock]
+    ) -> Set<String> {
+        var adjacency: [String: Set<String>] = [:]
+        for (id, blk) in blocks {
+            for rel in blk.relatedRunes where rel.kind == .same {
+                adjacency[id, default: []].insert(rel.letterId)
+                adjacency[rel.letterId, default: []].insert(id)
+            }
+        }
+
+        var visited: Set<String> = [letterId]
+        var queue: [String] = [letterId]
+        var idx = 0
+        while idx < queue.count {
+            let current = queue[idx]
+            idx += 1
+            for neighbor in adjacency[current] ?? [] {
+                if visited.insert(neighbor).inserted {
+                    queue.append(neighbor)
+                }
+            }
+        }
+        return visited
+    }
+
+    private static func primaryName(for block: RuneBlock) -> String {
+        let entry = block.names.first(where: { !($0.description ?? false) }) ?? block.names.first
+        return entry?.name ?? block.translit
+    }
+
+    private static func poemRank(_ poemId: String) -> Int {
+        preferredPoemOrder.firstIndex(of: poemId) ?? 99
+    }
+
+    private static let canonicalStanzaScriptOrder: [String] = [
+        "anglo-frisian-futhorc",
+        "younger-futhark.long-branch",
+        "medieval-runes",
+        "younger-futhark.short-twig",
+        "younger-futhark.staveless",
+        "elder-futhark",
+    ]
+
+    private static func scriptRank(_ scriptId: String) -> Int {
+        canonicalStanzaScriptOrder.firstIndex(of: scriptId) ?? 99
+    }
+
+    /// Collects own stanzas first, then stanzas from `same`-linked runes (in both
+    /// directions), ordered: Old English, Norwegian, Icelandic, Swedish, Abecedarium Nordmannicum.
+    public static func resolvedStanzas(
+        for block: RuneBlock,
+        in blocks: [String: RuneBlock]
+    ) -> (own: [RuneStanzaEntry], related: [RuneStanzaEntry]) {
+        let ownSorted = block.stanzas.sorted { a, b in
+            let ra = poemRank(a.poemId)
+            let rb = poemRank(b.poemId)
+            if ra != rb { return ra < rb }
+            return a.stanza.id.localizedStandardCompare(b.stanza.id) == .orderedAscending
+        }
+        let ownEntries = ownSorted.map { match in
+            RuneStanzaEntry(
+                match: match,
+                sourceLetterId: block.letterId,
+                sourceRuneChar: block.char ?? "",
+                sourceRuneName: primaryName(for: block),
+                sourceScriptId: block.scriptId,
+                isOwn: true
+            )
+        }
+        let ownIds = Set(ownEntries.map(\.id))
+
+        let familyIds = sameRuneIds(for: block.letterId, in: blocks).subtracting([block.letterId])
+        var bestByStanzaId: [String: (entry: RuneStanzaEntry, rank: Int)] = [:]
+
+        for otherId in familyIds {
+            guard let otherBlock = blocks[otherId] else { continue }
+            for match in otherBlock.stanzas {
+                let sid = match.stanza.id
+                guard !ownIds.contains(sid) else { continue }
+                let rank = scriptRank(otherBlock.scriptId)
+                let entry = RuneStanzaEntry(
+                    match: match,
+                    sourceLetterId: otherBlock.letterId,
+                    sourceRuneChar: otherBlock.char ?? "",
+                    sourceRuneName: primaryName(for: otherBlock),
+                    sourceScriptId: otherBlock.scriptId,
+                    isOwn: false
+                )
+                if let existing = bestByStanzaId[sid] {
+                    if rank < existing.rank || (rank == existing.rank && otherId < existing.entry.sourceLetterId) {
+                        bestByStanzaId[sid] = (entry, rank)
+                    }
+                } else {
+                    bestByStanzaId[sid] = (entry, rank)
+                }
+            }
+        }
+
+        let relatedEntries = bestByStanzaId.values.map(\.entry).sorted { a, b in
+            let ra = poemRank(a.match.poemId)
+            let rb = poemRank(b.match.poemId)
+            if ra != rb { return ra < rb }
+            return a.match.stanza.id.localizedStandardCompare(b.match.stanza.id) == .orderedAscending
+        }
+
+        return (ownEntries, relatedEntries)
+    }
+
+    /// Returns own kennings (`kind == "kenning"`) and, for Elder Futhark pages,
+    /// related kennings from `same`-linked runes (deduplicated by `id`).
+    public static func resolvedKennings(
+        for block: RuneBlock,
+        in blocks: [String: RuneBlock]
+    ) -> (own: [LoreKenning], related: [LoreKenning]) {
+        let own = block.kennings.filter { $0.kind == "kenning" }
+        guard block.scriptId == "elder-futhark" else {
+            return (own, [])
+        }
+
+        let ownIds = Set(own.map(\.id))
+        var seen = ownIds
+        var related: [LoreKenning] = []
+        let familyIds = sameRuneIds(for: block.letterId, in: blocks)
+            .subtracting([block.letterId])
+            .sorted { a, b in
+                let ba = blocks[a]?.scriptId ?? ""
+                let bb = blocks[b]?.scriptId ?? ""
+                let ra = scriptRank(ba)
+                let rb = scriptRank(bb)
+                if ra != rb { return ra < rb }
+                return a < b
+            }
+        for otherId in familyIds {
+            guard let otherBlock = blocks[otherId] else { continue }
+            for k in otherBlock.kennings where k.kind == "kenning" {
+                if seen.insert(k.id).inserted {
+                    related.append(k)
+                }
+            }
+        }
+        return (own, related)
     }
 }

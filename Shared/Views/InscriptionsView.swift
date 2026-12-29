@@ -13,6 +13,7 @@ public struct InscriptionsView: View {
     @State private var localRegion: InscriptionRegionFilter = .all
     @State private var localPhotoOnly = false
     @State private var localRuneFilterId: String?
+    @State private var showRunePickerSheet = false
     @State private var filtered: [IndexedInscription] = []
     @State private var appliedDebugArgs = false
 
@@ -24,6 +25,23 @@ public struct InscriptionsView: View {
 
     private var usesLocalFilters: Bool {
         initialRuneFilterId != nil
+    }
+
+    private var runeFilterId: String? {
+        usesLocalFilters ? localRuneFilterId : store.inscriptionsRuneFilterId
+    }
+
+    private func setRuneFilterId(_ id: String?) {
+        if usesLocalFilters {
+            localRuneFilterId = id
+        } else {
+            store.inscriptionsRuneFilterId = id
+        }
+    }
+
+    private var activeRuneBlock: RuneBlock? {
+        guard let id = runeFilterId else { return nil }
+        return store.runeBlock(for: id)
     }
 
     private var queryBinding: Binding<String> {
@@ -110,6 +128,9 @@ public struct InscriptionsView: View {
             } else {
                 listColumn
                     .navigationTitle("Inscriptions")
+                    #if !os(macOS)
+                    .navigationBarTitleDisplayMode(usesLocalFilters ? .inline : .automatic)
+                    #endif
                     .background(WurdaColor.bgPage)
             }
         }
@@ -144,6 +165,18 @@ public struct InscriptionsView: View {
         .onChange(of: withPhotoOnly) { _, _ in
             recomputeFilter()
         }
+        .onChange(of: runeFilterId) { _, _ in
+            recomputeFilter()
+        }
+        .onChange(of: store.runeInscriptionIndex.totalCountByScript) { _, _ in
+            recomputeFilter()
+        }
+        .sheet(isPresented: $showRunePickerSheet) {
+            RuneFilterPickerSheet(selectedLetterId: runeFilterId) { chosen in
+                setRuneFilterId(chosen)
+                showRunePickerSheet = false
+            }
+        }
     }
 
     private var listColumn: some View {
@@ -152,76 +185,57 @@ public struct InscriptionsView: View {
                 SearchField(text: queryBinding, prompt: "Search by place, number or text")
                     .submitLabel(.search)
 
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: WurdaSpace.s2) {
-                        ForEach(InscriptionAgeFilter.allCases) { age in
-                            ageChip(age)
+                if let runeBlock = activeRuneBlock {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: WurdaSpace.s2) {
+                            activeRuneChip(runeBlock)
+                            withPhotoChip
+                            regionMenuChip
                         }
                     }
-                }
-
-                HStack(spacing: WurdaSpace.s2) {
                     Text(countText)
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
                         .lineLimit(1)
-
-                    Spacer(minLength: WurdaSpace.s2)
-
-                    Button {
-                        toggleWithPhotoOnly()
-                    } label: {
-                        Text("With photo")
-                            .font(WurdaTypography.small.weight(.semibold))
-                            .foregroundStyle(withPhotoOnly ? WurdaColor.bgCard : WurdaColor.textPrimary)
-                            .padding(.horizontal, WurdaSpace.s3)
-                            .frame(minHeight: 32)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(withPhotoOnly ? WurdaColor.textPrimary : WurdaColor.bgCard)
-                            )
-                            .overlay(
-                                Capsule(style: .continuous)
-                                    .stroke(withPhotoOnly ? WurdaColor.textPrimary : WurdaColor.border, lineWidth: 1)
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(withPhotoOnly ? .isSelected : [])
-
-                    Menu {
-                        ForEach(InscriptionRegionFilter.allCases) { region in
-                            Button {
-                                setSelectedRegion(region)
-                            } label: {
-                                if selectedRegion == region {
-                                    Label(region.title, systemImage: "checkmark")
-                                } else {
-                                    Text(region.title)
-                                }
+                } else {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: WurdaSpace.s2) {
+                            ForEach(InscriptionAgeFilter.allCases) { age in
+                                ageChip(age)
                             }
                         }
-                    } label: {
-                        Text(selectedRegion == .all ? "Region" : selectedRegion.title)
-                            .font(WurdaTypography.small.weight(.semibold))
-                            .foregroundStyle(selectedRegion == .all ? WurdaColor.textPrimary : WurdaColor.bgCard)
-                            .lineLimit(1)
-                            .padding(.horizontal, WurdaSpace.s3)
-                            .frame(minHeight: 32)
-                            .background(
-                                Capsule(style: .continuous)
-                                    .fill(selectedRegion == .all ? WurdaColor.bgCard : WurdaColor.textPrimary)
-                            )
-                            .overlay(
-                                Capsule(style: .continuous)
-                                    .stroke(selectedRegion == .all ? WurdaColor.border : WurdaColor.textPrimary, lineWidth: 1)
-                            )
                     }
-                    #if os(macOS)
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    #endif
-                    .accessibilityLabel("Region filter, \(selectedRegion.title)")
+
+                    HStack(spacing: WurdaSpace.s2) {
+                        Text(countText)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                            .lineLimit(1)
+
+                        Spacer(minLength: WurdaSpace.s2)
+
+                        Button {
+                            showRunePickerSheet = true
+                        } label: {
+                            Text("Rune")
+                                .font(WurdaTypography.small.weight(.semibold))
+                                .foregroundStyle(WurdaColor.textPrimary)
+                                .padding(.horizontal, WurdaSpace.s3)
+                                .frame(minHeight: 32)
+                                .background(
+                                    Capsule(style: .continuous)
+                                        .fill(WurdaColor.bgCard)
+                                )
+                                .overlay(
+                                    Capsule(style: .continuous)
+                                        .stroke(WurdaColor.border, lineWidth: 1)
+                                )
+                        }
+                        .buttonStyle(.plain)
+
+                        withPhotoChip
+                        regionMenuChip
+                    }
                 }
             }
             .padding(.horizontal, WurdaSpace.s4)
@@ -277,12 +291,15 @@ public struct InscriptionsView: View {
                                 .padding(.leading, WurdaSpace.s4 + 60 + WurdaSpace.s3)
                         }
 
-                        Text("Based on Samnordisk runtextdatabas (Rundata, ODbL) and RuneS-Datenbank (CC BY-SA 4.0).")
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textMuted)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, WurdaSpace.s4)
-                            .padding(.vertical, WurdaSpace.s4)
+                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                            Text("Where the source names no form, runes are shown in long-branch.")
+                            Text("Based on Samnordisk runtextdatabas (Rundata, ODbL) and RuneS-Datenbank (CC BY-SA 4.0).")
+                        }
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, WurdaSpace.s4)
+                        .padding(.vertical, WurdaSpace.s4)
                     }
                 }
                 .scrollDismissesKeyboard(.immediately)
@@ -292,7 +309,7 @@ public struct InscriptionsView: View {
     }
 
     private var isFiltered: Bool {
-        selectedAge != .all || selectedRegion != .all || withPhotoOnly || !queryValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        runeFilterId != nil || selectedAge != .all || selectedRegion != .all || withPhotoOnly || !queryValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var countText: String {
@@ -300,10 +317,100 @@ public struct InscriptionsView: View {
         if total == 0 {
             return ""
         }
+        if runeFilterId != nil {
+            let n = filtered.count
+            return "\(InscriptionsFormatting.formatCount(n)) \(n == 1 ? "inscription" : "inscriptions")"
+        }
         if isFiltered {
             return "\(InscriptionsFormatting.formatCount(filtered.count)) of \(InscriptionsFormatting.formatCount(total))"
         }
         return "\(InscriptionsFormatting.formatCount(total)) inscriptions"
+    }
+
+    private func activeRuneChip(_ block: RuneBlock) -> some View {
+        let isSL = StavelessFont.isStavelessScript(block.scriptId)
+        let glyph = isSL ? StavelessFont.displayText(block.char ?? "") : (block.char ?? "")
+        let label = "\(RunatalStore.scriptDisplayLabel(for: block.scriptId))"
+        return Button {
+            setRuneFilterId(nil)
+        } label: {
+            HStack(spacing: 6) {
+                Text(glyph)
+                    .runatalRunicFont(scriptId: block.scriptId, baseSize: 15, relativeTo: .subheadline)
+                Text(label)
+                    .font(WurdaTypography.small.weight(.semibold))
+                Image(systemName: "xmark")
+                    .font(.caption2.weight(.bold))
+            }
+            .foregroundStyle(WurdaColor.bgCard)
+            .padding(.horizontal, WurdaSpace.s3)
+            .frame(minHeight: 32)
+            .background(
+                Capsule(style: .continuous)
+                    .fill(WurdaColor.textPrimary)
+            )
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Remove rune filter \(RunatalStore.primaryName(for: block)) \(label)")
+    }
+
+    private var withPhotoChip: some View {
+        Button {
+            toggleWithPhotoOnly()
+        } label: {
+            Text("With photo")
+                .font(WurdaTypography.small.weight(.semibold))
+                .foregroundStyle(withPhotoOnly ? WurdaColor.bgCard : WurdaColor.textPrimary)
+                .padding(.horizontal, WurdaSpace.s3)
+                .frame(minHeight: 32)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(withPhotoOnly ? WurdaColor.textPrimary : WurdaColor.bgCard)
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .stroke(withPhotoOnly ? WurdaColor.textPrimary : WurdaColor.border, lineWidth: 1)
+                )
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(withPhotoOnly ? .isSelected : [])
+    }
+
+    private var regionMenuChip: some View {
+        Menu {
+            ForEach(InscriptionRegionFilter.allCases) { region in
+                Button {
+                    setSelectedRegion(region)
+                } label: {
+                    if selectedRegion == region {
+                        Label(region.title, systemImage: "checkmark")
+                    } else {
+                        Text(region.title)
+                    }
+                }
+            }
+        } label: {
+            Text(selectedRegion == .all ? "Region" : selectedRegion.title)
+                .font(WurdaTypography.small.weight(.semibold))
+                .foregroundStyle(selectedRegion == .all ? WurdaColor.textPrimary : WurdaColor.bgCard)
+                .lineLimit(1)
+                .padding(.horizontal, WurdaSpace.s3)
+                .frame(minHeight: 32)
+                .background(
+                    Capsule(style: .continuous)
+                        .fill(selectedRegion == .all ? WurdaColor.bgCard : WurdaColor.textPrimary)
+                )
+                .overlay(
+                    Capsule(style: .continuous)
+                        .stroke(selectedRegion == .all ? WurdaColor.border : WurdaColor.textPrimary, lineWidth: 1)
+                )
+        }
+        #if os(macOS)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        #endif
+        .accessibilityLabel("Region filter, \(selectedRegion.title)")
     }
 
     private func ageChip(_ age: InscriptionAgeFilter) -> some View {
@@ -348,7 +455,23 @@ public struct InscriptionsView: View {
                         .lineLimit(2)
                 }
 
-                if item.rowRunesLine.isRunes {
+                if let runeBlock = activeRuneBlock,
+                   let target = runeBlock.char, !target.isEmpty,
+                   let runes = item.summary.runes, !runes.isEmpty {
+                    let attr = RuneSnippetFormatter.highlightedSnippet(
+                        runes: runes,
+                        targetChar: target,
+                        isStaveless: item.isStaveless
+                    )
+                    Text(attr)
+                        .runatalRunicFont(
+                            scriptId: item.isStaveless ? "younger-futhark.staveless" : runeBlock.scriptId,
+                            baseSize: 17,
+                            relativeTo: .body
+                        )
+                        .foregroundStyle(WurdaColor.textPrimary)
+                        .lineLimit(1)
+                } else if item.rowRunesLine.isRunes {
                     let glyph = item.isStaveless
                         ? StavelessFont.displayText(item.rowRunesLine.text)
                         : item.rowRunesLine.text
@@ -375,10 +498,18 @@ public struct InscriptionsView: View {
         .contentShape(Rectangle())
     }
 
+    private func baseItemsForFilter() -> [IndexedInscription] {
+        if let runeBlock = activeRuneBlock, let runeChar = runeBlock.char, !runeChar.isEmpty {
+            let ids = store.runeInscriptionIndex.inscriptionIDs(scriptId: runeBlock.scriptId, runeChar: runeChar)
+            return ids.compactMap { store.inscriptionsById[$0] }
+        }
+        return store.allInscriptions
+    }
+
     private func recomputeFilterAsync() async {
-        let items = store.allInscriptions
+        let items = baseItemsForFilter()
         let q = queryValue
-        let age = selectedAge
+        let age = activeRuneBlock != nil ? .all : selectedAge
         let region = selectedRegion
         let photoOnly = withPhotoOnly
         let next = await Task.detached(priority: .userInitiated) {
@@ -390,9 +521,9 @@ public struct InscriptionsView: View {
 
     private func recomputeFilter() {
         let next = InscriptionsCatalog.filter(
-            store.allInscriptions,
+            baseItemsForFilter(),
             query: queryValue,
-            age: selectedAge,
+            age: activeRuneBlock != nil ? .all : selectedAge,
             region: selectedRegion,
             withPhotoOnly: withPhotoOnly
         )
@@ -885,5 +1016,100 @@ public struct InscriptionDetailView: View {
                 loadError = "Could not open this inscription."
             }
         }
+    }
+}
+
+private struct RuneFilterPickerSheet: View {
+    @Environment(RunatalStore.self) private var store
+    @Environment(\.dismiss) private var dismiss
+    let selectedLetterId: String?
+    let onSelect: (String?) -> Void
+
+    @State private var scriptTab: RuneScriptTab = .elder
+    @State private var youngerForm: YoungerForm = .longBranch
+
+    private var activeScriptId: String {
+        scriptTab == .younger ? youngerForm.scriptId : scriptTab.defaultScriptId
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: WurdaSpace.s4) {
+                    Picker("Alphabet", selection: $scriptTab) {
+                        ForEach(RuneScriptTab.allCases) { tab in
+                            Text(tab.title).tag(tab)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    if scriptTab == .younger {
+                        Picker("Form", selection: $youngerForm) {
+                            ForEach(YoungerForm.allCases) { form in
+                                Text(form.title).tag(form)
+                            }
+                        }
+                        .pickerStyle(.segmented)
+                    }
+
+                    let letters = store.letters(for: activeScriptId)
+                    let cols = Array(repeating: GridItem(.flexible(), spacing: WurdaSpace.s2), count: 4)
+                    LazyVGrid(columns: cols, spacing: WurdaSpace.s2) {
+                        ForEach(letters, id: \.id) { letter in
+                            let glyph = StavelessFont.isStavelessScript(activeScriptId)
+                                ? StavelessFont.displayText(letter.char ?? "")
+                                : (letter.char ?? "")
+                            let cnt = store.runeInscriptionIndex.count(scriptId: activeScriptId, runeChar: letter.char ?? "")
+                            let isSelected = selectedLetterId == letter.id
+                            Button {
+                                onSelect(letter.id)
+                            } label: {
+                                VStack(spacing: 2) {
+                                    Text(glyph)
+                                        .runatalRunicFont(scriptId: activeScriptId, baseSize: 24, relativeTo: .title3)
+                                        .foregroundStyle(isSelected ? WurdaColor.accent : WurdaColor.textPrimary)
+                                    Text(RunatalStore.primaryName(for: letter))
+                                        .font(WurdaTypography.label)
+                                        .foregroundStyle(WurdaColor.textSecondary)
+                                        .lineLimit(1)
+                                    Text(InscriptionsFormatting.formatCount(cnt))
+                                        .font(.caption2)
+                                        .foregroundStyle(WurdaColor.textMuted)
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 68)
+                                .padding(.vertical, 6)
+                                .background(
+                                    RoundedRectangle(cornerRadius: WurdaRadius.control, style: .continuous)
+                                        .fill(isSelected ? WurdaColor.accent.opacity(0.12) : WurdaColor.bgCard)
+                                )
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: WurdaRadius.control, style: .continuous)
+                                        .stroke(isSelected ? WurdaColor.accent : WurdaColor.border, lineWidth: 1)
+                                )
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(cnt == 0)
+                            .opacity(cnt == 0 ? 0.4 : 1.0)
+                        }
+                    }
+                }
+                .padding(WurdaSpace.s4)
+            }
+            .background(WurdaColor.bgPage)
+            .navigationTitle("Filter by rune")
+            .toolbar {
+                if selectedLetterId != nil {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Clear") { onSelect(nil) }
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 460, minHeight: 460)
+        #endif
     }
 }

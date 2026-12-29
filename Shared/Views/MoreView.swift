@@ -245,7 +245,7 @@ public struct MoreSourcesView: View {
                     }
                 }
                 SectionCard(title: "Sources") {
-                    ForEach(Array(store.poemSources.enumerated()), id: \.element.id) { idx, work in
+                    ForEach(Array(store.allSources.enumerated()), id: \.element.id) { idx, work in
                         if idx > 0 {
                             Divider()
                         }
@@ -259,6 +259,18 @@ public struct MoreSourcesView: View {
                             Text(work.licence)
                                 .font(WurdaTypography.label)
                                 .foregroundStyle(WurdaColor.textMuted)
+                        }
+                    }
+                }
+                if !store.runeNameSources.isEmpty {
+                    SectionCard(title: "Rune name sources") {
+                        ForEach(Array(store.runeNameSources.enumerated()), id: \.offset) { idx, label in
+                            if idx > 0 {
+                                Divider()
+                            }
+                            Text(label)
+                                .font(WurdaTypography.small)
+                                .foregroundStyle(WurdaColor.textSecondary)
                         }
                     }
                 }
