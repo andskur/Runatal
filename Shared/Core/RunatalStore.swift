@@ -115,6 +115,7 @@ public final class RunatalStore {
     public var inscriptionsRegion: InscriptionRegionFilter = .all
     public var inscriptionsPhotoOnly: Bool = false
     public var inscriptionsRuneFilterId: String?
+    public var placeholderEnrichmentVersion: Int = 0
     public var poemDisplayModes: [String: PoemDisplayMode] = [:]
 
     #if DEBUG
@@ -324,6 +325,32 @@ public final class RunatalStore {
                     ),
                     stderr
                 )
+                // Enrich placeholder drawings off the main thread using authoritative material metadata
+                // so every photo-less inscription matches its detail page exactly.
+                Task.detached(priority: .utility) { [weak self] in
+                    let p0 = CFAbsoluteTimeGetCurrent()
+                    let overrides = InscriptionsCatalog.placeholderOverrides(for: indexed, using: wurda)
+                    let pMs = (CFAbsoluteTimeGetCurrent() - p0) * 1000
+                    fputs(
+                        String(format: "PERF: placeholder enrichment updated=%d ms=%.1f\n", overrides.count, pMs),
+                        stderr
+                    )
+                    guard !overrides.isEmpty else { return }
+                    await MainActor.run { [weak self] in
+                        guard let self else { return }
+                        var updated = self.allInscriptions
+                        for i in updated.indices {
+                            let id = updated[i].id
+                            if let kind = overrides[id], updated[i].placeholderKind != kind {
+                                let item = updated[i].withPlaceholderKind(kind)
+                                updated[i] = item
+                                self.inscriptionsById[id] = item
+                            }
+                        }
+                        self.allInscriptions = updated
+                        self.placeholderEnrichmentVersion &+= 1
+                    }
+                }
             case .failure(let error):
                 self.inscriptionsError = RunatalErrorFormatter.inscriptionsListMessage(for: error)
                 // Clear handle so a subsequent ensureInscriptionsLoaded() can retry.

@@ -150,6 +150,9 @@ public struct InscriptionsView: View {
         .onChange(of: store.allInscriptions.count) { _, _ in
             recomputeFilter()
         }
+        .onChange(of: store.placeholderEnrichmentVersion) { _, _ in
+            recomputeFilter()
+        }
         .task(id: queryValue) {
             if !queryValue.isEmpty {
                 try? await Task.sleep(for: .milliseconds(120))
@@ -535,6 +538,19 @@ public struct InscriptionsView: View {
         .padding(.vertical, WurdaSpace.s3)
         .background(isSelected ? WurdaColor.bgSurface : Color.clear)
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(rowAccessibilityLabel(for: item))
+    }
+
+    private func rowAccessibilityLabel(for item: IndexedInscription) -> String {
+        var parts = [item.signum]
+        if !item.metadataLine.isEmpty {
+            parts.append(item.metadataLine)
+        }
+        if item.hasPhoto {
+            parts.append("has a photo")
+        }
+        return parts.joined(separator: ", ")
     }
 
     private func baseItemsForFilter() -> [IndexedInscription] {

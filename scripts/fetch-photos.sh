@@ -35,5 +35,6 @@ fi
   --expected-photos 2723 \
   --expected-inscriptions-with-photos 2666 \
   --expected-links-only 3983 \
-  --max-bytes 150000000 \
+  --expected-thumbs 2666 \
+  --max-bytes 115000000 \
   "${ARCHIVE_ARGS[@]}"

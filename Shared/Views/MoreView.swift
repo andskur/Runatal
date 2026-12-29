@@ -282,7 +282,7 @@ public struct MoreSourcesView: View {
                 }
                 SectionCard(title: "App code and libraries") {
                     VStack(alignment: .leading, spacing: WurdaSpace.s2) {
-                        Text("Photo scripts, store, and viewer are adapted from wurda-dictionary-ui 2.0.0 (MIT License).")
+                        Text("Photo scripts, store, and viewer are adapted from wurda-dictionary-ui 2.0.0 and 2.1.1 (MIT License).")
                             .font(WurdaTypography.small)
                             .foregroundStyle(WurdaColor.textSecondary)
                         Text("Copyright (c) 2026 Wurda contributors.")

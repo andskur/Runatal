@@ -590,6 +590,25 @@ public enum InscriptionPlaceholderKind: String, Sendable, Equatable {
         }
     }
 
+    private static func containsWord(_ text: String, _ word: String) -> Bool {
+        guard !text.isEmpty, !word.isEmpty else { return false }
+        if word.contains(" ") {
+            return text.contains(word)
+        }
+        var searchStart = text.startIndex
+        while let range = text.range(of: word, range: searchStart..<text.endIndex) {
+            let beforeOK = range.lowerBound == text.startIndex
+                || !text[text.index(before: range.lowerBound)].isLetter
+            let afterOK = range.upperBound == text.endIndex
+                || !text[range.upperBound].isLetter
+            if beforeOK && afterOK {
+                return true
+            }
+            searchStart = range.upperBound
+        }
+        return false
+    }
+
     public static func classify(
         objectTypeEn: String?,
         materialEn: String? = nil,
@@ -600,55 +619,69 @@ public enum InscriptionPlaceholderKind: String, Sendable, Equatable {
         let matType = (materialTypeEn ?? "").lowercased()
         let combined = "\(obj) \(mat) \(matType)"
 
-        // Metal finds first (bracteates, coins, brooches, rings, weapons, fittings, etc.)
-        let metalKeywords = [
-            "bracteate", "coin", "brooch", "fibula", "ring", "amulet", "pendant",
-            "sword", "spear", "lance", "axe", "knife", "blade", "scramasax", "buckle",
-            "strap", "chape", "mount", "bell", "bronze", "silver", "gold", "iron",
-            "copper", "lead", "metal", "brass", "pewter", "tin", "plate", "casket",
-            "helmet", "arrow", "shield", "scabbard", "pommel", "hilt", "needle",
-            "pin", "bowl", "cup", "spoon", "weight", "seal", "token", "medallion",
-        ]
-        if metalKeywords.contains(where: { obj.contains($0) }) || ["gold", "silver", "bronze", "iron", "copper", "lead", "metal", "brass"].contains(where: { mat.contains($0) || matType.contains($0) }) {
-            // Distinguish bone/antler/wood/stone/slate objects whose description mentions a metal-like shape.
-            let nonMetalWords = ["bone", "antler", "wood", "stone", "slate"]
-            if !nonMetalWords.contains(where: { mat.contains($0) || obj.contains($0) }) {
+        // 1. Authoritative catalogue material type when available (wood/bone/metal/stone).
+        if !matType.isEmpty {
+            if ["wood", "bone", "antler", "horn", "ivory", "bark", "leather", "organic", "wax", "amber", "textile"].contains(where: { containsWord(matType, $0) }) {
+                return .woodBone
+            }
+            if ["metal", "gold", "silver", "bronze", "iron", "copper", "lead", "brass", "pewter", "tin"].contains(where: { containsWord(matType, $0) }) {
                 return .metal
+            }
+            if ["stone", "granite", "sandstone", "limestone", "soapstone", "slate", "marble", "plaster", "rock", "clay", "brick", "tile", "flint", "chalk", "jet"].contains(where: { containsWord(matType, $0) }) {
+                return .stone
             }
         }
 
-        // Explicit stone materials win over generic object words such as "spindle whorl".
-        let stoneMaterialKeywords = [
-            "stone", "granite", "sandstone", "limestone", "soapstone", "slate", "marble",
-            "plaster", "masonry", "brick", "tile", "rock",
-        ]
-        if stoneMaterialKeywords.contains(where: { mat.contains($0) || matType.contains($0) }) {
+        // 2. Explicit non-metal materials or wooden structures beat metal/stone object nouns.
+        if ["wood", "wooden", "bone", "antler", "horn", "ivory", "birch", "bark", "leather", "whalebone", "timber", "stave church", "stave-church"].contains(where: { containsWord(obj, $0) || containsWord(mat, $0) }) {
+            return .woodBone
+        }
+        if ["stone", "granite", "sandstone", "limestone", "soapstone", "slate", "marble", "plaster", "masonry", "brick", "tile", "rock", "flint", "chalk"].contains(where: { containsWord(mat, $0) || containsWord(obj, $0) }) {
             return .stone
         }
 
-        // Wood, bone, antler, horn, ivory, birchbark
-        let organicKeywords = [
-            "wood", "wooden", "stick", "staff", "bone", "antler", "horn", "ivory",
-            "comb", "handle", "timber", "log", "beam", "plank", "board", "door",
-            "chair", "bench", "chest", "box", "bucket", "birch", "bark", "skull",
-            "rib", "tooth", "whalebone", "spindle", "whorl", "weaving", "needle",
-            "tally", "cross of wood", "oar", "boat", "ship", "leather",
-            "wax", "amber", "jet",
-        ]
-        if organicKeywords.contains(where: { combined.contains($0) }) {
+        // 3. Explicit wooden shaft words (e.g. "lance shaft", "arrow shaft", "spear shaft").
+        if containsWord(obj, "shaft") || containsWord(obj, "handle") || containsWord(obj, "haft") {
             return .woodBone
         }
 
-        // Stone finds
+        // 4. Metal finds (word-boundary matched so "pin" never hits "spindle whorl").
+        let metalKeywords = [
+            "bracteate", "coin", "brooch", "fibula", "ring", "amulet", "pendant",
+            "sword", "spear", "spearhead", "lance", "lancehead", "axe", "knife", "blade",
+            "scramasax", "buckle", "strap", "chape", "mount", "bell", "bronze", "silver",
+            "gold", "iron", "copper", "lead", "metal", "brass", "pewter", "tin", "plate",
+            "casket", "helmet", "arrow", "arrowhead", "shield", "scabbard", "pommel", "hilt",
+            "needle", "pin", "bowl", "cup", "spoon", "weight", "seal", "token", "medallion",
+        ]
+        if metalKeywords.contains(where: { containsWord(obj, $0) })
+            || ["gold", "silver", "bronze", "iron", "copper", "lead", "metal", "brass"].contains(where: { containsWord(mat, $0) }) {
+            return .metal
+        }
+
+        // 5. Organic finds (wood, bone, antler, horn, ivory, birchbark).
+        let organicKeywords = [
+            "wood", "wooden", "stick", "staff", "bone", "antler", "horn", "ivory",
+            "comb", "timber", "log", "beam", "plank", "board", "door",
+            "chair", "bench", "chest", "box", "bucket", "birch", "bark", "skull",
+            "rib", "tooth", "whalebone", "spindle", "whorl", "weaving",
+            "tally", "cross of wood", "oar", "boat", "ship", "leather",
+            "wax", "amber", "jet",
+        ]
+        if organicKeywords.contains(where: { containsWord(combined, $0) }) {
+            return .woodBone
+        }
+
+        // 6. Stone finds.
         let stoneKeywords = [
-            "stone", "runestone", "boulder", "rock", "cliff", "slab", "grave",
-            "tomb", "coffin", "sarcophagus", "font", "baptismal", "pillar", "wall",
-            "plaster", "masonry", "granite", "sandstone", "limestone", "soapstone",
+            "stone", "runestone", "boulder", "rock", "bedrock", "cliff", "slab", "ashlar",
+            "stoup", "grave", "tomb", "coffin", "sarcophagus", "font", "baptismal", "pillar",
+            "wall", "plaster", "masonry", "granite", "sandstone", "limestone", "soapstone",
             "slate", "marble", "cross", "monument", "lintel", "threshold", "arch",
             "brick", "tile", "whetstone", "grindstone",
             "memorial", "cairn", "altar", "church", "fragment",
         ]
-        if stoneKeywords.contains(where: { combined.contains($0) }) {
+        if stoneKeywords.contains(where: { containsWord(combined, $0) }) {
             return .stone
         }
 
@@ -684,6 +717,26 @@ public struct IndexedInscription: Identifiable, Sendable {
             hasPhoto: hasLocalPhoto ?? (url != nil),
             thumbnailURL: url,
             placeholderKind: placeholderKind,
+            metadataLine: metadataLine,
+            runesText: runesText,
+            cleanTransliteration: cleanTransliteration,
+            noRunesReason: noRunesReason,
+            isStaveless: isStaveless,
+            searchHaystack: searchHaystack,
+            summary: summary
+        )
+    }
+
+    public func withPlaceholderKind(_ kind: InscriptionPlaceholderKind) -> IndexedInscription {
+        IndexedInscription(
+            id: id,
+            signum: signum,
+            corpus: corpus,
+            age: age,
+            region: region,
+            hasPhoto: hasPhoto,
+            thumbnailURL: thumbnailURL,
+            placeholderKind: kind,
             metadataLine: metadataLine,
             runesText: runesText,
             cleanTransliteration: cleanTransliteration,
@@ -827,5 +880,26 @@ public enum InscriptionsCatalog {
             }
         }
         return counts
+    }
+
+    /// Computes authoritative placeholder kinds from full inscription records (`materialEn` and `materialTypeEn`)
+    /// so every inscription without a bundled photo shows the exact same drawing in lists and on its detail page.
+    public static func placeholderOverrides(
+        for items: [IndexedInscription],
+        using wurda: Wurda
+    ) -> [String: InscriptionPlaceholderKind] {
+        var overrides: [String: InscriptionPlaceholderKind] = [:]
+        for item in items where !item.hasPhoto {
+            guard let detail = try? wurda.inscription(item.id) else { continue }
+            let kind = InscriptionPlaceholderKind.classify(
+                objectTypeEn: detail.object.objectTypeEn,
+                materialEn: detail.object.materialEn,
+                materialTypeEn: detail.object.materialTypeEn
+            )
+            if kind != item.placeholderKind {
+                overrides[item.id] = kind
+            }
+        }
+        return overrides
     }
 }

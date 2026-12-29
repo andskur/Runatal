@@ -207,6 +207,11 @@ final class RunatalDataTests: XCTestCase {
         let og178 = try XCTUnwrap(store.inscriptionsById["og-178"])
         XCTAssertEqual(og178.placeholderKind, .metal)
 
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "spindle whorl"), .woodBone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "lance shaft"), .woodBone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "stave church graffiti"), .woodBone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "graffiti", materialTypeEn: "wood"), .woodBone)
+
         var missingRunes = 0
         for item in store.allInscriptions {
             if item.runesText == nil {
@@ -216,33 +221,32 @@ final class RunatalDataTests: XCTestCase {
             }
         }
         print("NO_RUNES_COUNT=\(missingRunes) TOTAL=\(store.allInscriptions.count)")
-        XCTAssertLessThan(missingRunes, 400)
+        XCTAssertEqual(missingRunes, 230)
+
+        // Verify background material enrichment makes every photo-less list row match its detail page.
+        let wurda = try XCTUnwrap(store.engine?.wurda)
+        let overrides = InscriptionsCatalog.placeholderOverrides(for: store.allInscriptions, using: wurda)
+        var listVsDetailMismatch = 0
+        for item in store.allInscriptions where !item.hasPhoto {
+            let det = try XCTUnwrap(try? wurda.inscription(item.id))
+            let listKind = overrides[item.id] ?? item.placeholderKind
+            let detKind = InscriptionPlaceholderKind.classify(
+                objectTypeEn: det.object.objectTypeEn,
+                materialEn: det.object.materialEn,
+                materialTypeEn: det.object.materialTypeEn
+            )
+            if listKind != detKind {
+                listVsDetailMismatch += 1
+            }
+        }
+        XCTAssertEqual(listVsDetailMismatch, 0, "Expected zero list-vs-detail placeholder mismatches after enrichment")
+        print("PLACEHOLDER_OVERRIDES=\(overrides.count) MISMATCHES=\(listVsDetailMismatch)")
     }
 
     @MainActor
     func testFontGlyphCoverageAcrossAllInscriptions() throws {
         let store = try Self.makeStore()
         let bundle = Bundle.main
-
-        func loadFont(resource: String) throws -> CTFont {
-            let candidates: [URL?] = [
-                bundle.url(forResource: resource, withExtension: "ttf"),
-                URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-                    .appendingPathComponent("Resources/Fonts/\(resource).ttf"),
-                URL(fileURLWithPath: #filePath)
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .deletingLastPathComponent()
-                    .appendingPathComponent("Resources/Fonts/\(resource).ttf"),
-            ]
-            for candidate in candidates.compactMap({ $0 }) where FileManager.default.fileExists(atPath: candidate.path) {
-                let data = try Data(contentsOf: candidate)
-                let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
-                let cgFont = try XCTUnwrap(CGFont(provider))
-                return CTFontCreateWithGraphicsFont(cgFont, 24, nil, nil)
-            }
-            throw XCTSkip("Font \(resource).ttf not found")
-        }
 
         // Locate bundled fonts in the repo tree or app bundle.
         func findFontURL(named fileName: String) -> URL? {
@@ -305,11 +309,18 @@ final class RunatalDataTests: XCTestCase {
         let stavelessFont = try makeCTFont(at: stavelessURL)
         let missingSL = missingScalars(in: stavelessFont, from: stavelessScalars)
         print("FONT_CHECK BabelStoneRunicStaveless scalars=\(stavelessScalars.count) missing=\(missingSL.map { "\($0.0)(\($0.1))" }.joined(separator: ","))")
+        // Known fallback glyphs: punctuation and non-staveless runic forms rendered via system/Noto fallback.
+        XCTAssertEqual(
+            Set(missingSL.map(\.0)),
+            Set(["U+00A4", "U+00D7", "U+00F7", "U+16A4", "U+16B5", "U+16BC", "U+16C2", "U+16CB", "U+2026"])
+        )
 
         let notoURL = try XCTUnwrap(findFontURL(named: "NotoSansRunic-Regular.ttf"), "Missing NotoSansRunic-Regular.ttf")
         let notoFont = try makeCTFont(at: notoURL)
         let missingNoto = missingScalars(in: notoFont, from: regularScalars)
         print("FONT_CHECK NotoSansRunic scalars=\(regularScalars.count) missing=\(missingNoto.map { "\($0.0)(\($0.1))" }.joined(separator: ","))")
+        // Zero missing runic signs; only U+00A4 (¤) falls back.
+        XCTAssertEqual(Set(missingNoto.map(\.0)), Set(["U+00A4"]))
     }
 
     @MainActor

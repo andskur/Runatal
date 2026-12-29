@@ -279,6 +279,13 @@ public struct RuneDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    [item.signum, item.metadataLine, item.hasPhoto ? "has a photo" : nil]
+                        .compactMap { $0 }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: ", ")
+                )
             }
         }
     }

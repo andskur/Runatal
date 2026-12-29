@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Adapted from wurda-dictionary-ui 2.0.0 (MIT License, Copyright (c) 2026 Wurda contributors).
-# Modified to make --inscription-ids optional and transcode thumbs/ for the full collection.
+# Modified to make --inscription-ids optional and re-encode the release's thumbs/ as 160 px AVIF
+# (different from wurda-dictionary-ui 2.1.1's 200 px crop from full photos).
 """Prepare a filtered offline inscription photo folder from the pinned release tar.
 
 Shared by both apps. Uses the pinned Pillow version in requirements-photos.txt.
@@ -234,6 +235,7 @@ def prepare_photos(
     expected_photos: int | None,
     expected_inscriptions_with_photos: int | None,
     expected_links_only: int | None,
+    expected_thumbs: int | None,
     max_bytes: int | None,
     max_dim: int,
     quality: int,
@@ -383,6 +385,10 @@ def prepare_photos(
         raise PrepareError(
             f"Links-only count mismatch: got {links_only_count}, expected {expected_links_only}"
         )
+    if expected_thumbs is not None and thumb_count != expected_thumbs:
+        raise PrepareError(
+            f"Thumbnail count mismatch: got {thumb_count}, expected {expected_thumbs}"
+        )
 
     out_dir.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix=".photos-tmp-", dir=out_dir.parent) as tmp_str:
@@ -429,11 +435,13 @@ def prepare_photos(
                 thumb_refs, thumb_results
             ):
                 assert ins_id == res_id
-                if not is_safe_filename(out_name):
+                # In copy mode, _process_local_photo_task returns the archive path "thumbs/<file>".
+                base_name = Path(out_name).name
+                if not is_safe_filename(base_name):
                     raise PrepareError(f"{ins_id}: unsafe thumb filename {out_name!r}")
-                (thumbs_out_dir / out_name).write_bytes(out_bytes)
+                (thumbs_out_dir / base_name).write_bytes(out_bytes)
                 total_image_bytes += len(out_bytes)
-                new_thumb["file"] = f"thumbs/{out_name}"
+                new_thumb["file"] = f"thumbs/{base_name}"
                 new_thumb["bytes"] = len(out_bytes)
                 new_thumb["sha256"] = out_sha
 
@@ -521,6 +529,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-photos", type=int, default=None)
     parser.add_argument("--expected-inscriptions-with-photos", type=int, default=None)
     parser.add_argument("--expected-links-only", type=int, default=None)
+    parser.add_argument("--expected-thumbs", type=int, default=None)
     parser.add_argument("--max-bytes", type=int, default=None)
     parser.add_argument("--max-dim", type=int, default=800)
     parser.add_argument("--quality", type=int, default=50)
@@ -551,6 +560,7 @@ def main(argv: list[str] | None = None) -> int:
             expected_photos=args.expected_photos,
             expected_inscriptions_with_photos=args.expected_inscriptions_with_photos,
             expected_links_only=args.expected_links_only,
+            expected_thumbs=args.expected_thumbs,
             max_bytes=args.max_bytes,
             max_dim=args.max_dim,
             quality=args.quality,

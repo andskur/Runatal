@@ -1,4 +1,4 @@
-// Adapted from wurda-dictionary-ui 2.0.0 (MIT License, Copyright (c) 2026 Wurda contributors).
+// Adapted from wurda-dictionary-ui 2.1.1 (MIT License, Copyright (c) 2026 Wurda contributors).
 
 import Foundation
 import Wurda
@@ -321,6 +321,226 @@ final class InscriptionPhotoTests: XCTestCase {
         let maybeDecoded = await cache.image(for: fileURL, maxPixelSize: 256)
         let decoded = try XCTUnwrap(maybeDecoded)
         XCTAssertLessThanOrEqual(max(decoded.width, decoded.height), 256)
+    }
+
+    func testStoreBundledPhotoIDsAndThumbnails() throws {
+        let folder = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let thumbsDir = folder.appendingPathComponent("thumbs", isDirectory: true)
+        try FileManager.default.createDirectory(at: thumbsDir, withIntermediateDirectories: true)
+
+        try Data([0x01]).write(to: folder.appendingPathComponent("dr-42-1.webp"))
+        try Data([0x02]).write(to: thumbsDir.appendingPathComponent("dr-42.webp"))
+        try Data([0x03]).write(to: folder.appendingPathComponent("dr-draw-1.webp"))
+        // Intentionally omit thumbs/dr-draw.webp (missing thumb file).
+        try Data([0x04]).write(to: folder.appendingPathComponent("dr-legacy-1.webp"))
+        try Data([0x05]).write(to: folder.appendingPathComponent("bad-thumb-1.webp"))
+        try Data([0x06]).write(to: thumbsDir.appendingPathComponent("secret.webp"))
+
+        let json = """
+        {
+          "format_version": 1,
+          "version": "2026.12.28-2",
+          "counts": {"photos": 4, "inscriptions_with_photos": 4, "links": 0, "thumbs": 2},
+          "inscriptions": {
+            "dr-42": {
+              "signum": "DR 42",
+              "photos": [{
+                "file": "dr-42-1.webp", "remote_url": null, "width": 600, "height": 800,
+                "kind": "photo", "licence": "CC BY-SA 4.0",
+                "licence_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+                "source_name": "National Museum of Denmark",
+                "source_url": "https://samlinger.natmus.dk/do/asset/1",
+                "changes": "resized", "also_shows": []
+              }],
+              "link": null,
+              "thumb": {"file": "thumbs/dr-42.webp"}
+            },
+            "dr-draw": {
+              "signum": "DR 126",
+              "photos": [{
+                "file": "dr-draw-1.webp", "remote_url": null, "width": 500, "height": 700,
+                "kind": "drawing", "licence": "Public Domain Mark 1.0",
+                "licence_url": "https://creativecommons.org/publicdomain/mark/1.0/",
+                "source_name": "National Museum of Denmark",
+                "source_url": "https://samlinger.natmus.dk/do/asset/2",
+                "changes": "resized", "also_shows": []
+              }],
+              "link": null,
+              "thumb": {"file": "thumbs/dr-draw.webp"}
+            },
+            "dr-legacy": {
+              "signum": "DR 1",
+              "photos": [{
+                "file": "dr-legacy-1.webp", "remote_url": null, "width": 500, "height": 500,
+                "kind": "photo", "licence": "CC0 1.0",
+                "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "source_name": "National Museum of Denmark",
+                "source_url": "https://samlinger.natmus.dk/do/asset/3",
+                "changes": "resized", "also_shows": []
+              }],
+              "link": null
+            },
+            "bad-thumb": {
+              "signum": "X 2",
+              "photos": [{
+                "file": "bad-thumb-1.webp", "remote_url": null, "width": 500, "height": 500,
+                "kind": "photo", "licence": "CC0 1.0",
+                "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "source_name": "National Museum of Denmark",
+                "source_url": "https://samlinger.natmus.dk/do/asset/4",
+                "changes": "resized", "also_shows": []
+              }],
+              "link": null,
+              "thumb": {"file": "thumbs/../dr-42-1.webp"}
+            },
+            "nested-thumb": {
+              "signum": "X 3",
+              "photos": [],
+              "link": null,
+              "thumb": {"file": "thumbs/sub/secret.webp"}
+            },
+            "u-933": {
+              "signum": "U 933",
+              "photos": [{
+                "file": null, "remote_url": "https://upload.wikimedia.org/wikipedia/commons/1/13/U933.jpg",
+                "width": 231, "height": 435, "kind": "photo", "licence": "CC BY-SA 3.0",
+                "licence_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+                "source_name": "Wikimedia Commons",
+                "source_url": "https://commons.wikimedia.org/wiki/File:U933.jpg",
+                "changes": "unchanged", "also_shows": []
+              }],
+              "link": null,
+              "thumb": {"file": "thumbs/dr-42.webp"}
+            }
+          }
+        }
+        """
+        try writeJSON(json, to: folder)
+        let store = InscriptionPhotoStore.loadFromFolder(folder)
+
+        XCTAssertTrue(store.hasLocalPhoto(for: "dr-42"))
+        XCTAssertEqual(store.thumbnailURL(for: "dr-42")?.lastPathComponent, "dr-42.webp")
+        XCTAssertEqual(store.thumbnailURL(for: "dr-42")?.deletingLastPathComponent().lastPathComponent, "thumbs")
+
+        // Missing thumb falls back to first local photo URL.
+        XCTAssertEqual(store.thumbnailURL(for: "dr-draw")?.lastPathComponent, "dr-draw-1.webp")
+        XCTAssertEqual(store.thumbnailURL(for: "dr-legacy")?.lastPathComponent, "dr-legacy-1.webp")
+
+        // Path traversal and nested paths must be rejected from thumbnailURLByID.
+        XCTAssertNil(store.thumbnailURLByID["bad-thumb"])
+        XCTAssertNil(store.thumbnailURLByID["nested-thumb"])
+        XCTAssertEqual(store.thumbnailURL(for: "bad-thumb")?.lastPathComponent, "bad-thumb-1.webp")
+        XCTAssertNil(store.thumbnailURL(for: "nested-thumb"))
+
+        // Remote-only entry has no local photo and must not return a thumbnail URL.
+        XCTAssertFalse(store.hasLocalPhoto(for: "u-933"))
+        XCTAssertNil(store.thumbnailURL(for: "u-933"))
+    }
+
+    func testThumbnailCacheIndependentFromPageCache() async throws {
+        let folder = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let fileURL = folder.appendingPathComponent("thumb-source.png")
+
+        let width = 300
+        let height = 300
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        let ctx = try XCTUnwrap(CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: width * 4,
+            space: colorSpace,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        ctx.setFillColor(red: 0.2, green: 0.5, blue: 0.7, alpha: 1.0)
+        ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        let image = try XCTUnwrap(ctx.makeImage())
+        let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(
+            fileURL as CFURL,
+            UTType.png.identifier as CFString,
+            1,
+            nil
+        ))
+        CGImageDestinationAddImage(dest, image, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(dest))
+
+        let pageCache = InscriptionPhotoImageCache(countLimit: 4, totalCostLimitBytes: 4 * 1024 * 1024)
+        let thumbCache = InscriptionPhotoImageCache(countLimit: 10, totalCostLimitBytes: 2 * 1024 * 1024)
+        pageCache.clear()
+        thumbCache.clear()
+
+        let pageDecoded = await pageCache.image(for: fileURL, maxPixelSize: 256)
+        let pageCG = try XCTUnwrap(pageDecoded)
+        XCTAssertLessThanOrEqual(max(pageCG.width, pageCG.height), 256)
+
+        let thumbDecoded = await thumbCache.image(for: fileURL, maxPixelSize: 132)
+        let thumbCG = try XCTUnwrap(thumbDecoded)
+        XCTAssertLessThanOrEqual(max(thumbCG.width, thumbCG.height), 192)
+        XCTAssertNotNil(thumbCache.cachedImage(for: fileURL, maxPixelSize: 132))
+
+        pageCache.clear()
+        XCTAssertNotNil(thumbCache.cachedImage(for: fileURL, maxPixelSize: 132))
+
+        thumbCache.clear()
+        XCTAssertNil(thumbCache.cachedImage(for: fileURL, maxPixelSize: 132))
+    }
+
+    func testThumbnailConcurrentFanOutAndCancellation() async throws {
+        let folder = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        var urls: [URL] = []
+        let colorSpace = CGColorSpaceCreateDeviceRGB()
+        for idx in 0..<20 {
+            let fileURL = folder.appendingPathComponent("fanout-\(idx).png")
+            let ctx = try XCTUnwrap(CGContext(
+                data: nil,
+                width: 200,
+                height: 200,
+                bitsPerComponent: 8,
+                bytesPerRow: 200 * 4,
+                space: colorSpace,
+                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+            ))
+            ctx.setFillColor(red: CGFloat(idx) / 20.0, green: 0.4, blue: 0.6, alpha: 1.0)
+            ctx.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+            let image = try XCTUnwrap(ctx.makeImage())
+            let dest = try XCTUnwrap(CGImageDestinationCreateWithURL(
+                fileURL as CFURL,
+                UTType.png.identifier as CFString,
+                1,
+                nil
+            ))
+            CGImageDestinationAddImage(dest, image, nil)
+            XCTAssertTrue(CGImageDestinationFinalize(dest))
+            urls.append(fileURL)
+        }
+
+        let thumbCache = InscriptionPhotoImageCache(countLimit: 32, totalCostLimitBytes: 8 * 1024 * 1024)
+        let decodedCount = await withTaskGroup(of: Bool.self) { group in
+            for url in urls {
+                group.addTask {
+                    await thumbCache.image(for: url, maxPixelSize: 144) != nil
+                }
+            }
+            var ok = 0
+            for await success in group where success {
+                ok += 1
+            }
+            return ok
+        }
+        XCTAssertEqual(decodedCount, 20)
+
+        let cancelURL = urls[0]
+        let freshCache = InscriptionPhotoImageCache(countLimit: 4, totalCostLimitBytes: 1024 * 1024)
+        let cancelledResult = await Task { () -> CGImage? in
+            withUnsafeCurrentTask { $0?.cancel() }
+            return await freshCache.image(for: cancelURL, maxPixelSize: 144)
+        }.value
+        XCTAssertNil(cancelledResult)
     }
 
     func testPhotoViewerGestureDecisions() {
