@@ -637,6 +637,170 @@ final class RunatalDataTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testGlossFormatterRemovesOnlyDisputedLabels() throws {
+        let store = try Self.makeStore()
+        var cleanedCount = 0
+        for (id, blk) in store.runeBlocksById {
+            guard let raw = blk.meaning?.meanings["en"]?.gloss else { continue }
+            let cleaned = try XCTUnwrap(RuneGlossFormatter.clean(raw), "empty gloss for \(id)")
+            XCTAssertFalse(cleaned.lowercased().contains("disputed"), "disputed left in \(id): \(cleaned)")
+            XCTAssertFalse(cleaned.lowercased().contains("debated"), "debated left in \(id): \(cleaned)")
+            if cleaned != raw.trimmingCharacters(in: .whitespacesAndNewlines) {
+                cleanedCount += 1
+            } else {
+                XCTAssertEqual(cleaned, raw.trimmingCharacters(in: .whitespacesAndNewlines))
+            }
+        }
+        XCTAssertGreaterThanOrEqual(cleanedCount, 7, "expected at least 7 glosses cleaned")
+        XCTAssertEqual(RuneGlossFormatter.clean("aurochs; or drizzle, rain, water (disputed)"), "aurochs; or drizzle, rain, water")
+        XCTAssertEqual(RuneGlossFormatter.clean("untouched gloss"), "untouched gloss")
+    }
+
+    @MainActor
+    func testMedievalDerivedOriginLinksAndUnknownAngloSaxonRunes() throws {
+        let store = try Self.makeStore()
+        let noMeaningMed = store.runeBlocksById.values.filter { $0.scriptId == "medieval-runes" && $0.meaning == nil }
+        XCTAssertEqual(noMeaningMed.count, 11)
+
+        var derivedCount = 0
+        var noOriginIds = Set<String>()
+        for blk in noMeaningMed {
+            if let origin = store.derivedOriginLink(for: blk) {
+                derivedCount += 1
+                if blk.letterId == "med.oe" {
+                    XCTAssertEqual(origin.base.letterId, "med.os")
+                    let note = (origin.link.note ?? "").lowercased()
+                    XCTAssertTrue(note.contains("reversed variant"))
+                    XCTAssertFalse(note.contains("dotted"))
+                } else {
+                    XCTAssertTrue((origin.link.note ?? "").lowercased().contains("dotted"), "expected dotted note for \(blk.letterId)")
+                }
+            } else {
+                noOriginIds.insert(blk.letterId)
+            }
+        }
+        XCTAssertEqual(derivedCount, 9)
+        XCTAssertEqual(noOriginIds, Set(["med.ae", "med.eng"]))
+
+        for id in ["fu.calc", "fu.cealc"] {
+            let blk = try XCTUnwrap(store.runeBlock(for: id))
+            XCTAssertNil(RuneGlossFormatter.clean(blk.meaning?.meanings["en"]?.gloss))
+            XCTAssertTrue(blk.meaning?.competingExplanations.isEmpty ?? true)
+            XCTAssertFalse((blk.meaning?.unknownReason ?? "").isEmpty)
+        }
+    }
+
+    @MainActor
+    func testCrossRunePoemLinksAndElderKennings() throws {
+        let store = try Self.makeStore()
+
+        let fehu = try XCTUnwrap(store.runeBlock(for: "elder.fehu"))
+        let fehuStanzas = store.resolvedStanzas(for: fehu)
+        XCTAssertTrue(fehuStanzas.own.isEmpty)
+        XCTAssertEqual(
+            fehuStanzas.related.map(\.id),
+            ["old-english.1", "norwegian.1", "icelandic.1", "swedish.1", "abecedarium-nordmannicum.1"]
+        )
+        let fehuKennings = store.resolvedKennings(for: fehu)
+        XCTAssertTrue(fehuKennings.own.isEmpty)
+        XCTAssertFalse(fehuKennings.related.isEmpty)
+
+        let ansuz = try XCTUnwrap(store.runeBlock(for: "elder.ansuz"))
+        let ansuzStanzas = store.resolvedStanzas(for: ansuz)
+        XCTAssertTrue(ansuzStanzas.own.isEmpty)
+        XCTAssertEqual(ansuzStanzas.related.count, 4)
+        XCTAssertFalse(ansuzStanzas.related.contains { $0.match.poemId == "old-english" })
+
+        for id in ["elder.gebo", "elder.wunjo", "elder.eihwaz", "elder.pertho", "elder.algiz", "elder.ehwaz", "elder.ingwaz", "elder.othala", "elder.dagaz"] {
+            let blk = try XCTUnwrap(store.runeBlock(for: id))
+            let stanzas = store.resolvedStanzas(for: blk)
+            XCTAssertTrue(stanzas.own.isEmpty)
+            XCTAssertEqual(stanzas.related.count, 1, "expected 1 stanza for \(id), got \(stanzas.related.map(\.id))")
+            XCTAssertEqual(stanzas.related.first?.match.poemId, "old-english", "expected Old English for \(id)")
+        }
+
+        let yfFe = try XCTUnwrap(store.runeBlock(for: "yf-lb.fe"))
+        let yfFeStanzas = store.resolvedStanzas(for: yfFe)
+        XCTAssertTrue(yfFeStanzas.related.contains { $0.id == "old-english.1" })
+
+        for id in ["yf-lb.ass", "yf-lb.yr"] {
+            let blk = try XCTUnwrap(store.runeBlock(for: id))
+            let stanzas = store.resolvedStanzas(for: blk)
+            XCTAssertTrue(stanzas.related.isEmpty, "expected no related stanzas for \(id), got \(stanzas.related.map(\.id))")
+        }
+    }
+
+    @MainActor
+    func testAllRuneSourcesAndNameSourcesListedInMoreSources() throws {
+        let store = try Self.makeStore()
+        let allIds = Set(store.allSources.map(\.id))
+        XCTAssertEqual(allIds.count, store.allSources.count, "duplicate works in allSources")
+        for (_, works) in store.runeSourcesById {
+            for w in works {
+                XCTAssertTrue(allIds.contains(w.id), "missing rune source \(w.id) in allSources")
+            }
+        }
+        XCTAssertEqual(Set(store.runeNameSources).count, store.runeNameSources.count, "duplicate name sources")
+        for (_, blk) in store.runeBlocksById {
+            for n in blk.names {
+                let label = RuneGlossFormatter.scriptSourceLabel(for: n.source)
+                if !label.isEmpty {
+                    XCTAssertTrue(store.runeNameSources.contains(label), "missing name source \(label)")
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testRuneInscriptionIndexBracketsCountsAndShortTwigOg136() throws {
+        // Bracket handling: [ᚠ] included, <ᚠ> and {ᚠ} excluded.
+        let extracted = RuneInscriptionIndex.extractRunes(from: "ᚢ[ᚠ]<ᚦ>{ᚨ}(ᚱ)")
+        XCTAssertTrue(extracted.distinct.contains("ᚢ"))
+        XCTAssertTrue(extracted.distinct.contains("ᚠ"))
+        XCTAssertTrue(extracted.distinct.contains("ᚱ"))
+        XCTAssertFalse(extracted.distinct.contains("ᚦ"))
+        XCTAssertFalse(extracted.distinct.contains("ᚨ"))
+        XCTAssertEqual(extracted.count, 3)
+
+        // Snippet trimming keeps target rune visible and highlighted.
+        let longLine = "ᚺᚨᚱᚨᛚᛏᚱ ᚲᚢᚾᚢᚲᛉ ᛒᚨᚦ ᚲᚨᚢᚱᚹᚨ ᚲᚢᛒᛚ ᚦᚨᚢᛊᛁ ᚠ"
+        let segs = RuneSnippetFormatter.segments(runes: longLine, targetChar: "ᚠ", isStaveless: false, maxVisibleChars: 34)
+        XCTAssertTrue(segs.contains { $0.isHighlighted && $0.text == "ᚠ" })
+        XCTAssertTrue(segs.first?.text.hasPrefix("…") == true)
+
+        let store = try Self.makeStore(withPhotos: true)
+        let idx = store.runeInscriptionIndex
+        let elderF = idx.count(scriptId: "elder-futhark", runeChar: "ᚠ")
+        let elderP = idx.count(scriptId: "elder-futhark", runeChar: "ᛈ")
+        let lbM = idx.count(scriptId: "younger-futhark.long-branch", runeChar: "ᛘ")
+        let stM = idx.count(scriptId: "younger-futhark.short-twig", runeChar: "ᛙ")
+        let medF = idx.count(scriptId: "medieval-runes", runeChar: "ᚠ")
+        let angF = idx.count(scriptId: "anglo-frisian-futhorc", runeChar: "ᚠ")
+        let slTotal = idx.totalInScript("younger-futhark.staveless")
+        print("RUNE_INDEX_COUNTS (0.13.0) elder_f=\(elderF) elder_p=\(elderP) lb_m=\(lbM) st_m=\(stM) med_f=\(medF) ang_f=\(angF) sl_total=\(slTotal)")
+
+        XCTAssertGreaterThan(elderF, 40)
+        XCTAssertGreaterThan(elderP, 0)
+        XCTAssertGreaterThan(lbM, 500)
+        XCTAssertGreaterThan(stM, 10)
+        XCTAssertGreaterThan(medF, 500)
+        XCTAssertGreaterThan(angF, 15)
+        XCTAssertGreaterThan(slTotal, 10)
+
+        let stMadr = try XCTUnwrap(store.runeBlock(for: "yf-st.madr"))
+        let examples = store.topInscriptions(for: stMadr, limit: 3)
+        XCTAssertTrue(examples.contains { $0.id == "og-136" }, "Expected Ög 136 in short-twig ᛙ examples, got \(examples.map(\.id))")
+
+        for lid in ["elder.fehu", "elder.pertho", "yf-st.madr", "yf-lb.madr", "med.fe", "fu.feoh"] {
+            if let blk = store.runeBlock(for: lid) {
+                let top = store.topInscriptions(for: blk, limit: 3).map { "\($0.signum)(photo=\($0.hasPhoto))" }
+                print("TOP3 \(lid) [total=\(store.inscriptionCount(for: blk))]: \(top.joined(separator: ", "))")
+            }
+        }
+        print("ST_MADR_OWN_STANZAS=\(stMadr.stanzas.count) RELATED=\(store.resolvedStanzas(for: stMadr).related.map(\.id))")
+    }
+
     func testKeyboardTouchEngineTapSlideHoldAndFastTyping() throws {
         let iphoneVP = KeyboardViewport(width: 402, isPad: false, isLandscape: false, isCompactWidth: true)
         let ipadVP = KeyboardViewport(width: 1032, isPad: true, isLandscape: false, isCompactWidth: false)

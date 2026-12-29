@@ -13,6 +13,7 @@ public struct RuneDetailView: View {
     @Environment(RunatalStore.self) private var store
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copiedStaveless = false
+    @State private var showAllPoems = false
     public let block: RuneBlock
 
     public init(block: RuneBlock) {
@@ -21,41 +22,37 @@ public struct RuneDetailView: View {
 
     public var body: some View {
         let name = RunatalStore.primaryName(for: block)
-        let kennings = block.kennings.filter { $0.kind == "kenning" }
+        let stanzaGroups = store.resolvedStanzas(for: block)
+        let kenningGroups = store.resolvedKennings(for: block)
         let otherLinks = store.otherAlphabetLinks(for: block)
-        let matchingFinds = store.inscriptionsMentioning(letterId: block.letterId)
+        let totalInscriptions = store.inscriptionCount(for: block)
+        let exampleInscriptions = store.topInscriptions(for: block, limit: 3)
         let totalInScript = store.letters(for: block.scriptId).count
         let indexInScript = (store.letters(for: block.scriptId).firstIndex(where: { $0.id == block.letterId }) ?? 0) + 1
-        let sourceLines = runeSourceLines(for: block)
+        let hasMeaningCard = block.meaning != nil || store.derivedOriginLink(for: block) != nil
 
         ScrollView {
             VStack(alignment: .leading, spacing: WurdaSpace.s4) {
-                // Dark rune hero panel matching RuneFe.png / RuneThurs.png
                 heroPanel(name: name, index: indexInScript, total: totalInScript)
 
-                if let meaning = block.meaning,
-                   !meaning.competingExplanations.isEmpty || (meaning.meanings["en"]?.gloss?.isEmpty ?? true) {
-                    meaningSection(meaning)
+                if hasMeaningCard {
+                    meaningSection(for: block)
                 }
 
-                if !block.stanzas.isEmpty {
-                    runePoemsSection(block.stanzas)
+                if totalInscriptions > 0 && !exampleInscriptions.isEmpty {
+                    inscriptionsSection(examples: exampleInscriptions, totalCount: totalInscriptions)
                 }
 
-                if !kennings.isEmpty {
-                    kenningsSection(kennings)
+                if !stanzaGroups.own.isEmpty || !stanzaGroups.related.isEmpty {
+                    runePoemsSection(own: stanzaGroups.own, related: stanzaGroups.related)
+                }
+
+                if !kenningGroups.own.isEmpty || !kenningGroups.related.isEmpty {
+                    kenningsSection(own: kenningGroups.own, related: kenningGroups.related)
                 }
 
                 if !otherLinks.isEmpty {
                     otherAlphabetsSection(otherLinks)
-                }
-
-                if !matchingFinds.isEmpty {
-                    inscriptionsSection(matchingFinds)
-                }
-
-                if !sourceLines.isEmpty {
-                    sourcesSection(sourceLines)
                 }
             }
             .padding(WurdaSpace.s4)
@@ -65,10 +62,13 @@ public struct RuneDetailView: View {
         #if !os(macOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+        .task(id: block.letterId) {
+            showAllPoems = false
+            await store.ensureInscriptionsLoaded()
+        }
     }
 
     private func heroPanel(name: String, index: Int, total: Int) -> some View {
-        let gloss = block.meaning?.meanings["en"]?.gloss
         let sounds = block.sounds.joined(separator: ", ")
         let isStaveless = StavelessFont.isStavelessScript(block.scriptId)
         let glyph = isStaveless ? StavelessFont.displayText(block.char ?? "") : (block.char ?? "")
@@ -89,11 +89,6 @@ public struct RuneDetailView: View {
                     Text(name)
                         .font(WurdaTypography.headwordCompact)
                         .foregroundStyle(WurdaColor.runePanelFg)
-                    if let gloss, !gloss.isEmpty {
-                        Text(gloss)
-                            .font(WurdaTypography.body)
-                            .foregroundStyle(WurdaColor.runePanelFg.opacity(0.92))
-                    }
                     Text(sounds.isEmpty
                          ? RunatalStore.scriptDisplayLabel(for: block.scriptId)
                          : "\(RunatalStore.scriptDisplayLabel(for: block.scriptId)) · Sound: \(sounds)")
@@ -140,89 +135,256 @@ public struct RuneDetailView: View {
         )
     }
 
-    private func meaningSection(_ meaning: LoreMeaning) -> some View {
-        SectionCard(title: "Meaning") {
-            if let reason = meaning.unknownReason, !reason.isEmpty {
-                Text(reason)
-                    .font(WurdaTypography.body)
-                    .foregroundStyle(WurdaColor.textSecondary)
-            }
-            if meaning.competingExplanations.isEmpty {
-                if (meaning.unknownReason?.isEmpty ?? true) {
+    @ViewBuilder
+    private func meaningSection(for block: RuneBlock) -> some View {
+        if let meaning = block.meaning {
+            let cleanedGloss = RuneGlossFormatter.clean(meaning.meanings["en"]?.gloss)
+            let explanations = meaning.competingExplanations
+            SectionCard(title: "Meaning") {
+                if let cleanedGloss {
+                    Text(cleanedGloss)
+                        .font(WurdaTypography.body)
+                        .foregroundStyle(WurdaColor.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if cleanedGloss == nil && explanations.isEmpty {
                     Text("No agreed meaning.")
                         .font(WurdaTypography.body)
-                        .foregroundStyle(WurdaColor.textSecondary)
-                }
-            } else {
-                ForEach(Array(meaning.competingExplanations.enumerated()), id: \.offset) { idx, exp in
-                    if idx > 0 || (meaning.unknownReason?.isEmpty == false) {
-                        Divider()
-                    }
-                    VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                        Text(exp.proposal)
-                            .font(WurdaTypography.body)
-                            .foregroundStyle(WurdaColor.textPrimary)
-                        Text(exp.proposedBy)
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textMuted)
-                    }
-                }
-            }
-        }
-    }
-
-    private func runePoemsSection(_ stanzas: [LoreStanzaMatch]) -> some View {
-        SectionCard(title: "Rune poems") {
-            ForEach(Array(stanzas.enumerated()), id: \.element.stanza.id) { idx, match in
-                if idx > 0 {
-                    Divider()
-                }
-                let tr = match.stanza.translations["en"]
-                VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(match.poemName.replacingOccurrences(of: " Rune Poem", with: ""))
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textMuted)
-                        Spacer()
-                        Button("Open poem") {
-                            store.openPoem(id: match.poemId)
-                        }
-                        .font(WurdaTypography.label)
-                        .foregroundStyle(WurdaColor.accent)
-                        .buttonStyle(.plain)
-                    }
-                    Text(RunatalStore.formatVerse(match.stanza.editionText))
-                        .font(WurdaTypography.lemmaForm)
                         .foregroundStyle(WurdaColor.textPrimary)
-                    if let text = tr?.text, !text.isEmpty {
-                        Text(text)
+                    if let reason = meaning.unknownReason, !reason.isEmpty {
+                        Text(reason)
                             .font(WurdaTypography.small)
                             .foregroundStyle(WurdaColor.textSecondary)
-                    } else if let note = tr?.note, !note.isEmpty {
-                        Text(note)
-                            .font(WurdaTypography.small)
-                            .foregroundStyle(WurdaColor.textMuted)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    if let credit = tr?.credit, !credit.isEmpty {
-                        HStack(spacing: WurdaSpace.s1) {
-                            Text("© \(credit.components(separatedBy: " (").first ?? credit), used with permission")
-                                .font(WurdaTypography.label)
-                                .foregroundStyle(WurdaColor.textMuted)
-                            if let urlStr = tr?.sourceUrl, let url = URL(string: urlStr) {
-                                Link("Source", destination: url)
-                                    .font(WurdaTypography.label)
-                                    .foregroundStyle(WurdaColor.accent)
+                } else if !explanations.isEmpty {
+                    ForEach(Array(explanations.enumerated()), id: \.offset) { idx, exp in
+                        if idx > 0 || cleanedGloss != nil {
+                            Divider()
+                        }
+                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+                            Text(exp.proposal)
+                                .font(WurdaTypography.body)
+                                .foregroundStyle(WurdaColor.textPrimary)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if explanations.count > 1 || !exp.proposedBy.isEmpty {
+                                Text(exp.proposedBy)
+                                    .font(WurdaTypography.small)
+                                    .foregroundStyle(WurdaColor.textMuted)
                             }
                         }
                     }
                 }
             }
+        } else if let origin = store.derivedOriginLink(for: block) {
+            let baseChar = origin.base.char ?? ""
+            let baseName = RunatalStore.primaryName(for: origin.base)
+            let note = (origin.link.note ?? "").lowercased()
+            let labelPrefix: String = {
+                if note.contains("dotted") { return "Dotted form of" }
+                if note.contains("reversed variant") { return "Reversed variant of" }
+                return "Derived from"
+            }()
+
+            SectionCard(title: "Meaning") {
+                Button {
+                    store.openRune(letterId: origin.base.letterId)
+                } label: {
+                    HStack(spacing: WurdaSpace.s2) {
+                        HStack(spacing: 4) {
+                            Text(labelPrefix)
+                                .font(WurdaTypography.body)
+                                .foregroundStyle(WurdaColor.textPrimary)
+                            Text(baseChar)
+                                .runatalRunicFont(scriptId: origin.base.scriptId, baseSize: 18, relativeTo: .body)
+                                .foregroundStyle(WurdaColor.accent)
+                            Text("\(baseName).")
+                                .font(WurdaTypography.bodySemibold)
+                                .foregroundStyle(WurdaColor.accent)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.footnote)
+                            .foregroundStyle(WurdaColor.textMuted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 
-    private func kenningsSection(_ kennings: [LoreKenning]) -> some View {
-        SectionCard(title: "Kennings") {
-            ForEach(Array(kennings.enumerated()), id: \.element.id) { idx, k in
+    private func inscriptionsSection(examples: [IndexedInscription], totalCount: Int) -> some View {
+        let targetChar = block.char ?? ""
+        return SectionCard {
+            HStack(alignment: .firstTextBaseline) {
+                Text("Inscriptions")
+                    .wurdaSectionHeadingStyle()
+                    .accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button("Show all \(InscriptionsFormatting.formatCount(totalCount))") {
+                    store.openRuneInscriptions(letterId: block.letterId)
+                }
+                .font(WurdaTypography.bodySemibold)
+                .foregroundStyle(WurdaColor.accent)
+                .buttonStyle(.plain)
+            }
+
+            ForEach(Array(examples.enumerated()), id: \.element.id) { idx, item in
+                if idx > 0 {
+                    Divider()
+                }
+                Button {
+                    store.openInscription(id: item.id)
+                } label: {
+                    HStack(alignment: .center, spacing: WurdaSpace.s3) {
+                        #if !os(watchOS)
+                        InscriptionRowThumbnailView(fileURL: item.thumbnailURL, size: 56)
+                        #endif
+
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.signum)
+                                .font(WurdaTypography.bodySemibold)
+                                .foregroundStyle(WurdaColor.textPrimary)
+                                .lineLimit(1)
+                            if !item.metadataLine.isEmpty {
+                                Text(item.metadataLine)
+                                    .font(WurdaTypography.small)
+                                    .foregroundStyle(WurdaColor.textSecondary)
+                                    .lineLimit(1)
+                            }
+                            if let runes = item.summary.runes, !runes.isEmpty {
+                                let attr = RuneSnippetFormatter.highlightedSnippet(
+                                    runes: runes,
+                                    targetChar: targetChar,
+                                    isStaveless: item.isStaveless
+                                )
+                                Text(attr)
+                                    .runatalRunicFont(
+                                        scriptId: item.isStaveless ? "younger-futhark.staveless" : block.scriptId,
+                                        baseSize: 17,
+                                        relativeTo: .body
+                                    )
+                                    .foregroundStyle(WurdaColor.textPrimary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func runePoemsSection(own: [RuneStanzaEntry], related: [RuneStanzaEntry]) -> some View {
+        let combined = own + related
+        let visible = showAllPoems ? combined : Array(combined.prefix(2))
+        let isElderOnlyRelated = block.scriptId == "elder-futhark" && own.isEmpty && !related.isEmpty
+
+        return SectionCard(title: "Rune poems") {
+            if isElderOnlyRelated {
+                Text("About the later forms of this rune")
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+            }
+
+            ForEach(Array(visible.enumerated()), id: \.element.id) { idx, entry in
+                let prevIsOwn = idx > 0 ? visible[idx - 1].isOwn : true
+                if !entry.isOwn && prevIsOwn && !own.isEmpty {
+                    Divider()
+                    Text("Related")
+                        .font(WurdaTypography.label)
+                        .foregroundStyle(WurdaColor.textMuted)
+                } else if idx > 0 {
+                    Divider()
+                }
+                stanzaBlock(entry)
+            }
+
+            if combined.count > 2 && !showAllPoems {
+                Divider()
+                Button("Show all \(combined.count)") {
+                    showAllPoems = true
+                }
+                .font(WurdaTypography.bodySemibold)
+                .foregroundStyle(WurdaColor.accent)
+                .buttonStyle(.plain)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func stanzaBlock(_ entry: RuneStanzaEntry) -> some View {
+        let match = entry.match
+        let tr = match.stanza.translations["en"]
+        let shortPoem = match.poemName.replacingOccurrences(of: " Rune Poem", with: "")
+        let isStaveless = StavelessFont.isStavelessScript(entry.sourceScriptId)
+        let glyph = isStaveless ? StavelessFont.displayText(entry.sourceRuneChar) : entry.sourceRuneChar
+
+        return VStack(alignment: .leading, spacing: WurdaSpace.s1) {
+            HStack(alignment: .firstTextBaseline) {
+                HStack(spacing: 4) {
+                    Text("\(shortPoem) ·")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
+                    if !glyph.isEmpty {
+                        Text(glyph)
+                            .runatalRunicFont(scriptId: entry.sourceScriptId, baseSize: 13, relativeTo: .caption)
+                            .foregroundStyle(WurdaColor.textMuted)
+                    }
+                    Text(entry.sourceRuneName)
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
+                }
+                Spacer()
+                Button("Open poem") {
+                    store.openPoem(id: match.poemId, stanzaId: match.stanza.id)
+                }
+                .font(WurdaTypography.label)
+                .foregroundStyle(WurdaColor.accent)
+                .buttonStyle(.plain)
+            }
+            Text(RunatalStore.formatVerse(match.stanza.editionText))
+                .font(WurdaTypography.lemmaForm)
+                .foregroundStyle(WurdaColor.textPrimary)
+            if let text = tr?.text, !text.isEmpty {
+                Text(text)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+            } else if let note = tr?.note, !note.isEmpty {
+                Text(note)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textMuted)
+            }
+            if let credit = tr?.credit, !credit.isEmpty {
+                HStack(spacing: WurdaSpace.s1) {
+                    Text("© \(credit.components(separatedBy: " (").first ?? credit), used with permission")
+                        .font(WurdaTypography.label)
+                        .foregroundStyle(WurdaColor.textMuted)
+                    if let urlStr = tr?.sourceUrl, let url = URL(string: urlStr) {
+                        Link("Source", destination: url)
+                            .font(WurdaTypography.label)
+                            .foregroundStyle(WurdaColor.accent)
+                    }
+                }
+            }
+        }
+    }
+
+    private func kenningsSection(own: [LoreKenning], related: [LoreKenning]) -> some View {
+        let items = own + related
+        let isElderOnlyRelated = block.scriptId == "elder-futhark" && own.isEmpty && !related.isEmpty
+
+        return SectionCard(title: "Kennings") {
+            if isElderOnlyRelated {
+                Text("About the later forms of this rune")
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+            }
+            ForEach(Array(items.enumerated()), id: \.element.id) { idx, k in
                 if idx > 0 {
                     Divider()
                 }
@@ -279,101 +441,6 @@ public struct RuneDetailView: View {
                 }
                 .buttonStyle(.plain)
             }
-        }
-    }
-
-    private func inscriptionsSection(_ links: [RuneInscriptionLink]) -> some View {
-        SectionCard(title: "Inscriptions") {
-            ForEach(Array(links.enumerated()), id: \.element.id) { idx, link in
-                if idx > 0 {
-                    Divider()
-                }
-                Button {
-                    store.openInscription(id: link.id)
-                } label: {
-                    HStack(spacing: WurdaSpace.s3) {
-                        VStack(alignment: .leading, spacing: WurdaSpace.s1) {
-                            if link.rowRunesLine.isRunes {
-                                Text(link.isStaveless ? StavelessFont.displayText(link.rowRunesLine.text) : link.rowRunesLine.text)
-                                    .runatalRunicFont(
-                                        scriptId: link.isStaveless ? "younger-futhark.staveless" : "elder-futhark",
-                                        baseSize: 18,
-                                        relativeTo: .body
-                                    )
-                                    .foregroundStyle(WurdaColor.textPrimary)
-                                    .lineLimit(2)
-                            } else if !link.rowRunesLine.text.isEmpty {
-                                Text(link.rowRunesLine.text)
-                                    .font(WurdaTypography.small)
-                                    .foregroundStyle(WurdaColor.textSecondary)
-                                    .lineLimit(2)
-                            }
-                            Text("\(link.displayTitle) (\(link.signum))")
-                                .font(WurdaTypography.body)
-                                .foregroundStyle(WurdaColor.textSecondary)
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote)
-                            .foregroundStyle(WurdaColor.textMuted)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-        }
-    }
-
-    private func sourcesSection(_ lines: [String]) -> some View {
-        SectionCard(title: "Sources") {
-            ForEach(Array(lines.enumerated()), id: \.offset) { idx, line in
-                if idx > 0 {
-                    Divider()
-                }
-                Text(line)
-                    .font(WurdaTypography.small)
-                    .foregroundStyle(WurdaColor.textSecondary)
-            }
-        }
-    }
-
-    private func runeSourceLines(for block: RuneBlock) -> [String] {
-        var lines: [String] = []
-        var seen = Set<String>()
-        if let works = store.runeSourcesById[block.letterId] {
-            for w in works {
-                let text = "\(w.author) (\(w.year)), \(w.title)"
-                if seen.insert(text).inserted {
-                    lines.append(text)
-                }
-            }
-        }
-        for name in block.names {
-            let label = Self.scriptSourceLabel(name.source)
-            if !label.isEmpty && seen.insert(label).inserted {
-                lines.append(label)
-            }
-        }
-        if StavelessFont.isStavelessScript(block.scriptId) {
-            let fontLabel = "BabelStone Runic Staveless v3.002 (OFL 1.1)"
-            if seen.insert(fontLabel).inserted {
-                lines.append(fontLabel)
-            }
-        }
-        return lines
-    }
-
-    private static func scriptSourceLabel(_ id: String) -> String {
-        switch id {
-        case "rundata": return "Samnordisk runtextdatabas (Rundata 3.1)"
-        case "unicode-runic": return "Unicode Runic block"
-        case "unicode-l2-24-129": return "Unicode L2/24-129"
-        case "babelstone-staveless": return "BabelStone Runic Staveless v3.002 (OFL 1.1)"
-        case "wikipedia-elder-futhark": return "Wikipedia (Elder Futhark)"
-        case "wikipedia-younger-futhark": return "Wikipedia (Younger Futhark)"
-        case "wikipedia-anglo-saxon-runes": return "Wikipedia (Anglo-Saxon runes)"
-        case "wikipedia-eihwaz": return "Wikipedia (Eihwaz)"
-        default: return id
         }
     }
 

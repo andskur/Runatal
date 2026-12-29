@@ -13,6 +13,8 @@ SHARED_CORE = [
     "InscriptionRuneCompleteness.swift",
     "InscriptionsCatalog.swift",
     "LegacyDatabaseCleaner.swift",
+    "RuneGlossFormatter.swift",
+    "RuneInscriptionIndex.swift",
     "RuneRelationsResolver.swift",
     "RunatalEngine.swift",
     "RunatalStore.swift",

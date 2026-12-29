@@ -11,3 +11,22 @@ public extension View {
         }
     }
 }
+
+public extension RuneSnippetFormatter {
+    static func highlightedSnippet(
+        runes: String,
+        targetChar: String,
+        isStaveless: Bool,
+        maxVisibleChars: Int = 34
+    ) -> AttributedString {
+        var attr = AttributedString()
+        for seg in segments(runes: runes, targetChar: targetChar, isStaveless: isStaveless, maxVisibleChars: maxVisibleChars) {
+            var part = AttributedString(seg.text)
+            if seg.isHighlighted {
+                part.foregroundColor = WurdaColor.accent
+            }
+            attr.append(part)
+        }
+        return attr
+    }
+}

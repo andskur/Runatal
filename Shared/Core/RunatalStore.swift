@@ -85,6 +85,8 @@ public final class RunatalStore {
     public var poemSummaries: [LorePoemSummary] = []
     public var loadedPoems: [String: LorePoem] = [:]
     public var poemSources: [LoreWork] = []
+    public var allSources: [LoreWork] = []
+    public var runeNameSources: [String] = []
     public var packLicence: String = ""
     public var na104Kennings: [NA104KenningEntry] = []
     public var icelandicParallels: [(kenning: LoreKenning, runeName: String)] = []
@@ -92,6 +94,7 @@ public final class RunatalStore {
 
     public var allInscriptions: [IndexedInscription] = []
     public var inscriptionsById: [String: IndexedInscription] = [:]
+    public var runeInscriptionIndex: RuneInscriptionIndex = .empty
     public var inscriptionsLoading = false
     public var inscriptionsError: String?
     public var photoStore: InscriptionPhotoStore = .empty
@@ -148,6 +151,8 @@ public final class RunatalStore {
             self.poemSummaries = snapshot.poemSummaries
             self.loadedPoems = snapshot.loadedPoems
             self.poemSources = snapshot.poemSources
+            self.allSources = snapshot.allSources
+            self.runeNameSources = snapshot.runeNameSources
             self.packLicence = snapshot.packLicence
             self.na104Kennings = snapshot.na104Kennings
             self.icelandicParallels = snapshot.icelandicParallels
@@ -232,6 +237,10 @@ public final class RunatalStore {
                 map.reserveCapacity(updated.count)
                 for item in updated { map[item.id] = item }
                 self.inscriptionsById = map
+                let rebuiltIndex = await Task.detached(priority: .userInitiated) {
+                    RuneInscriptionIndex.build(from: updated)
+                }.value
+                self.runeInscriptionIndex = rebuiltIndex
             }
             fputs(
                 String(
@@ -256,7 +265,7 @@ public final class RunatalStore {
             await self.ensurePhotosLoaded(bundle: bundle)
             let photoURLs = self.photoStore.firstLocalPhotoURLByID
             let t0 = CFAbsoluteTimeGetCurrent()
-            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<([IndexedInscription], Double), Error> in
+            let outcome = await Task.detached(priority: .userInitiated) { () -> Result<([IndexedInscription], RuneInscriptionIndex, Double), Error> in
                 let i0 = CFAbsoluteTimeGetCurrent()
                 do {
                     let list = try wurda.inscriptions()
@@ -264,15 +273,16 @@ public final class RunatalStore {
                         from: list.inscriptions,
                         firstLocalPhotoURLByID: photoURLs
                     )
+                    let runeIdx = RuneInscriptionIndex.build(from: indexed)
                     let indexMs = (CFAbsoluteTimeGetCurrent() - i0) * 1000
-                    return .success((indexed, indexMs))
+                    return .success((indexed, runeIdx, indexMs))
                 } catch {
                     return .failure(error)
                 }
             }.value
 
             switch outcome {
-            case .success(let (indexed, indexMs)):
+            case .success(let (indexed, runeIdx, indexMs)):
                 self.allInscriptions = indexed
                 var map: [String: IndexedInscription] = [:]
                 map.reserveCapacity(indexed.count)
@@ -280,6 +290,7 @@ public final class RunatalStore {
                     map[item.id] = item
                 }
                 self.inscriptionsById = map
+                self.runeInscriptionIndex = runeIdx
                 if self.selectedInscriptionId == nil {
                     self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
                 }
@@ -329,6 +340,8 @@ public final class RunatalStore {
         self.poemSummaries = snapshot.poemSummaries
         self.loadedPoems = snapshot.loadedPoems
         self.poemSources = snapshot.poemSources
+        self.allSources = snapshot.allSources
+        self.runeNameSources = snapshot.runeNameSources
         self.packLicence = snapshot.packLicence
         self.na104Kennings = snapshot.na104Kennings
         self.icelandicParallels = snapshot.icelandicParallels
@@ -337,6 +350,7 @@ public final class RunatalStore {
         self.photoStore = loadedPhotoStore
         self.allInscriptions = indexed
         self.inscriptionsById = map
+        self.runeInscriptionIndex = RuneInscriptionIndex.build(from: indexed)
         self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
         self.loadState = .ready
     }
@@ -383,6 +397,31 @@ public final class RunatalStore {
         RuneRelationsResolver.resolve(for: block) { [weak self] id in
             self?.runeBlocksById[id]
         }
+    }
+
+    public func resolvedStanzas(for block: RuneBlock) -> (own: [RuneStanzaEntry], related: [RuneStanzaEntry]) {
+        RuneRelationsResolver.resolvedStanzas(for: block, in: runeBlocksById)
+    }
+
+    public func resolvedKennings(for block: RuneBlock) -> (own: [LoreKenning], related: [LoreKenning]) {
+        RuneRelationsResolver.resolvedKennings(for: block, in: runeBlocksById)
+    }
+
+    public func derivedOriginLink(for block: RuneBlock) -> (link: RuneLinkSummary, base: RuneBlock)? {
+        guard let rel = block.relatedRunes.first(where: { $0.kind == .derived && $0.direction == .outgoing }),
+              let base = runeBlocksById[rel.letterId] else {
+            return nil
+        }
+        return (rel, base)
+    }
+
+    public func inscriptionCount(for block: RuneBlock) -> Int {
+        guard let runeChar = block.char, !runeChar.isEmpty else { return 0 }
+        return runeInscriptionIndex.count(scriptId: block.scriptId, runeChar: runeChar)
+    }
+
+    public func topInscriptions(for block: RuneBlock, limit: Int = 3) -> [IndexedInscription] {
+        runeInscriptionIndex.rankedExamples(for: block, limit: limit, inscriptionsById: inscriptionsById)
     }
 
     public func inscriptionsMentioning(letterId: String) -> [RuneInscriptionLink] {
@@ -612,6 +651,8 @@ public final class RunatalStore {
         let poemSummaries: [LorePoemSummary]
         let loadedPoems: [String: LorePoem]
         let poemSources: [LoreWork]
+        let allSources: [LoreWork]
+        let runeNameSources: [String]
         let packLicence: String
         let na104Kennings: [NA104KenningEntry]
         let icelandicParallels: [(kenning: LoreKenning, runeName: String)]
@@ -728,13 +769,38 @@ public final class RunatalStore {
             }
         }
 
+        let poemSourcesSorted = allWorksById.values.sorted { $0.id < $1.id }
+        var combinedWorksById = allWorksById
+        for works in runeSources.values {
+            for w in works {
+                combinedWorksById[w.id] = w
+            }
+        }
+        let allSourcesSorted = combinedWorksById.values.sorted { a, b in
+            if a.author != b.author { return a.author < b.author }
+            if a.year != b.year { return a.year < b.year }
+            return a.id < b.id
+        }
+
+        var nameSourceLabels = Set<String>()
+        for blk in blocks.values {
+            for name in blk.names {
+                let label = RuneGlossFormatter.scriptSourceLabel(for: name.source).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !label.isEmpty {
+                    nameSourceLabels.insert(label)
+                }
+            }
+        }
+
         return Snapshot(
             scriptsById: scriptsById,
             runeBlocksById: blocks,
             runeSourcesById: runeSources,
             poemSummaries: sortedSummaries,
             loadedPoems: loadedPoems,
-            poemSources: allWorksById.values.sorted { $0.id < $1.id },
+            poemSources: poemSourcesSorted,
+            allSources: allSourcesSorted,
+            runeNameSources: nameSourceLabels.sorted(),
             packLicence: poemList.licence,
             na104Kennings: na104List,
             icelandicParallels: parallels,
@@ -805,6 +871,10 @@ public final class RunatalStore {
             case "anglo": selectedScriptTab = .angloSaxon
             default: break
             }
+        }
+        if let runeId = value(after: "--rune-inscriptions") {
+            selectedTab = .runes
+            runesPath = [.rune(letterId: runeId), .runeInscriptions(letterId: runeId)]
         }
         if let runeId = value(after: "--rune") {
             if let block = runeBlocksById[runeId] {

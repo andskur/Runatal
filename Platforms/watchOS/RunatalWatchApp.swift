@@ -188,12 +188,15 @@ struct WatchRuneGridView: View {
 }
 
 struct WatchRuneDetailView: View {
+    @Environment(RunatalStore.self) private var store
     let block: RuneBlock
 
     var body: some View {
         let name = RunatalStore.primaryName(for: block)
-        let gloss = block.meaning?.meanings["en"]?.gloss
-        let stanza = block.stanzas.first
+        let cleanedGloss = RuneGlossFormatter.clean(block.meaning?.meanings["en"]?.gloss)
+        let stanzaGroups = store.resolvedStanzas(for: block)
+        let stanza = stanzaGroups.own.first ?? stanzaGroups.related.first
+        let derivedOrigin = store.derivedOriginLink(for: block)
         let glyph = StavelessFont.isStavelessScript(block.scriptId)
             ? StavelessFont.displayText(block.char ?? "")
             : (block.char ?? "")
@@ -207,21 +210,48 @@ struct WatchRuneDetailView: View {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(name)
                             .font(WurdaTypography.heading)
-                        if let gloss, !gloss.isEmpty {
-                            Text(gloss)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        } else if !sounds.isEmpty {
+                        if !sounds.isEmpty {
                             Text("Sound: \(sounds)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
+
+                if let cleanedGloss {
+                    Text(cleanedGloss)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let firstProposal = block.meaning?.competingExplanations.first?.proposal, !firstProposal.isEmpty {
+                    Text(firstProposal)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if block.meaning != nil {
+                    Text("No agreed meaning.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                } else if let origin = derivedOrigin {
+                    let note = (origin.link.note ?? "").lowercased()
+                    let prefix = note.contains("dotted") ? "Dotted form of" : (note.contains("reversed variant") ? "Reversed variant of" : "Derived from")
+                    Text("\(prefix) \(origin.base.char ?? "") \(RunatalStore.primaryName(for: origin.base)).")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+
                 if let stanza {
-                    Text(stanza.stanza.editionText)
+                    Divider()
+                    if block.scriptId == "elder-futhark" && stanzaGroups.own.isEmpty {
+                        Text("About the later forms of this rune")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    let shortPoem = stanza.match.poemName.replacingOccurrences(of: " Rune Poem", with: "")
+                    Text("\(shortPoem) · \(stanza.sourceRuneChar) \(stanza.sourceRuneName)")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                    Text(RunatalStore.formatVerse(stanza.match.stanza.editionText))
                         .font(WurdaTypography.lemmaForm)
-                    if let tr = stanza.stanza.translations["en"]?.text, !tr.isEmpty {
+                    if let tr = stanza.match.stanza.translations["en"]?.text, !tr.isEmpty {
                         Text(tr)
                             .font(.caption)
                             .foregroundStyle(.secondary)
