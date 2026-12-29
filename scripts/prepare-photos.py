@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Adapted from wurda-dictionary-ui 2.0.0 (MIT License, Copyright (c) 2026 Wurda contributors).
+# Adapted from wurda-dictionary-ui 2.1.1 (MIT License, Copyright (c) 2026 Wurda contributors).
 # Modified to make --inscription-ids optional and re-encode the release's thumbs/ as 160 px AVIF
 # (different from wurda-dictionary-ui 2.1.1's 200 px crop from full photos).
 """Prepare a filtered offline inscription photo folder from the pinned release tar.
