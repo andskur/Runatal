@@ -182,8 +182,23 @@ public final class RunatalStore {
             }
             #endif
         } catch {
-            self.loadState = .failed(error.localizedDescription)
+            self.loadState = .failed(RunatalErrorFormatter.loadMessage(for: error))
         }
+    }
+
+    public func retryLoad(bundle: Bundle = .main) async {
+        loadState = .loading
+        await loadIfNeeded(bundle: bundle)
+    }
+
+    public func retryInscriptionsLoad(bundle: Bundle = .main) {
+        #if os(watchOS)
+        return
+        #else
+        inscriptionsLoadTask = nil
+        inscriptionsError = nil
+        startInscriptionsLoad(bundle: bundle)
+        #endif
     }
 
     public func ensurePhotosLoaded(bundle: Bundle = .main) async {
@@ -305,7 +320,7 @@ public final class RunatalStore {
                     stderr
                 )
             case .failure(let error):
-                self.inscriptionsError = error.localizedDescription
+                self.inscriptionsError = RunatalErrorFormatter.inscriptionsListMessage(for: error)
                 // Clear handle so a subsequent ensureInscriptionsLoaded() can retry.
                 self.inscriptionsLoadTask = nil
             }
@@ -605,6 +620,81 @@ public final class RunatalStore {
         }
         let trimmed = runes.trimmingCharacters(in: .whitespacesAndNewlines)
         return try wurda.read(ReadRequest(runes: trimmed, pairing: language.primaryPairing(oldNorseScript: oldNorseScript)))
+    }
+
+    public func readRunes(
+        input: String,
+        language: WriteLanguage,
+        oldNorseScript: OldNorseWriteScript = .longBranch
+    ) throws -> RunatalReadOutput {
+        guard let wurda = engine?.wurda else {
+            throw RunatalLoadError.missingRuneLorePack
+        }
+        return try RunatalReadService.read(
+            input: input,
+            language: language,
+            oldNorseScript: oldNorseScript
+        ) { chunk, pairing in
+            try wurda.read(ReadRequest(runes: chunk, pairing: pairing))
+        }
+    }
+
+    public func writeWithRecovery(
+        text: String,
+        language: WriteLanguage,
+        oldNorseScript: OldNorseWriteScript = .longBranch
+    ) -> RunatalPartialWriteOutput {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            return RunatalPartialWriteOutput(output: nil, errorMessage: nil)
+        }
+        guard engine?.wurda != nil else {
+            return RunatalPartialWriteOutput(output: nil, errorMessage: RunatalErrorFormatter.loadFailedMessage)
+        }
+        do {
+            let out = try write(text: trimmed, language: language, oldNorseScript: oldNorseScript)
+            return RunatalPartialWriteOutput(output: out, errorMessage: nil)
+        } catch let we as WurdaError where we.code == .unmappedInput || we.code == .unknownCharacter {
+            let msg = RunatalErrorFormatter.writeMessage(for: we)
+            // Try writing the remaining text after stripping unmapped characters
+            // so the user still gets runes for everything the engine can map.
+            var remaining = trimmed
+            var unmapped: [String] = []
+            if let ch = we.details.character, !ch.isEmpty {
+                unmapped.append(ch)
+                remaining = remaining.replacingOccurrences(of: ch, with: "")
+            }
+            // Iteratively strip any additional unmapped characters up to 12 tries.
+            var recovered: WriteOutput?
+            for _ in 0..<12 {
+                let cleaned = remaining.trimmingCharacters(in: .whitespacesAndNewlines)
+                guard !cleaned.isEmpty else { break }
+                do {
+                    recovered = try write(text: cleaned, language: language, oldNorseScript: oldNorseScript)
+                    break
+                } catch let nextErr as WurdaError where nextErr.code == .unmappedInput || nextErr.code == .unknownCharacter {
+                    if let ch = nextErr.details.character, !ch.isEmpty, !unmapped.contains(ch) {
+                        unmapped.append(ch)
+                        remaining = remaining.replacingOccurrences(of: ch, with: "")
+                    } else {
+                        break
+                    }
+                } catch {
+                    RunatalErrorFormatter.log(error, context: "write.recovery")
+                    break
+                }
+            }
+            let combinedMsg: String
+            if unmapped.count > 1 {
+                let list = unmapped.joined(separator: ", ")
+                combinedMsg = "\(list) have no rune here."
+            } else {
+                combinedMsg = msg
+            }
+            return RunatalPartialWriteOutput(output: recovered, errorMessage: combinedMsg)
+        } catch {
+            return RunatalPartialWriteOutput(output: nil, errorMessage: RunatalErrorFormatter.writeMessage(for: error))
+        }
     }
 
     public func openRune(letterId: String) {

@@ -34,6 +34,11 @@ public struct RunatalRootView: View {
                         .font(WurdaTypography.body)
                         .foregroundStyle(WurdaColor.textSecondary)
                         .multilineTextAlignment(.center)
+                    Button("Try again") {
+                        Task { await store.retryLoad() }
+                    }
+                    .buttonStyle(WurdaPrimaryButtonStyle())
+                    .padding(.top, WurdaSpace.s2)
                 }
                 .padding(WurdaSpace.s6)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

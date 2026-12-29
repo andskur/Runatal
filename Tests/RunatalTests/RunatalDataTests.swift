@@ -846,6 +846,119 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertEqual(store.poemsPath, [.poem(id: "icelandic", stanzaId: "icelandic.1")])
     }
 
+    @MainActor
+    func testRunesToLettersTypingFormsForeignSignsDividersAndErrors() throws {
+        let store = try Self.makeStore()
+
+        // 1. Maintainer's exact test case: ᚺᛡᚱᛃᚨᛉ in Proto-Germanic -> harjaz
+        let harjaz = try store.readRunes(input: "ᚺᛡᚱᛃᚨᛉ", language: .protoGermanic)
+        XCTAssertEqual(harjaz.plainText, "harjaz")
+        XCTAssertNil(harjaz.foreignMessage)
+        XCTAssertNil(harjaz.suggestedSwitch)
+
+        // 2. Foreign rune ᛦ in Elder Futhark -> kunuk + accented ᛦ + message + switch suggestion
+        let kunuk = try store.readRunes(input: "ᚴᚢᚾᚢᚴᛦ", language: .protoGermanic)
+        XCTAssertEqual(kunuk.segments.last, .unrecognized("ᛦ"))
+        XCTAssertTrue(kunuk.plainText.hasPrefix("kunuk"))
+        XCTAssertTrue(kunuk.plainText.hasSuffix("ᛦ"))
+        XCTAssertEqual(kunuk.foreignMessage?.hasPrefix("ᛦ is not in Elder Futhark."), true)
+        XCTAssertEqual(kunuk.suggestedSwitch?.label, "Read as Younger Futhark")
+        XCTAssertEqual(kunuk.suggestedSwitch?.language, .oldNorse)
+
+        // 3. Anglo-Saxon keeps ᛡ as its own rune (does NOT remap to ᚨ)
+        XCTAssertEqual(
+            RunatalReadService.normalizedRune("ᛡ", language: .oldEnglish, oldNorseScript: .longBranch),
+            "ᛡ"
+        )
+
+        // 4. Old Norse accepts other Younger forms (ᚿ and ᚾ both accepted)
+        let onN = try store.readRunes(input: "ᚿᚾ", language: .oldNorse, oldNorseScript: .longBranch)
+        XCTAssertNil(onN.foreignMessage)
+        XCTAssertEqual(onN.plainText, "nn")
+
+        // 5. Dividers and line breaks never cause a message
+        let divided = try store.readRunes(input: "ᚺᛡᚱ᛫ᛃᚨᛉ᛬ᚺᛡᚱ᛭\nᛃᚨᛉ", language: .protoGermanic)
+        XCTAssertNil(divided.foreignMessage)
+        XCTAssertTrue(divided.warnings.isEmpty)
+
+        // 6. Every key and alternate form of all 4 keyboards in every language produces zero technical messages
+        let allTables: [[RuneKey]] = [
+            RuneKeyboardTables.elder,
+            RuneKeyboardTables.youngerLongBranch,
+            RuneKeyboardTables.youngerShortTwig,
+            RuneKeyboardTables.medieval,
+            RuneKeyboardTables.angloSaxon,
+        ]
+        let allTargets: [(WriteLanguage, OldNorseWriteScript)] = [
+            (.protoGermanic, .longBranch),
+            (.oldNorse, .longBranch),
+            (.oldNorse, .shortTwig),
+            (.oldNorse, .staveless),
+            (.oldNorse, .medieval),
+            (.oldEnglish, .longBranch),
+        ]
+        for table in allTables {
+            for key in table {
+                for sign in ([key.rune] + key.alternates) {
+                    for (lang, script) in allTargets {
+                        let out = try store.readRunes(input: sign, language: lang, oldNorseScript: script)
+                        if let msg = out.foreignMessage {
+                            XCTAssertFalse(msg.contains("WurdaError"), "technical message: \(msg)")
+                            XCTAssertFalse(msg.contains("couldn't be completed"), "technical message: \(msg)")
+                        }
+                    }
+                }
+            }
+        }
+
+        // 7. Empty text, emoji, 5,000 characters (unbroken and spaced), mixed alphabets
+        for sample in ["", "   ", "😀🔥", String(repeating: "ᚠ", count: 5000), String(repeating: "ᚺᛡᚱᛃᚨᛉ ", count: 720), "ᚺᛦa1"] {
+            do {
+                let out = try store.readRunes(input: sample, language: .protoGermanic)
+                if let msg = out.foreignMessage {
+                    XCTAssertFalse(msg.contains("WurdaError"))
+                    XCTAssertFalse(msg.contains("error "))
+                }
+            } catch {
+                let msg = RunatalErrorFormatter.readMessage(for: error)
+                XCTAssertFalse(msg.contains("WurdaError"))
+                XCTAssertFalse(msg.contains("couldn't be completed"))
+                XCTAssertFalse(msg.contains("error "))
+                XCTAssertEqual(msg, RunatalErrorFormatter.inputTooLongMessage)
+            }
+        }
+        let longWrite = store.writeWithRecovery(text: String(repeating: "a", count: 5000), language: .protoGermanic)
+        XCTAssertNil(longWrite.output)
+        XCTAssertEqual(longWrite.errorMessage, RunatalErrorFormatter.inputTooLongMessage)
+
+        // 8. Letters to runes: "q" names q and has no rune; partial recovery writes the rest
+        let qOnly = store.writeWithRecovery(text: "q", language: .protoGermanic)
+        XCTAssertNil(qOnly.output)
+        XCTAssertEqual(qOnly.errorMessage, "q has no rune here.")
+        let qPartial = store.writeWithRecovery(text: "wulfaz q", language: .protoGermanic)
+        XCTAssertEqual(qPartial.errorMessage, "q has no rune here.")
+        XCTAssertNotNil(qPartial.output)
+
+        // 9. Every ErrorCode case produces short plain English with no technical wording
+        let allCodes: [ErrorCode] = [
+            .invalidInput, .inputTooLong, .notFound, .retired, .unknownLanguage,
+            .unknownPairing, .unknownScript, .unmappedInput, .unmappedSound,
+            .unknownCharacter, .lemmaClassMismatch, .missingStems, .pack,
+            .rulePack, .tablePack, .duplicateLanguage, .notAvailable, .signature,
+            .manifest, .incompatible, .packHash, .buildFailed, .validationFailed,
+            .unknown("custom_test"),
+        ]
+        for code in allCodes {
+            for isWrite in [true, false] {
+                let msg = RunatalErrorFormatter.message(for: code, details: nil, isWrite: isWrite)
+                XCTAssertFalse(msg.isEmpty)
+                XCTAssertFalse(msg.contains("WurdaError"))
+                XCTAssertFalse(msg.contains("couldn't be completed"))
+                XCTAssertFalse(msg.contains("error "))
+            }
+        }
+    }
+
     func testKeyboardTouchEngineTapSlideHoldAndFastTyping() throws {
         let iphoneVP = KeyboardViewport(width: 402, isPad: false, isLandscape: false, isCompactWidth: true)
         let ipadVP = KeyboardViewport(width: 1032, isPad: true, isLandscape: false, isCompactWidth: false)
