@@ -240,7 +240,11 @@ public struct RuneDetailView: View {
                 } label: {
                     HStack(alignment: .center, spacing: WurdaSpace.s3) {
                         #if !os(watchOS)
-                        InscriptionRowThumbnailView(fileURL: item.thumbnailURL, size: 56)
+                        InscriptionRowThumbnailView(
+                            fileURL: item.thumbnailURL,
+                            placeholderKind: item.placeholderKind,
+                            size: 56
+                        )
                         #endif
 
                         VStack(alignment: .leading, spacing: 2) {
@@ -254,7 +258,7 @@ public struct RuneDetailView: View {
                                     .foregroundStyle(WurdaColor.textSecondary)
                                     .lineLimit(1)
                             }
-                            if let runes = item.summary.runes, !runes.isEmpty {
+                            if let runes = item.runesText, !runes.isEmpty {
                                 let attr = RuneSnippetFormatter.highlightedSnippet(
                                     runes: runes,
                                     targetChar: targetChar,
@@ -275,6 +279,13 @@ public struct RuneDetailView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(
+                    [item.signum, item.metadataLine, item.hasPhoto ? "has a photo" : nil]
+                        .compactMap { $0 }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: ", ")
+                )
             }
         }
     }

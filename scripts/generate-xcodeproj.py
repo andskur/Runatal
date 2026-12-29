@@ -10,9 +10,9 @@ OUT = ROOT / "Runatal.xcodeproj" / "project.pbxproj"
 
 SHARED_CORE = [
     "InscriptionPhotoStore.swift",
-    "InscriptionRuneCompleteness.swift",
     "InscriptionsCatalog.swift",
     "LegacyDatabaseCleaner.swift",
+    "PhotoViewerGestureDecider.swift",
     "RuneGlossFormatter.swift",
     "RuneInscriptionIndex.swift",
     "RuneRelationsResolver.swift",
@@ -88,6 +88,7 @@ def build_pbxproj() -> str:
     kb_font_ref = uid("2013", 1)
     kb_plist_ref = uid("2013", 2)
     test_file_ref = uid("2014", 1)
+    test_photo_file_ref = uid("2014", 2)
     packs_ref = uid("2015", 1)
     photos_ref = uid("2015", 2)
     mac_entitlements_ref = uid("2011", 2)
@@ -102,6 +103,7 @@ def build_pbxproj() -> str:
         f'\t\t{kb_font_ref} /* NotoSansRunic-Regular.ttf */ = {{isa = PBXFileReference; lastKnownFileType = file; path = "Keyboard/Resources/NotoSansRunic-Regular.ttf"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{kb_plist_ref} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "futhark keyboard/Info.plist"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{test_file_ref} /* RunatalDataTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalDataTests.swift"; sourceTree = "<group>"; }};',
+        f'\t\t{test_photo_file_ref} /* InscriptionPhotoTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InscriptionPhotoTests.swift"; sourceTree = "<group>"; }};',
         f'\t\t{packs_ref} /* Packs */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Packs"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{photos_ref} /* Photos */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Photos"; sourceTree = SOURCE_ROOT; }};',
     ]
@@ -148,7 +150,7 @@ def build_pbxproj() -> str:
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])
     kb_res_bfs = add_bf("1402", [(kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
 
-    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift"), (test_photo_file_ref, "InscriptionPhotoTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
 
     # Embed Watch & Keyboard in iOS app
     embed_watch_bf = uid("1601", 1)
@@ -396,6 +398,7 @@ def build_pbxproj() -> str:
 			isa = PBXGroup;
 			children = (
 				{test_file_ref},
+				{test_photo_file_ref},
 			);
 			path = Tests/RunatalTests;
 			sourceTree = "<group>";
@@ -914,7 +917,7 @@ def build_pbxproj() -> str:
 			repositoryURL = "https://github.com/andskur/wurda-swift.git";
 			requirement = {{
 				kind = exactVersion;
-				version = 0.13.0;
+				version = 0.14.0;
 			}};
 		}};
 		{pkg_design_ref} /* XCRemoteSwiftPackageReference "wurda-design" */ = {{

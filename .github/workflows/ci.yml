@@ -93,7 +93,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Resources/Photos
-          key: ${{ runner.os }}-runatal-photos-f17178bcc482ec94d5266db437047c912d35502119930051b8e55eeacc092e9e-${{ hashFiles('scripts/fetch-photos.sh', 'scripts/prepare-photos.py') }}
+          key: ${{ runner.os }}-runatal-photos-79e67c6c17ea90637e9824a92a9dd85d390b3cdc0e7ed1d02d17a8cec3a0f42f-${{ hashFiles('scripts/fetch-photos.sh', 'scripts/prepare-photos.py') }}
 
       - name: Fetch and prepare inscription photos
         if: steps.photos-cache.outputs.cache-hit != 'true'
@@ -140,7 +140,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: Resources/Photos
-          key: ${{ runner.os }}-runatal-photos-f17178bcc482ec94d5266db437047c912d35502119930051b8e55eeacc092e9e-${{ hashFiles('scripts/fetch-photos.sh', 'scripts/prepare-photos.py') }}
+          key: ${{ runner.os }}-runatal-photos-79e67c6c17ea90637e9824a92a9dd85d390b3cdc0e7ed1d02d17a8cec3a0f42f-${{ hashFiles('scripts/fetch-photos.sh', 'scripts/prepare-photos.py') }}
 
       - name: Fetch and prepare inscription photos
         if: steps.photos-cache.outputs.cache-hit != 'true'

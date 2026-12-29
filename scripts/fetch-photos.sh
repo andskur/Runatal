@@ -2,7 +2,8 @@
 set -euo pipefail
 
 # Prepares Resources/Photos/ from the pinned wurda-inscriptions photo release
-# (photos-2026.12.25-5) as offline AVIF files (max 800 px). Photos are gitignored.
+# (photos-2026.12.28-2) as offline AVIF files (max 800 px) with 160 px list thumbs.
+# Photos are gitignored.
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -31,8 +32,9 @@ fi
   --max-dim 800 \
   --quality 45 \
   --out "${OUT_DIR}" \
-  --expected-photos 1918 \
-  --expected-inscriptions-with-photos 1861 \
-  --expected-links-only 2032 \
-  --max-bytes 110000000 \
+  --expected-photos 2723 \
+  --expected-inscriptions-with-photos 2666 \
+  --expected-links-only 3983 \
+  --expected-thumbs 2666 \
+  --max-bytes 115000000 \
   "${ARCHIVE_ARGS[@]}"

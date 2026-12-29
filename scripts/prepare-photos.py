@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-# Adapted from wurda-dictionary-ui 1.1.0 (MIT License, Copyright (c) 2026 Wurda contributors).
-# Modified to make --inscription-ids optional so Runatal can bundle the full collection.
+# Adapted from wurda-dictionary-ui 2.0.0 (MIT License, Copyright (c) 2026 Wurda contributors).
+# Modified to make --inscription-ids optional and re-encode the release's thumbs/ as 160 px AVIF
+# (different from wurda-dictionary-ui 2.1.1's 200 px crop from full photos).
 """Prepare a filtered offline inscription photo folder from the pinned release tar.
 
 Shared by both apps. Uses the pinned Pillow version in requirements-photos.txt.
@@ -27,11 +28,11 @@ from PIL import Image, features
 
 ARCHIVE_URL = (
     "https://github.com/andskur/wurda-inscriptions/releases/download/"
-    "photos-2026.12.25-5/wurda-inscription-photos-2026.12.25-5.tar"
+    "photos-2026.12.28-2/wurda-inscription-photos-2026.12.28-2.tar"
 )
-ARCHIVE_FILENAME = "wurda-inscription-photos-2026.12.25-5.tar"
-ARCHIVE_BYTES = 220_805_120
-ARCHIVE_SHA256 = "f17178bcc482ec94d5266db437047c912d35502119930051b8e55eeacc092e9e"
+ARCHIVE_FILENAME = "wurda-inscription-photos-2026.12.28-2.tar"
+ARCHIVE_BYTES = 299_284_480
+ARCHIVE_SHA256 = "79e67c6c17ea90637e9824a92a9dd85d390b3cdc0e7ed1d02d17a8cec3a0f42f"
 
 ALLOWED_LICENCE_PATTERNS = (
     re.compile(r"^Public domain$"),
@@ -212,10 +213,14 @@ def _build_tar_member_map(tar: tarfile.TarFile) -> dict[str, tarfile.TarInfo]:
     for info in tar.getmembers():
         if not info.isfile():
             continue
-        norm = info.name.lstrip("./")
-        if norm.startswith("./"):
+        norm = info.name
+        while norm.startswith("./"):
             norm = norm[2:]
-        if "/" in norm:
+        if ".." in norm.split("/"):
+            continue
+        if "/" in norm and not norm.startswith("thumbs/"):
+            continue
+        if norm.startswith("thumbs/") and norm.count("/") != 1:
             continue
         members[norm] = info
     return members
@@ -230,6 +235,7 @@ def prepare_photos(
     expected_photos: int | None,
     expected_inscriptions_with_photos: int | None,
     expected_links_only: int | None,
+    expected_thumbs: int | None,
     max_bytes: int | None,
     max_dim: int,
     quality: int,
@@ -270,13 +276,17 @@ def prepare_photos(
         remote_only_photo_count = 0
         inscriptions_with_local_photos = 0
         links_only_count = 0
+        thumb_count = 0
         seen_output_files: set[str] = set()
+        thumb_tasks: list[tuple[str, str, bytes, str, int, int]] = []
+        thumb_refs: list[tuple[str, dict[str, Any]]] = []
 
         for ins_id in sorted(all_inscriptions.keys()):
             if inscription_ids is not None and ins_id not in inscription_ids:
                 continue
             entry = all_inscriptions[ins_id]
             raw_photos = entry.get("photos") or []
+            raw_thumb = entry.get("thumb")
             link = entry.get("link")
 
             new_photos: list[dict[str, Any]] = []
@@ -322,6 +332,26 @@ def prepare_photos(
                 tasks.append((ins_id, src_file, raw_bytes, mode, max_dim, quality))
                 task_refs.append((ins_id, len(new_photos) - 1, new_photo))
 
+            new_thumb: dict[str, Any] | None = None
+            if isinstance(raw_thumb, dict) and isinstance(raw_thumb.get("file"), str):
+                thumb_file = raw_thumb["file"]
+                if thumb_file.startswith("thumbs/") and thumb_file in member_map:
+                    t_extracted = tar.extractfile(member_map[thumb_file])
+                    if t_extracted is not None:
+                        t_bytes = t_extracted.read()
+                        expected_t_sha = raw_thumb.get("sha256")
+                        if isinstance(expected_t_sha, str) and expected_t_sha:
+                            actual_t_sha = sha256_bytes(t_bytes)
+                            if actual_t_sha != expected_t_sha:
+                                raise PrepareError(
+                                    f"{ins_id}: thumb {thumb_file} SHA-256 mismatch "
+                                    f"(got {actual_t_sha}, expected {expected_t_sha})"
+                                )
+                        new_thumb = dict(raw_thumb)
+                        thumb_count += 1
+                        thumb_tasks.append((ins_id, thumb_file, t_bytes, mode, 160, quality))
+                        thumb_refs.append((ins_id, new_thumb))
+
             if has_local:
                 inscriptions_with_local_photos += 1
             elif link is not None:
@@ -330,11 +360,14 @@ def prepare_photos(
                 links_only_count += 1
 
             if new_photos or link is not None:
-                kept_inscriptions[ins_id] = {
+                item_obj: dict[str, Any] = {
                     "signum": entry["signum"],
                     "photos": new_photos,
                     "link": link,
                 }
+                if new_thumb is not None:
+                    item_obj["thumb"] = new_thumb
+                kept_inscriptions[ins_id] = item_obj
 
     if expected_photos is not None and local_photo_count != expected_photos:
         raise PrepareError(
@@ -351,6 +384,10 @@ def prepare_photos(
     if expected_links_only is not None and links_only_count != expected_links_only:
         raise PrepareError(
             f"Links-only count mismatch: got {links_only_count}, expected {expected_links_only}"
+        )
+    if expected_thumbs is not None and thumb_count != expected_thumbs:
+        raise PrepareError(
+            f"Thumbnail count mismatch: got {thumb_count}, expected {expected_thumbs}"
         )
 
     out_dir.parent.mkdir(parents=True, exist_ok=True)
@@ -385,6 +422,29 @@ def prepare_photos(
             new_photo["sha256"] = out_sha
             new_photo["changes"] = _updated_changes(new_photo["changes"], mode, resized)
 
+        if thumb_tasks:
+            thumbs_out_dir = tmp_dir / "thumbs"
+            thumbs_out_dir.mkdir(exist_ok=True)
+            if workers > 1 and mode == "avif" and len(thumb_tasks) > 1:
+                with concurrent.futures.ProcessPoolExecutor(max_workers=workers) as executor:
+                    thumb_results = list(executor.map(_process_local_photo_task, thumb_tasks))
+            else:
+                thumb_results = [_process_local_photo_task(t) for t in thumb_tasks]
+
+            for (ins_id, new_thumb), (res_id, out_name, out_bytes, _ow, _oh, out_sha, _res) in zip(
+                thumb_refs, thumb_results
+            ):
+                assert ins_id == res_id
+                # In copy mode, _process_local_photo_task returns the archive path "thumbs/<file>".
+                base_name = Path(out_name).name
+                if not is_safe_filename(base_name):
+                    raise PrepareError(f"{ins_id}: unsafe thumb filename {out_name!r}")
+                (thumbs_out_dir / base_name).write_bytes(out_bytes)
+                total_image_bytes += len(out_bytes)
+                new_thumb["file"] = f"thumbs/{base_name}"
+                new_thumb["bytes"] = len(out_bytes)
+                new_thumb["sha256"] = out_sha
+
         output_index = {
             "format_version": 1,
             "version": version,
@@ -393,6 +453,7 @@ def prepare_photos(
                 "inscriptions_with_photos": inscriptions_with_local_photos,
                 "links": links_only_count,
                 "remote_only": remote_only_photo_count,
+                "thumbs": thumb_count,
             },
             "inscriptions": kept_inscriptions,
         }
@@ -468,6 +529,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--expected-photos", type=int, default=None)
     parser.add_argument("--expected-inscriptions-with-photos", type=int, default=None)
     parser.add_argument("--expected-links-only", type=int, default=None)
+    parser.add_argument("--expected-thumbs", type=int, default=None)
     parser.add_argument("--max-bytes", type=int, default=None)
     parser.add_argument("--max-dim", type=int, default=800)
     parser.add_argument("--quality", type=int, default=50)
@@ -498,6 +560,7 @@ def main(argv: list[str] | None = None) -> int:
             expected_photos=args.expected_photos,
             expected_inscriptions_with_photos=args.expected_inscriptions_with_photos,
             expected_links_only=args.expected_links_only,
+            expected_thumbs=args.expected_thumbs,
             max_bytes=args.max_bytes,
             max_dim=args.max_dim,
             quality=args.quality,

@@ -1,4 +1,4 @@
-// Adapted from wurda-dictionary-ui 1.1.0 (MIT License, Copyright (c) 2026 Wurda contributors).
+// Adapted from wurda-dictionary-ui 2.1.1 (MIT License, Copyright (c) 2026 Wurda contributors).
 
 import Foundation
 import Wurda
@@ -193,25 +193,33 @@ public actor InscriptionPhotoStore {
     private let collection: InscriptionPhotos?
     public nonisolated let summary: InscriptionPhotoSummary?
     public nonisolated let firstLocalPhotoURLByID: [String: URL]
+    public nonisolated let thumbnailURLByID: [String: URL]
 
     public init(
         collection: InscriptionPhotos?,
         summary: InscriptionPhotoSummary?,
-        firstLocalPhotoURLByID: [String: URL] = [:]
+        firstLocalPhotoURLByID: [String: URL] = [:],
+        thumbnailURLByID: [String: URL] = [:]
     ) {
         self.collection = collection
         self.summary = summary
         self.firstLocalPhotoURLByID = firstLocalPhotoURLByID
+        self.thumbnailURLByID = thumbnailURLByID
     }
 
-    public static let empty = InscriptionPhotoStore(collection: nil, summary: nil, firstLocalPhotoURLByID: [:])
+    public static let empty = InscriptionPhotoStore(
+        collection: nil,
+        summary: nil,
+        firstLocalPhotoURLByID: [:],
+        thumbnailURLByID: [:]
+    )
 
     public nonisolated func hasLocalPhoto(for inscriptionID: String) -> Bool {
         firstLocalPhotoURLByID[inscriptionID] != nil
     }
 
     public nonisolated func thumbnailURL(for inscriptionID: String) -> URL? {
-        firstLocalPhotoURLByID[inscriptionID]
+        thumbnailURLByID[inscriptionID] ?? firstLocalPhotoURLByID[inscriptionID]
     }
 
     /// Loads `Photos` from a bundle subdirectory off the main thread.
@@ -250,7 +258,8 @@ public actor InscriptionPhotoStore {
         return InscriptionPhotoStore(
             collection: collection,
             summary: parsed.summary,
-            firstLocalPhotoURLByID: parsed.firstLocalPhotoURLByID
+            firstLocalPhotoURLByID: parsed.firstLocalPhotoURLByID,
+            thumbnailURLByID: parsed.thumbnailURLByID
         )
         #endif
     }
@@ -265,8 +274,12 @@ public actor InscriptionPhotoStore {
             let file: String?
             let licence: String
         }
+        struct RawThumb: Decodable {
+            let file: String?
+        }
         struct RawEntry: Decodable {
             let photos: [RawPhoto]
+            let thumb: RawThumb?
             let link: InscriptionPhotoLink?
         }
         let inscriptions: [String: RawEntry]
@@ -276,7 +289,7 @@ public actor InscriptionPhotoStore {
         from data: Data,
         version: String,
         folderURL: URL
-    ) -> (summary: InscriptionPhotoSummary, firstLocalPhotoURLByID: [String: URL])? {
+    ) -> (summary: InscriptionPhotoSummary, firstLocalPhotoURLByID: [String: URL], thumbnailURLByID: [String: URL])? {
         guard let decoded = try? JSONDecoder().decode(RawIndex.self, from: data) else {
             return nil
         }
@@ -287,7 +300,9 @@ public actor InscriptionPhotoStore {
         var remoteOnly = 0
         var licences = Set<String>()
         var firstLocal: [String: URL] = [:]
-        firstLocal.reserveCapacity(2000)
+        var thumbURLs: [String: URL] = [:]
+        firstLocal.reserveCapacity(2700)
+        thumbURLs.reserveCapacity(2700)
 
         for (insID, entry) in decoded.inscriptions {
             var localCount = 0
@@ -310,6 +325,16 @@ public actor InscriptionPhotoStore {
                     licences.insert(photo.licence)
                 }
             }
+            if localCount > 0,
+               let tFile = entry.thumb?.file,
+               tFile.hasPrefix("thumbs/"),
+               !tFile.contains(".."),
+               tFile.components(separatedBy: "/").count == 2 {
+                let tURL = folderURL.appendingPathComponent(tFile)
+                if fm.fileExists(atPath: tURL.path) {
+                    thumbURLs[insID] = tURL
+                }
+            }
             if localCount > 0 {
                 photoCount += localCount
                 inscriptionsWithPhotos += 1
@@ -326,16 +351,66 @@ public actor InscriptionPhotoStore {
             remoteOnlyCount: remoteOnly,
             licences: licences.sorted()
         )
-        return (summary, firstLocal)
+        return (summary, firstLocal, thumbURLs)
     }
 }
 
 #if !os(watchOS)
 /// Bounded off-main-thread thumbnail decoder and cache using ImageIO so only
 /// visible photos are decoded at their display size.
+///
+/// Decoding is serialized on a dedicated queue outside Swift Concurrency's
+/// cooperative thread pool because concurrent ImageIO/VideoToolbox AV1 (AVIF)
+/// decodes can deadlock inside `AV1SW.videodecoder` and starve cooperative workers.
 public final class InscriptionPhotoImageCache: @unchecked Sendable {
     public static let shared = InscriptionPhotoImageCache(countLimit: 12, totalCostLimitBytes: 16 * 1024 * 1024)
     public static let thumbnailCache = InscriptionPhotoImageCache(countLimit: 120, totalCostLimitBytes: 24 * 1024 * 1024)
+
+    private static let decodeQueue = DispatchQueue(
+        label: "net.wurda.inscription-photo-decode",
+        qos: .userInitiated
+    )
+
+    private final class DecodeRequestState: @unchecked Sendable {
+        private let lock = NSLock()
+        private var cancelled = false
+        private var continuation: CheckedContinuation<CGImage?, Never>?
+
+        func install(_ continuation: CheckedContinuation<CGImage?, Never>) -> Bool {
+            lock.lock()
+            if cancelled {
+                lock.unlock()
+                return false
+            }
+            self.continuation = continuation
+            lock.unlock()
+            return true
+        }
+
+        func isCancelled() -> Bool {
+            lock.lock()
+            let value = cancelled
+            lock.unlock()
+            return value
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: nil)
+        }
+
+        func complete(with image: CGImage?) {
+            lock.lock()
+            let pending = continuation
+            continuation = nil
+            lock.unlock()
+            pending?.resume(returning: image)
+        }
+    }
 
     private let cache = NSCache<NSString, CGImage>()
 
@@ -351,22 +426,57 @@ public final class InscriptionPhotoImageCache: @unchecked Sendable {
         return ((clamped + 63) / 64) * 64
     }
 
+    /// Decodes a thumbnail serially on the dedicated background queue off the
+    /// Swift Concurrency cooperative pool. Cancellation resolves immediately and
+    /// skips queued disk/ImageIO work.
+    public static func decodeThumbnailOffMainThread(at url: URL, maxPixelSize: Int) async -> CGImage? {
+        if Task.isCancelled {
+            return nil
+        }
+        let state = DecodeRequestState()
+        return await withTaskCancellationHandler {
+            await withCheckedContinuation { continuation in
+                guard state.install(continuation) else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                decodeQueue.async {
+                    guard !state.isCancelled() else {
+                        state.complete(with: nil)
+                        return
+                    }
+                    let image = Self.decodeThumbnail(at: url, maxPixelSize: maxPixelSize)
+                    state.complete(with: image)
+                }
+            }
+        } onCancel: {
+            state.cancel()
+        }
+    }
+
+    public func cachedImage(for fileURL: URL, maxPixelSize: Int) -> CGImage? {
+        let bucket = Self.bucketedPixelSize(CGFloat(maxPixelSize))
+        let key = "\(fileURL.path)#\(bucket)" as NSString
+        return cache.object(forKey: key)
+    }
+
     public func image(for fileURL: URL, maxPixelSize: Int) async -> CGImage? {
+        if Task.isCancelled {
+            return nil
+        }
         let bucket = Self.bucketedPixelSize(CGFloat(maxPixelSize))
         let key = "\(fileURL.path)#\(bucket)" as NSString
         if let cached = cache.object(forKey: key) {
             return cached
         }
 
-        let decoded: CGImage? = await Task.detached(priority: .userInitiated) {
-            guard !Task.isCancelled else { return nil }
-            return Self.decodeThumbnail(at: fileURL, maxPixelSize: bucket)
-        }.value
+        let decoded = await Self.decodeThumbnailOffMainThread(at: fileURL, maxPixelSize: bucket)
 
-        if let decoded {
-            let cost = decoded.bytesPerRow * decoded.height
-            cache.setObject(decoded, forKey: key, cost: cost)
+        guard !Task.isCancelled, let decoded else {
+            return nil
         }
+        let cost = decoded.bytesPerRow * decoded.height
+        cache.setObject(decoded, forKey: key, cost: cost)
         return decoded
     }
 
