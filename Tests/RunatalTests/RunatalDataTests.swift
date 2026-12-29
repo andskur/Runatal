@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import Wurda
 import XCTest
@@ -177,13 +178,138 @@ final class RunatalDataTests: XCTestCase {
         print("COUNTS total=\(store.allInscriptions.count) early=\(counts[.early, default: 0]) viking=\(counts[.viking, default: 0]) medieval=\(counts[.medieval, default: 0]) anglo=\(counts[.angloSaxon, default: 0]) runeLinks=\(allRuneLinkedCount)")
     }
 
-    func testInscriptionRuneCompleteness() throws {
-        XCTAssertTrue(InscriptionRuneCompleteness.isComplete(transliteration: "haraltr : kunukʀ", runes: "ᚼᛅᚱᛅᛚᛏᚱ ᚴᚢᚾᚢᚴᛦ"))
-        XCTAssertFalse(InscriptionRuneCompleteness.isComplete(transliteration: "one two three four", runes: "ᚼᛅᚱ ᚴᚢᚾ"))
-        XCTAssertFalse(InscriptionRuneCompleteness.isComplete(transliteration: "one two", runes: nil))
-        let partial = InscriptionRuneCompleteness.displayLine(transliteration: "one two three", runes: "ᚼᛅᚱ")
-        XCTAssertFalse(partial.isRunes)
-        XCTAssertEqual(partial.notice, InscriptionRuneCompleteness.incompleteNotice)
+    @MainActor
+    func testPlaceholderClassificationAndNoRunesReasons() throws {
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "runestone"), .stone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "stick"), .woodBone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "bracteate"), .metal)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "coin"), .metal)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "brooch"), .metal)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "spindle whorl", materialEn: "soapstone"), .stone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "spindle whorl", materialEn: "bone"), .woodBone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: "Piece of slate shaped like a knife"), .stone)
+        XCTAssertEqual(InscriptionPlaceholderKind.classify(objectTypeEn: nil), .other)
+
+        XCTAssertEqual(InscriptionsFormatting.formatNoRunesReason("contains_latin_letters"), "Carved in Latin letters.")
+        XCTAssertEqual(InscriptionsFormatting.formatNoRunesReason("frisian_or_non_elder_futhark_runes"), "Uses runes outside the Elder Futhark.")
+        XCTAssertEqual(InscriptionsFormatting.formatNoRunesReason("letter_without_rune"), "The reading has a letter with no known rune.")
+        XCTAssertEqual(InscriptionsFormatting.formatNoRunesReason("no_certain_runes"), "No rune is read with certainty.")
+        XCTAssertEqual(InscriptionsFormatting.formatNoRunesReason("rune_shapes_disputed"), "The rune shapes are disputed.")
+        XCTAssertEqual(InscriptionsFormatting.formatNoRunesReason(nil), "No readable runes.")
+
+        let store = try Self.makeStore(withPhotos: true)
+        let og136 = try XCTUnwrap(store.inscriptionsById["og-136"])
+        XCTAssertEqual(og136.placeholderKind, .stone)
+        let n611 = try XCTUnwrap(store.inscriptionsById["n-611"])
+        XCTAssertEqual(n611.placeholderKind, .woodBone)
+        let nb13 = try XCTUnwrap(store.inscriptionsById["n-b13"])
+        XCTAssertEqual(nb13.placeholderKind, .woodBone)
+        let og178 = try XCTUnwrap(store.inscriptionsById["og-178"])
+        XCTAssertEqual(og178.placeholderKind, .metal)
+
+        var missingRunes = 0
+        for item in store.allInscriptions {
+            if item.runesText == nil {
+                missingRunes += 1
+                let reason = try XCTUnwrap(item.noRunesReason, "missing noRunesReason for \(item.id)")
+                XCTAssertFalse(reason.isEmpty, "empty noRunesReason for \(item.id)")
+            }
+        }
+        print("NO_RUNES_COUNT=\(missingRunes) TOTAL=\(store.allInscriptions.count)")
+        XCTAssertLessThan(missingRunes, 400)
+    }
+
+    @MainActor
+    func testFontGlyphCoverageAcrossAllInscriptions() throws {
+        let store = try Self.makeStore()
+        let bundle = Bundle.main
+
+        func loadFont(resource: String) throws -> CTFont {
+            let candidates: [URL?] = [
+                bundle.url(forResource: resource, withExtension: "ttf"),
+                URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+                    .appendingPathComponent("Resources/Fonts/\(resource).ttf"),
+                URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent()
+                    .deletingLastPathComponent()
+                    .deletingLastPathComponent()
+                    .appendingPathComponent("Resources/Fonts/\(resource).ttf"),
+            ]
+            for candidate in candidates.compactMap({ $0 }) where FileManager.default.fileExists(atPath: candidate.path) {
+                let data = try Data(contentsOf: candidate)
+                let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+                let cgFont = try XCTUnwrap(CGFont(provider))
+                return CTFontCreateWithGraphicsFont(cgFont, 24, nil, nil)
+            }
+            throw XCTSkip("Font \(resource).ttf not found")
+        }
+
+        // Locate bundled fonts in the repo tree or app bundle.
+        func findFontURL(named fileName: String) -> URL? {
+            let root = URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+            let roots = [
+                root.appendingPathComponent("Shared/Resources"),
+                root.appendingPathComponent("Keyboard/Resources"),
+                root.appendingPathComponent("Resources/Fonts"),
+            ]
+            for dir in roots {
+                let url = dir.appendingPathComponent(fileName)
+                if FileManager.default.fileExists(atPath: url.path) { return url }
+            }
+            if let resourceRoot = bundle.resourceURL {
+                let enumerator = FileManager.default.enumerator(at: resourceRoot, includingPropertiesForKeys: nil)
+                while let next = enumerator?.nextObject() as? URL {
+                    if next.lastPathComponent == fileName { return next }
+                }
+            }
+            return nil
+        }
+
+        func makeCTFont(at url: URL) throws -> CTFont {
+            let data = try Data(contentsOf: url)
+            let provider = try XCTUnwrap(CGDataProvider(data: data as CFData))
+            let cgFont = try XCTUnwrap(CGFont(provider))
+            return CTFontCreateWithGraphicsFont(cgFont, 24, nil, nil)
+        }
+
+        func missingScalars(in font: CTFont, from scalars: Set<Unicode.Scalar>) -> [(String, String, Int)] {
+            var missing: [(String, String, Int)] = []
+            for scalar in scalars.sorted() {
+                if scalar.properties.isWhitespace { continue }
+                let str = String(scalar)
+                var chars = Array(str.utf16)
+                var glyphs = [CGGlyph](repeating: 0, count: chars.count)
+                let ok = CTFontGetGlyphsForCharacters(font, &chars, &glyphs, chars.count)
+                if !ok || glyphs.contains(0) {
+                    missing.append((String(format: "U+%04X", scalar.value), str, Int(scalar.value)))
+                }
+            }
+            return missing
+        }
+
+        var regularScalars: Set<Unicode.Scalar> = []
+        var stavelessScalars: Set<Unicode.Scalar> = []
+        for item in store.allInscriptions {
+            guard let runes = item.runesText else { continue }
+            if item.isStaveless {
+                for s in StavelessFont.displayText(runes).unicodeScalars { stavelessScalars.insert(s) }
+            } else {
+                for s in runes.unicodeScalars { regularScalars.insert(s) }
+            }
+        }
+
+        let stavelessURL = try XCTUnwrap(findFontURL(named: "BabelStoneRunicStaveless.ttf"), "Missing BabelStoneRunicStaveless.ttf")
+        let stavelessFont = try makeCTFont(at: stavelessURL)
+        let missingSL = missingScalars(in: stavelessFont, from: stavelessScalars)
+        print("FONT_CHECK BabelStoneRunicStaveless scalars=\(stavelessScalars.count) missing=\(missingSL.map { "\($0.0)(\($0.1))" }.joined(separator: ","))")
+
+        let notoURL = try XCTUnwrap(findFontURL(named: "NotoSansRunic-Regular.ttf"), "Missing NotoSansRunic-Regular.ttf")
+        let notoFont = try makeCTFont(at: notoURL)
+        let missingNoto = missingScalars(in: notoFont, from: regularScalars)
+        print("FONT_CHECK NotoSansRunic scalars=\(regularScalars.count) missing=\(missingNoto.map { "\($0.0)(\($0.1))" }.joined(separator: ","))")
     }
 
     @MainActor
@@ -196,13 +322,17 @@ final class RunatalDataTests: XCTestCase {
         }
         let photoStore = InscriptionPhotoStore.loadFromFolder(URL(fileURLWithPath: pDir))
         let summary = try XCTUnwrap(photoStore.summary)
-        XCTAssertEqual(summary.version, "2026.12.25-5")
-        XCTAssertEqual(summary.photoCount, 1918)
-        XCTAssertEqual(summary.inscriptionsWithPhotosCount, 1861)
-        XCTAssertEqual(summary.linksOnlyCount, 2032)
+        XCTAssertEqual(summary.version, "2026.12.28-2")
+        XCTAssertEqual(summary.photoCount, 2723)
+        XCTAssertEqual(summary.inscriptionsWithPhotosCount, 2666)
+        XCTAssertEqual(summary.linksOnlyCount, 3983)
         XCTAssertEqual(summary.remoteOnlyCount, 6)
 
-        // DR 42 has a local photo with credit mentioning "resized"
+        // DR 42 has a local photo with credit mentioning "resized" and a bundled thumbnail.
+        let dr42Thumb = try XCTUnwrap(photoStore.thumbnailURL(for: "dr-42"))
+        XCTAssertEqual(dr42Thumb.deletingLastPathComponent().lastPathComponent, "thumbs")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: dr42Thumb.path))
+
         let dr42Content = await photoStore.content(for: "dr-42")
         guard case .photos(let dr42Photos) = dr42Content, let first = dr42Photos.first else {
             XCTFail("Expected local photo for dr-42")
@@ -778,7 +908,7 @@ final class RunatalDataTests: XCTestCase {
         let medF = idx.count(scriptId: "medieval-runes", runeChar: "ᚠ")
         let angF = idx.count(scriptId: "anglo-frisian-futhorc", runeChar: "ᚠ")
         let slTotal = idx.totalInScript("younger-futhark.staveless")
-        print("RUNE_INDEX_COUNTS (0.13.0) elder_f=\(elderF) elder_p=\(elderP) lb_m=\(lbM) st_m=\(stM) med_f=\(medF) ang_f=\(angF) sl_total=\(slTotal)")
+        print("RUNE_INDEX_COUNTS (0.14.0) elder_f=\(elderF) elder_p=\(elderP) lb_m=\(lbM) st_m=\(stM) med_f=\(medF) ang_f=\(angF) sl_total=\(slTotal)")
 
         XCTAssertGreaterThan(elderF, 40)
         XCTAssertGreaterThan(elderP, 0)
@@ -786,7 +916,7 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertGreaterThan(stM, 10)
         XCTAssertGreaterThan(medF, 500)
         XCTAssertGreaterThan(angF, 15)
-        XCTAssertGreaterThan(slTotal, 10)
+        XCTAssertEqual(slTotal, 17)
 
         let stMadr = try XCTUnwrap(store.runeBlock(for: "yf-st.madr"))
         let examples = store.topInscriptions(for: stMadr, limit: 3)

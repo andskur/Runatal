@@ -1,4 +1,4 @@
-// Adapted from wurda-dictionary-ui 1.1.0 (MIT License, Copyright (c) 2026 Wurda contributors).
+// Adapted from wurda-dictionary-ui 2.0.0 (MIT License, Copyright (c) 2026 Wurda contributors).
 
 import Foundation
 import Wurda
@@ -193,25 +193,33 @@ public actor InscriptionPhotoStore {
     private let collection: InscriptionPhotos?
     public nonisolated let summary: InscriptionPhotoSummary?
     public nonisolated let firstLocalPhotoURLByID: [String: URL]
+    public nonisolated let thumbnailURLByID: [String: URL]
 
     public init(
         collection: InscriptionPhotos?,
         summary: InscriptionPhotoSummary?,
-        firstLocalPhotoURLByID: [String: URL] = [:]
+        firstLocalPhotoURLByID: [String: URL] = [:],
+        thumbnailURLByID: [String: URL] = [:]
     ) {
         self.collection = collection
         self.summary = summary
         self.firstLocalPhotoURLByID = firstLocalPhotoURLByID
+        self.thumbnailURLByID = thumbnailURLByID
     }
 
-    public static let empty = InscriptionPhotoStore(collection: nil, summary: nil, firstLocalPhotoURLByID: [:])
+    public static let empty = InscriptionPhotoStore(
+        collection: nil,
+        summary: nil,
+        firstLocalPhotoURLByID: [:],
+        thumbnailURLByID: [:]
+    )
 
     public nonisolated func hasLocalPhoto(for inscriptionID: String) -> Bool {
         firstLocalPhotoURLByID[inscriptionID] != nil
     }
 
     public nonisolated func thumbnailURL(for inscriptionID: String) -> URL? {
-        firstLocalPhotoURLByID[inscriptionID]
+        thumbnailURLByID[inscriptionID] ?? firstLocalPhotoURLByID[inscriptionID]
     }
 
     /// Loads `Photos` from a bundle subdirectory off the main thread.
@@ -250,7 +258,8 @@ public actor InscriptionPhotoStore {
         return InscriptionPhotoStore(
             collection: collection,
             summary: parsed.summary,
-            firstLocalPhotoURLByID: parsed.firstLocalPhotoURLByID
+            firstLocalPhotoURLByID: parsed.firstLocalPhotoURLByID,
+            thumbnailURLByID: parsed.thumbnailURLByID
         )
         #endif
     }
@@ -265,8 +274,12 @@ public actor InscriptionPhotoStore {
             let file: String?
             let licence: String
         }
+        struct RawThumb: Decodable {
+            let file: String?
+        }
         struct RawEntry: Decodable {
             let photos: [RawPhoto]
+            let thumb: RawThumb?
             let link: InscriptionPhotoLink?
         }
         let inscriptions: [String: RawEntry]
@@ -276,7 +289,7 @@ public actor InscriptionPhotoStore {
         from data: Data,
         version: String,
         folderURL: URL
-    ) -> (summary: InscriptionPhotoSummary, firstLocalPhotoURLByID: [String: URL])? {
+    ) -> (summary: InscriptionPhotoSummary, firstLocalPhotoURLByID: [String: URL], thumbnailURLByID: [String: URL])? {
         guard let decoded = try? JSONDecoder().decode(RawIndex.self, from: data) else {
             return nil
         }
@@ -287,7 +300,9 @@ public actor InscriptionPhotoStore {
         var remoteOnly = 0
         var licences = Set<String>()
         var firstLocal: [String: URL] = [:]
-        firstLocal.reserveCapacity(2000)
+        var thumbURLs: [String: URL] = [:]
+        firstLocal.reserveCapacity(2700)
+        thumbURLs.reserveCapacity(2700)
 
         for (insID, entry) in decoded.inscriptions {
             var localCount = 0
@@ -310,6 +325,15 @@ public actor InscriptionPhotoStore {
                     licences.insert(photo.licence)
                 }
             }
+            if let tFile = entry.thumb?.file,
+               tFile.hasPrefix("thumbs/"),
+               !tFile.contains(".."),
+               tFile.components(separatedBy: "/").count == 2 {
+                let tURL = folderURL.appendingPathComponent(tFile)
+                if fm.fileExists(atPath: tURL.path) {
+                    thumbURLs[insID] = tURL
+                }
+            }
             if localCount > 0 {
                 photoCount += localCount
                 inscriptionsWithPhotos += 1
@@ -326,7 +350,7 @@ public actor InscriptionPhotoStore {
             remoteOnlyCount: remoteOnly,
             licences: licences.sorted()
         )
-        return (summary, firstLocal)
+        return (summary, firstLocal, thumbURLs)
     }
 }
 

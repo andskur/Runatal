@@ -155,7 +155,7 @@ public struct MoreSourcesView: View {
                 if let photoSummary, photoSummary.photoCount > 0 {
                     SectionCard(title: "Inscription photos") {
                         VStack(alignment: .leading, spacing: WurdaSpace.s2) {
-                            Text("\(InscriptionsFormatting.formatCount(photoSummary.photoCount)) photos of \(InscriptionsFormatting.formatCount(photoSummary.inscriptionsWithPhotosCount)) inscriptions.")
+                            Text("\(InscriptionsFormatting.formatCount(photoSummary.photoCount)) bundled photos of \(InscriptionsFormatting.formatCount(photoSummary.inscriptionsWithPhotosCount)) inscriptions, plus \(InscriptionsFormatting.formatCount(photoSummary.remoteOnlyCount)) Wikimedia-only links.")
                                 .font(WurdaTypography.body)
                                 .foregroundStyle(WurdaColor.textPrimary)
                             if !photoSummary.licences.isEmpty {
@@ -163,7 +163,7 @@ public struct MoreSourcesView: View {
                                     .font(WurdaTypography.small)
                                     .foregroundStyle(WurdaColor.textSecondary)
                             }
-                            Text("All bundled photos and drawings are resized to at most 800 px and stored offline as AVIF inside this app on iPhone, iPad, and Mac. No photos are loaded from a network. Each page shows the creator, institution, licence, changes, and source.")
+                            Text("All bundled photos and drawings are resized to at most 800 px (with 160 px list thumbnails) and stored offline as AVIF inside this app on iPhone, iPad, and Mac. No photos are loaded from a network. Each page shows the creator, institution, licence, changes, and source.")
                                 .font(WurdaTypography.small)
                                 .foregroundStyle(WurdaColor.textMuted)
                             if let url = URL(string: "https://pub.raa.se/") {
@@ -184,14 +184,20 @@ public struct MoreSourcesView: View {
                                     .foregroundStyle(WurdaColor.accent)
                                     .multilineTextAlignment(.leading)
                             }
+                            if let url = URL(string: "https://www.khm.uio.no/") {
+                                Link("Museum of Cultural History, University of Oslo (Kulturhistorisk museum, UiO)", destination: url)
+                                    .font(WurdaTypography.label)
+                                    .foregroundStyle(WurdaColor.accent)
+                                    .multilineTextAlignment(.leading)
+                            }
                             if let url = URL(string: "https://commons.wikimedia.org/") {
                                 Link("Wikimedia Commons", destination: url)
                                     .font(WurdaTypography.label)
                                     .foregroundStyle(WurdaColor.accent)
                                     .multilineTextAlignment(.leading)
                             }
-                            if let url = URL(string: "https://github.com/andskur/wurda-inscriptions/releases/tag/photos-2026.12.25-5") {
-                                Link("Photo collection (photos-2026.12.25-5)", destination: url)
+                            if let url = URL(string: "https://github.com/andskur/wurda-inscriptions/releases/tag/photos-2026.12.28-2") {
+                                Link("Photo collection (photos-2026.12.28-2)", destination: url)
                                     .font(WurdaTypography.label)
                                     .foregroundStyle(WurdaColor.accent)
                                     .multilineTextAlignment(.leading)
@@ -276,7 +282,7 @@ public struct MoreSourcesView: View {
                 }
                 SectionCard(title: "App code and libraries") {
                     VStack(alignment: .leading, spacing: WurdaSpace.s2) {
-                        Text("Photo scripts, store, views, and rune completeness checks are adapted from wurda-dictionary-ui 1.1.0 (MIT License).")
+                        Text("Photo scripts, store, and viewer are adapted from wurda-dictionary-ui 2.0.0 (MIT License).")
                             .font(WurdaTypography.small)
                             .foregroundStyle(WurdaColor.textSecondary)
                         Text("Copyright (c) 2026 Wurda contributors.")

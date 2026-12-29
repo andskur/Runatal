@@ -466,7 +466,11 @@ public struct InscriptionsView: View {
     private func inscriptionRow(_ item: IndexedInscription, isSelected: Bool) -> some View {
         HStack(alignment: .center, spacing: WurdaSpace.s3) {
             #if !os(watchOS)
-            InscriptionRowThumbnailView(fileURL: item.thumbnailURL, size: 60)
+            InscriptionRowThumbnailView(
+                fileURL: item.thumbnailURL,
+                placeholderKind: item.placeholderKind,
+                size: 60
+            )
             #endif
 
             VStack(alignment: .leading, spacing: 2) {
@@ -484,7 +488,7 @@ public struct InscriptionsView: View {
 
                 if let runeBlock = activeRuneBlock,
                    let target = runeBlock.char, !target.isEmpty,
-                   let runes = item.summary.runes, !runes.isEmpty {
+                   let runes = item.runesText, !runes.isEmpty {
                     let attr = RuneSnippetFormatter.highlightedSnippet(
                         runes: runes,
                         targetChar: target,
@@ -498,10 +502,10 @@ public struct InscriptionsView: View {
                         )
                         .foregroundStyle(WurdaColor.textPrimary)
                         .lineLimit(1)
-                } else if item.rowRunesLine.isRunes {
+                } else if let runes = item.runesText, !runes.isEmpty {
                     let glyph = item.isStaveless
-                        ? StavelessFont.displayText(item.rowRunesLine.text)
-                        : item.rowRunesLine.text
+                        ? StavelessFont.displayText(runes)
+                        : runes
                     Text(glyph)
                         .runatalRunicFont(
                             scriptId: item.isStaveless ? "younger-futhark.staveless" : "elder-futhark",
@@ -510,11 +514,19 @@ public struct InscriptionsView: View {
                         )
                         .foregroundStyle(WurdaColor.textPrimary)
                         .lineLimit(1)
-                } else if !item.rowRunesLine.text.isEmpty {
-                    Text(item.rowRunesLine.text)
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.textSecondary)
-                        .lineLimit(1)
+                } else {
+                    if !item.cleanTransliteration.isEmpty {
+                        Text(item.cleanTransliteration)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                            .lineLimit(1)
+                    }
+                    if let reason = item.noRunesReason, !reason.isEmpty {
+                        Text(reason)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textMuted)
+                            .lineLimit(1)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -574,6 +586,7 @@ public struct InscriptionDetailView: View {
 
     @State private var inscription: InscriptionResult?
     @State private var photoContent: InscriptionPhotoContent = .none
+    @State private var photoLoaded = false
     @State private var loadError: String?
 
     public init(inscriptionId: String, showInlineTitle: Bool = false) {
@@ -647,19 +660,45 @@ public struct InscriptionDetailView: View {
                 #endif
         }
 
-        // Photo first when bundled locally
+        // Photo (or quiet default drawing) first
         #if !os(watchOS)
-        if case .photos(let items) = photoContent, !items.isEmpty {
+        let placeholderKind = InscriptionPlaceholderKind.classify(
+            objectTypeEn: ins.object.objectTypeEn,
+            materialEn: ins.object.materialEn,
+            materialTypeEn: ins.object.materialTypeEn
+        )
+        switch photoContent {
+        case .photos(let items) where !items.isEmpty:
             InscriptionHeroPhotoView(
                 signum: ins.signum,
                 photos: items,
                 maxImageHeight: 360,
                 availableWidth: availableWidth
             )
+        case .linkOnly(let link):
+            VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                InscriptionPlaceholderBannerView(kind: placeholderKind, height: 150)
+                Text(InscriptionHeroPhotoView.underlinedLinks(InscriptionPhotoCaptionBuilder.linkNotice(for: link)))
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+                    .tint(WurdaColor.accent)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        case .none where photoLoaded:
+            VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                InscriptionPlaceholderBannerView(kind: placeholderKind, height: 150)
+                Text("We have no open photo of this find.")
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        default:
+            EmptyView()
         }
         #endif
 
-        // Dark rune hero panel with completeness check
+        // Dark rune hero panel (always shows engine runes or transliteration + reason)
         runeHeroPanel(ins)
 
         // English translation card right under runes (matching inscription.png)
@@ -701,77 +740,80 @@ public struct InscriptionDetailView: View {
         // Object / place / date details
         detailsCard(ins)
 
-        // External link card for archive links or Wikimedia-only photos
-        #if !os(watchOS)
-        if case .linkOnly(let link) = photoContent {
-            SectionCard(title: "Photos") {
-                Text(InscriptionHeroPhotoView.underlinedLinks(InscriptionPhotoCaptionBuilder.linkNotice(for: link)))
-                    .font(WurdaTypography.body)
-                    .foregroundStyle(WurdaColor.textSecondary)
-                    .tint(WurdaColor.accent)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .textSelection(.enabled)
-            }
-        }
-        #endif
-
         // Source attribution
         sourcesCard(ins)
     }
 
     private func runeHeroPanel(_ ins: InscriptionResult) -> some View {
         let cleanTranslit = InscriptionsFormatting.cleanRundataText(ins.transliteration)
-        let display = InscriptionRuneCompleteness.displayLine(
-            transliteration: ins.transliteration,
-            runes: ins.runes,
-            fallbackTransliteration: cleanTranslit
-        )
+        let trimmedRunes = ins.runes?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasRunes = (trimmedRunes?.isEmpty == false)
+        let trimmedNote = ins.runesNote?.trimmingCharacters(in: .whitespacesAndNewlines)
         let isStaveless = ins.runeVariant?.contains(where: { $0.contains("staveless") }) == true
-        let shownText = (display.isRunes && isStaveless)
-            ? StavelessFont.displayText(display.text)
-            : display.text
+        let shownText: String = {
+            if hasRunes, let runes = trimmedRunes {
+                return isStaveless ? StavelessFont.displayText(runes) : runes
+            }
+            return cleanTranslit
+        }()
 
         return VStack(alignment: .leading, spacing: WurdaSpace.s2) {
-            if !shownText.isEmpty {
-                if display.isRunes {
-                    Text(shownText)
-                        .runatalRunicFont(
-                            scriptId: isStaveless ? "younger-futhark.staveless" : "elder-futhark",
-                            baseSize: 26,
-                            relativeTo: .title2
-                        )
-                        .foregroundStyle(WurdaColor.runePanelFg)
-                        #if !os(watchOS)
-                        .textSelection(.enabled)
-                        #endif
-                } else {
-                    Text(shownText)
-                        .font(WurdaTypography.lemmaList)
-                        .foregroundStyle(WurdaColor.runePanelFg)
+            VStack(alignment: .leading, spacing: WurdaSpace.s2) {
+                if !shownText.isEmpty {
+                    if hasRunes {
+                        Text(shownText)
+                            .runatalRunicFont(
+                                scriptId: isStaveless ? "younger-futhark.staveless" : "elder-futhark",
+                                baseSize: 26,
+                                relativeTo: .title2
+                            )
+                            .foregroundStyle(WurdaColor.runePanelFg)
+                            #if !os(watchOS)
+                            .textSelection(.enabled)
+                            #endif
+                    } else {
+                        Text(shownText)
+                            .font(WurdaTypography.lemmaList)
+                            .foregroundStyle(WurdaColor.runePanelFg)
+                            #if !os(watchOS)
+                            .textSelection(.enabled)
+                            #endif
+                    }
+                }
+
+                if !hasRunes {
+                    Text(InscriptionsFormatting.formatNoRunesReason(ins.runesReason))
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.runePanelMeta)
+                        .fixedSize(horizontal: false, vertical: true)
                         #if !os(watchOS)
                         .textSelection(.enabled)
                         #endif
                 }
-            }
 
-            if let proposed = InscriptionsFormatting.proposedReadings[ins.id] {
-                Text("Proposed reading: \(proposed)")
-                    .font(WurdaTypography.small)
-                    .foregroundStyle(WurdaColor.runePanelMeta)
+                if let proposed = InscriptionsFormatting.proposedReadings[ins.id] {
+                    Text("Proposed reading: \(proposed)")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.runePanelMeta)
+                }
             }
+            .padding(WurdaSpace.s5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(
+                RoundedRectangle(cornerRadius: WurdaRadius.card, style: .continuous)
+                    .fill(WurdaColor.runePanelBg)
+            )
 
-            if let notice = display.notice {
-                Text(notice)
+            if let note = trimmedNote, !note.isEmpty {
+                Text(note)
                     .font(WurdaTypography.small)
-                    .foregroundStyle(WurdaColor.runePanelMeta)
+                    .foregroundStyle(WurdaColor.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    #if !os(watchOS)
+                    .textSelection(.enabled)
+                    #endif
             }
         }
-        .padding(WurdaSpace.s5)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            RoundedRectangle(cornerRadius: WurdaRadius.card, style: .continuous)
-                .fill(WurdaColor.runePanelBg)
-        )
     }
 
     private func readingsCard(_ ins: InscriptionResult) -> some View {
@@ -1027,6 +1069,7 @@ public struct InscriptionDetailView: View {
         loadError = nil
         inscription = nil
         photoContent = .none
+        photoLoaded = false
         do {
             let loaded = try await store.loadInscriptionDetail(inscriptionId)
             guard !Task.isCancelled else { return }
@@ -1037,6 +1080,7 @@ public struct InscriptionDetailView: View {
             let resolvedPhotos = await store.photoStore.content(for: loaded.id)
             if !Task.isCancelled {
                 photoContent = resolvedPhotos
+                photoLoaded = true
             }
         } catch {
             if !Task.isCancelled {

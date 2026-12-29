@@ -239,11 +239,14 @@ public final class RunatalStore {
             self.photosLoaded = true
             self.photoLoadTask = nil
             // If inscriptions finished indexing before photos, attach thumbnail URLs now.
-            if !self.allInscriptions.isEmpty && !loadedStore.firstLocalPhotoURLByID.isEmpty {
-                let urls = loadedStore.firstLocalPhotoURLByID
+            if !self.allInscriptions.isEmpty && (!loadedStore.firstLocalPhotoURLByID.isEmpty || !loadedStore.thumbnailURLByID.isEmpty) {
+                let firstLocal = loadedStore.firstLocalPhotoURLByID
+                let thumbs = loadedStore.thumbnailURLByID
                 let updated = self.allInscriptions.map { item -> IndexedInscription in
-                    if let url = urls[item.id], item.thumbnailURL != url {
-                        return item.withThumbnailURL(url)
+                    let hasLocal = firstLocal[item.id] != nil
+                    let url = thumbs[item.id] ?? firstLocal[item.id]
+                    if item.thumbnailURL != url || item.hasPhoto != hasLocal {
+                        return item.withThumbnailURL(url, hasLocalPhoto: hasLocal)
                     }
                     return item
                 }
@@ -279,6 +282,7 @@ public final class RunatalStore {
             guard let self else { return }
             await self.ensurePhotosLoaded(bundle: bundle)
             let photoURLs = self.photoStore.firstLocalPhotoURLByID
+            let thumbURLs = self.photoStore.thumbnailURLByID
             let t0 = CFAbsoluteTimeGetCurrent()
             let outcome = await Task.detached(priority: .userInitiated) { () -> Result<([IndexedInscription], RuneInscriptionIndex, Double), Error> in
                 let i0 = CFAbsoluteTimeGetCurrent()
@@ -286,7 +290,8 @@ public final class RunatalStore {
                     let list = try wurda.inscriptions()
                     let indexed = InscriptionsCatalog.buildIndex(
                         from: list.inscriptions,
-                        firstLocalPhotoURLByID: photoURLs
+                        firstLocalPhotoURLByID: photoURLs,
+                        thumbnailURLByID: thumbURLs
                     )
                     let runeIdx = RuneInscriptionIndex.build(from: indexed)
                     let indexMs = (CFAbsoluteTimeGetCurrent() - i0) * 1000
@@ -340,7 +345,8 @@ public final class RunatalStore {
         let list = try engine.wurda.inscriptions()
         let indexed = InscriptionsCatalog.buildIndex(
             from: list.inscriptions,
-            firstLocalPhotoURLByID: loadedPhotoStore.firstLocalPhotoURLByID
+            firstLocalPhotoURLByID: loadedPhotoStore.firstLocalPhotoURLByID,
+            thumbnailURLByID: loadedPhotoStore.thumbnailURLByID
         )
         var map: [String: IndexedInscription] = [:]
         map.reserveCapacity(indexed.count)
@@ -453,7 +459,9 @@ public final class RunatalStore {
                         signum: indexed.signum,
                         displayTitle: title,
                         metadataLine: indexed.metadataLine,
-                        rowRunesLine: indexed.rowRunesLine,
+                        runesText: indexed.runesText,
+                        cleanTransliteration: indexed.cleanTransliteration,
+                        noRunesReason: indexed.noRunesReason,
                         isStaveless: indexed.isStaveless
                     )
                 )
@@ -784,11 +792,11 @@ public final class RunatalStore {
         for insID in referencedInscriptionIDs {
             guard let ins = try? wurda.inscription(insID) else { continue }
             let cleanTranslit = InscriptionsFormatting.cleanRundataText(ins.transliteration)
-            let line = InscriptionRuneCompleteness.displayLine(
-                transliteration: ins.transliteration,
-                runes: ins.runes,
-                fallbackTransliteration: cleanTranslit
-            )
+            let trimmedRunes = ins.runes?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let runesText = (trimmedRunes?.isEmpty == false) ? trimmedRunes : nil
+            let noRunesReason = runesText == nil
+                ? InscriptionsFormatting.formatNoRunesReason(ins.runesReason)
+                : nil
             let metadata = InscriptionsFormatting.displayMetadataLine(
                 signum: ins.signum,
                 objectTypeEn: ins.object.objectTypeEn,
@@ -802,7 +810,9 @@ public final class RunatalStore {
                 signum: ins.signum,
                 displayTitle: title,
                 metadataLine: metadata,
-                rowRunesLine: line,
+                runesText: runesText,
+                cleanTransliteration: cleanTranslit,
+                noRunesReason: noRunesReason,
                 isStaveless: ins.runeVariant?.contains(where: { $0.contains("staveless") }) == true
             )
         }

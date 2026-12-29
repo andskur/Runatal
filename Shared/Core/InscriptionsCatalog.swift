@@ -528,6 +528,24 @@ public enum InscriptionsFormatting {
         return first.uppercased() + text.dropFirst()
     }
 
+    private static let noRunesReasons: [String: String] = [
+        "contains_latin_letters": "Carved in Latin letters.",
+        "frisian_or_non_elder_futhark_runes": "Uses runes outside the Elder Futhark.",
+        "letter_without_rune": "The reading has a letter with no known rune.",
+        "no_certain_runes": "No rune is read with certainty.",
+        "rune_shapes_disputed": "The rune shapes are disputed.",
+    ]
+
+    /// Formats an engine `runes_reason` code as a plain-English explanation.
+    /// Wording matches `wurda-dictionary-ui` 2.0.0.
+    public static func formatNoRunesReason(_ reason: String?) -> String {
+        guard let trimmed = reason?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !trimmed.isEmpty else {
+            return "No readable runes."
+        }
+        return noRunesReasons[trimmed] ?? trimmed
+    }
+
     public static func displayMetadataLine(
         signum: String,
         objectTypeEn: String?,
@@ -556,6 +574,88 @@ public enum InscriptionsFormatting {
     }
 }
 
+/// Quiet default drawing category for inscriptions without a bundled photo.
+public enum InscriptionPlaceholderKind: String, Sendable, Equatable {
+    case stone
+    case woodBone
+    case metal
+    case other
+
+    public var assetName: String {
+        switch self {
+        case .stone: return "InscriptionPlaceholderStone"
+        case .woodBone: return "InscriptionPlaceholderWoodBone"
+        case .metal: return "InscriptionPlaceholderMetal"
+        case .other: return "InscriptionPlaceholderOther"
+        }
+    }
+
+    public static func classify(
+        objectTypeEn: String?,
+        materialEn: String? = nil,
+        materialTypeEn: String? = nil
+    ) -> InscriptionPlaceholderKind {
+        let obj = (objectTypeEn ?? "").lowercased()
+        let mat = (materialEn ?? "").lowercased()
+        let matType = (materialTypeEn ?? "").lowercased()
+        let combined = "\(obj) \(mat) \(matType)"
+
+        // Metal finds first (bracteates, coins, brooches, rings, weapons, fittings, etc.)
+        let metalKeywords = [
+            "bracteate", "coin", "brooch", "fibula", "ring", "amulet", "pendant",
+            "sword", "spear", "lance", "axe", "knife", "blade", "scramasax", "buckle",
+            "strap", "chape", "mount", "bell", "bronze", "silver", "gold", "iron",
+            "copper", "lead", "metal", "brass", "pewter", "tin", "plate", "casket",
+            "helmet", "arrow", "shield", "scabbard", "pommel", "hilt", "needle",
+            "pin", "bowl", "cup", "spoon", "weight", "seal", "token", "medallion",
+        ]
+        if metalKeywords.contains(where: { obj.contains($0) }) || ["gold", "silver", "bronze", "iron", "copper", "lead", "metal", "brass"].contains(where: { mat.contains($0) || matType.contains($0) }) {
+            // Distinguish bone/antler/wood/stone/slate objects whose description mentions a metal-like shape.
+            let nonMetalWords = ["bone", "antler", "wood", "stone", "slate"]
+            if !nonMetalWords.contains(where: { mat.contains($0) || obj.contains($0) }) {
+                return .metal
+            }
+        }
+
+        // Explicit stone materials win over generic object words such as "spindle whorl".
+        let stoneMaterialKeywords = [
+            "stone", "granite", "sandstone", "limestone", "soapstone", "slate", "marble",
+            "plaster", "masonry", "brick", "tile", "rock",
+        ]
+        if stoneMaterialKeywords.contains(where: { mat.contains($0) || matType.contains($0) }) {
+            return .stone
+        }
+
+        // Wood, bone, antler, horn, ivory, birchbark
+        let organicKeywords = [
+            "wood", "wooden", "stick", "staff", "bone", "antler", "horn", "ivory",
+            "comb", "handle", "timber", "log", "beam", "plank", "board", "door",
+            "chair", "bench", "chest", "box", "bucket", "birch", "bark", "skull",
+            "rib", "tooth", "whalebone", "spindle", "whorl", "weaving", "needle",
+            "tally", "cross of wood", "oar", "boat", "ship", "leather",
+            "wax", "amber", "jet",
+        ]
+        if organicKeywords.contains(where: { combined.contains($0) }) {
+            return .woodBone
+        }
+
+        // Stone finds
+        let stoneKeywords = [
+            "stone", "runestone", "boulder", "rock", "cliff", "slab", "grave",
+            "tomb", "coffin", "sarcophagus", "font", "baptismal", "pillar", "wall",
+            "plaster", "masonry", "granite", "sandstone", "limestone", "soapstone",
+            "slate", "marble", "cross", "monument", "lintel", "threshold", "arch",
+            "brick", "tile", "whetstone", "grindstone",
+            "memorial", "cairn", "altar", "church", "fragment",
+        ]
+        if stoneKeywords.contains(where: { combined.contains($0) }) {
+            return .stone
+        }
+
+        return .other
+    }
+}
+
 /// Precomputed list-row representation for fast scrolling and filtering across ~6,690 inscriptions.
 public struct IndexedInscription: Identifiable, Sendable {
     public let id: String
@@ -565,23 +665,29 @@ public struct IndexedInscription: Identifiable, Sendable {
     public let region: InscriptionRegionFilter
     public let hasPhoto: Bool
     public let thumbnailURL: URL?
+    public let placeholderKind: InscriptionPlaceholderKind
     public let metadataLine: String
-    public let rowRunesLine: InscriptionRuneCompleteness.DisplayLine
+    public let runesText: String?
+    public let cleanTransliteration: String
+    public let noRunesReason: String?
     public let isStaveless: Bool
     public let searchHaystack: String
     public let summary: InscriptionSummary
 
-    public func withThumbnailURL(_ url: URL?) -> IndexedInscription {
+    public func withThumbnailURL(_ url: URL?, hasLocalPhoto: Bool? = nil) -> IndexedInscription {
         IndexedInscription(
             id: id,
             signum: signum,
             corpus: corpus,
             age: age,
             region: region,
-            hasPhoto: url != nil,
+            hasPhoto: hasLocalPhoto ?? (url != nil),
             thumbnailURL: url,
+            placeholderKind: placeholderKind,
             metadataLine: metadataLine,
-            rowRunesLine: rowRunesLine,
+            runesText: runesText,
+            cleanTransliteration: cleanTransliteration,
+            noRunesReason: noRunesReason,
             isStaveless: isStaveless,
             searchHaystack: searchHaystack,
             summary: summary
@@ -595,7 +701,9 @@ public struct RuneInscriptionLink: Identifiable, Sendable {
     public let signum: String
     public let displayTitle: String
     public let metadataLine: String
-    public let rowRunesLine: InscriptionRuneCompleteness.DisplayLine
+    public let runesText: String?
+    public let cleanTransliteration: String
+    public let noRunesReason: String?
     public let isStaveless: Bool
 }
 
@@ -612,7 +720,8 @@ public enum InscriptionsCatalog {
 
     public static func buildIndex(
         from summaries: [InscriptionSummary],
-        firstLocalPhotoURLByID: [String: URL] = [:]
+        firstLocalPhotoURLByID: [String: URL] = [:],
+        thumbnailURLByID: [String: URL] = [:]
     ) -> [IndexedInscription] {
         let english = Locale(identifier: "en")
         let sorted = summaries.sorted { a, b in
@@ -635,7 +744,9 @@ public enum InscriptionsCatalog {
             let corpus = recordCorpus(for: summary)
             let age = InscriptionAgeFilter.age(forCorpus: corpus)
             let region = InscriptionRegionFilter.region(corpus: corpus, countryCode: summary.findPlace.country)
-            let thumb = firstLocalPhotoURLByID[summary.id]
+            let hasLocalPhoto = firstLocalPhotoURLByID[summary.id] != nil
+            let thumb = thumbnailURLByID[summary.id] ?? firstLocalPhotoURLByID[summary.id]
+            let placeholderKind = InscriptionPlaceholderKind.classify(objectTypeEn: summary.objectTypeEn)
             let metadata = InscriptionsFormatting.displayMetadataLine(
                 signum: summary.signum,
                 objectTypeEn: summary.objectTypeEn,
@@ -643,11 +754,11 @@ public enum InscriptionsCatalog {
                 datingText: summary.dating.text
             )
             let cleanTranslit = InscriptionsFormatting.cleanRundataText(summary.transliteration)
-            let displayLine = InscriptionRuneCompleteness.displayLine(
-                transliteration: summary.transliteration,
-                runes: summary.runes,
-                fallbackTransliteration: cleanTranslit
-            )
+            let trimmedRunes = summary.runes?.trimmingCharacters(in: .whitespacesAndNewlines)
+            let runesText = (trimmedRunes?.isEmpty == false) ? trimmedRunes : nil
+            let noRunesReason = runesText == nil
+                ? InscriptionsFormatting.formatNoRunesReason(summary.runesReason)
+                : nil
             let isStaveless = summary.runeVariant?.contains(where: { $0.contains("staveless") }) == true
 
             let place = InscriptionsFormatting.formatSummaryFindPlace(signum: summary.signum, findPlace: summary.findPlace)
@@ -671,10 +782,13 @@ public enum InscriptionsCatalog {
                     corpus: corpus,
                     age: age,
                     region: region,
-                    hasPhoto: thumb != nil,
+                    hasPhoto: hasLocalPhoto,
                     thumbnailURL: thumb,
+                    placeholderKind: placeholderKind,
                     metadataLine: metadata,
-                    rowRunesLine: displayLine,
+                    runesText: runesText,
+                    cleanTransliteration: cleanTranslit,
+                    noRunesReason: noRunesReason,
                     isStaveless: isStaveless,
                     searchHaystack: haystack,
                     summary: summary
