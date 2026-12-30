@@ -17,12 +17,12 @@ public struct InscriptionsView: View {
     private struct FilterSignature: Equatable {
         let allCount: Int
         let enrichmentVersion: Int
+        let runeIndexVersion: Int
         let query: String
         let age: InscriptionAgeFilter
         let region: InscriptionRegionFilter
         let withPhotoOnly: Bool
         let runeFilterId: String?
-        let runeCounts: [String: Int]
     }
 
     @State private var filtered: [IndexedInscription] = []
@@ -184,7 +184,7 @@ public struct InscriptionsView: View {
         .onChange(of: runeFilterId) { _, _ in
             recomputeFilter()
         }
-        .onChange(of: store.runeInscriptionIndex.totalCountByScript) { _, _ in
+        .onChange(of: store.runeIndexVersion) { _, _ in
             recomputeFilter()
         }
         .sheet(isPresented: $showRunePickerSheet) {
@@ -577,12 +577,12 @@ public struct InscriptionsView: View {
         FilterSignature(
             allCount: store.allInscriptions.count,
             enrichmentVersion: store.placeholderEnrichmentVersion,
+            runeIndexVersion: store.runeIndexVersion,
             query: queryValue,
             age: activeRuneBlock != nil ? .all : selectedAge,
             region: selectedRegion,
             withPhotoOnly: withPhotoOnly,
-            runeFilterId: runeFilterId,
-            runeCounts: store.runeInscriptionIndex.totalCountByScript
+            runeFilterId: runeFilterId
         )
     }
 
