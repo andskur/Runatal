@@ -10,6 +10,9 @@ public struct RuneInscriptionIndex: Sendable {
         signCountsByInscriptionID: [:]
     )
 
+    /// Excluded from the three rune-page examples while remaining in "Show all" and the list.
+    private static let excludedFromExamples: Set<String> = ["n-b39"]
+
     /// Small curated priority list so representative finds lead when automated
     /// ranking would pick a less clear example (e.g. Ög 136 Rök stone for short-twig).
     private static let curatedPriority: [String: [String]] = [
@@ -70,7 +73,9 @@ public struct RuneInscriptionIndex: Sendable {
         let curated = Self.curatedPriority[block.letterId] ?? []
         let curatedRank: [String: Int] = Dictionary(uniqueKeysWithValues: curated.enumerated().map { ($1, $0) })
 
-        let items = ids.compactMap { inscriptionsById[$0] }
+        let items = ids
+            .filter { !Self.excludedFromExamples.contains($0) }
+            .compactMap { inscriptionsById[$0] }
         let sorted = items.sorted { a, b in
             let ca = curatedRank[a.id] ?? Int.max
             let cb = curatedRank[b.id] ?? Int.max
@@ -82,13 +87,23 @@ public struct RuneInscriptionIndex: Sendable {
             let bDamaged = Self.isDamaged(b.summary.runes)
             if aDamaged != bDamaged { return !aDamaged && bDamaged }
 
+            let aHasDash = Self.hasDash(a.summary.runes)
+            let bHasDash = Self.hasDash(b.summary.runes)
+            if aHasDash != bHasDash { return !aHasDash && bHasDash }
+
+            let aFewParens = Self.openParenthesisCount(a.summary.runes) <= 2
+            let bFewParens = Self.openParenthesisCount(b.summary.runes) <= 2
+            if aFewParens != bFewParens { return aFewParens && !bFewParens }
+
             let aLen = signCountsByInscriptionID[a.id] ?? Self.countRunicSigns(in: a.summary.runes ?? "")
             let bLen = signCountsByInscriptionID[b.id] ?? Self.countRunicSigns(in: b.summary.runes ?? "")
-            let aGoodLen = (6...45).contains(aLen)
-            let bGoodLen = (6...45).contains(bLen)
+            let aGoodLen = (10...60).contains(aLen)
+            let bGoodLen = (10...60).contains(bLen)
             if aGoodLen != bGoodLen { return aGoodLen && !bGoodLen }
 
-            if aLen != bLen { return aLen < bLen }
+            let aDist = abs(aLen - 30)
+            let bDist = abs(bLen - 30)
+            if aDist != bDist { return aDist < bDist }
             return a.id < b.id
         }
         return Array(sorted.prefix(limit))
@@ -181,6 +196,16 @@ public struct RuneInscriptionIndex: Sendable {
         return runes.contains("…") || runes.contains("...")
     }
 
+    public static func hasDash(_ runes: String?) -> Bool {
+        guard let runes else { return true }
+        return runes.contains("-")
+    }
+
+    public static func openParenthesisCount(_ runes: String?) -> Int {
+        guard let runes else { return Int.max }
+        return runes.reduce(0) { $0 + ($1 == "(" ? 1 : 0) }
+    }
+
     public static func countRunicSigns(in runes: String) -> Int {
         extractRunes(from: runes).count
     }
@@ -193,6 +218,8 @@ public struct RuneInscriptionIndex: Sendable {
             let item: IndexedInscription
             let scripts: [String]
             let isDamaged: Bool
+            let hasDash: Bool
+            let hasAtMostTwoOpenParens: Bool
             let signCount: Int
             let isGoodLen: Bool
             let normalDistinct: Set<Character>
@@ -220,8 +247,10 @@ public struct RuneInscriptionIndex: Sendable {
                     item: item,
                     scripts: scripts,
                     isDamaged: damaged,
+                    hasDash: Self.hasDash(runes),
+                    hasAtMostTwoOpenParens: Self.openParenthesisCount(runes) <= 2,
                     signCount: extracted.count,
-                    isGoodLen: (6...45).contains(extracted.count),
+                    isGoodLen: (10...60).contains(extracted.count),
                     normalDistinct: extracted.distinct
                 )
             )
@@ -230,8 +259,14 @@ public struct RuneInscriptionIndex: Sendable {
         prepared.sort { a, b in
             if a.item.hasPhoto != b.item.hasPhoto { return a.item.hasPhoto && !b.item.hasPhoto }
             if a.isDamaged != b.isDamaged { return !a.isDamaged && b.isDamaged }
+            if a.hasDash != b.hasDash { return !a.hasDash && b.hasDash }
+            if a.hasAtMostTwoOpenParens != b.hasAtMostTwoOpenParens {
+                return a.hasAtMostTwoOpenParens && !b.hasAtMostTwoOpenParens
+            }
             if a.isGoodLen != b.isGoodLen { return a.isGoodLen && !b.isGoodLen }
-            if a.signCount != b.signCount { return a.signCount < b.signCount }
+            let aDist = abs(a.signCount - 30)
+            let bDist = abs(b.signCount - 30)
+            if aDist != bDist { return aDist < bDist }
             return a.item.id < b.item.id
         }
 

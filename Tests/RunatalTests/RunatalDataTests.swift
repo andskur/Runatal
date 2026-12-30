@@ -929,11 +929,49 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertGreaterThan(angF, 15)
         XCTAssertEqual(slTotal, 17)
 
+        // Ranking helper checks: no "-", at most two "(", 10...60, closest to 30.
+        XCTAssertTrue(RuneInscriptionIndex.hasDash("ᚠ-ᚢ"))
+        XCTAssertFalse(RuneInscriptionIndex.hasDash("ᚠᚢᚦ"))
+        XCTAssertTrue(RuneInscriptionIndex.hasDash(nil))
+        XCTAssertEqual(RuneInscriptionIndex.openParenthesisCount("ᚠ(ᚢ)ᚦ(ᚨ)ᚱ(ᚲ)"), 3)
+        XCTAssertEqual(RuneInscriptionIndex.openParenthesisCount("ᚠ(ᚢ)ᚦ(ᚨ)"), 2)
+        XCTAssertEqual(RuneInscriptionIndex.openParenthesisCount(nil), Int.max)
+
         let stMadr = try XCTUnwrap(store.runeBlock(for: "yf-st.madr"))
         let examples = store.topInscriptions(for: stMadr, limit: 3)
-        XCTAssertTrue(examples.contains { $0.id == "og-136" }, "Expected Ög 136 in short-twig ᛙ examples, got \(examples.map(\.id))")
+        XCTAssertEqual(examples.first?.id, "og-136", "Expected Ög 136 pinned first in short-twig ᛙ examples, got \(examples.map(\.id))")
 
-        for lid in ["elder.fehu", "elder.pertho", "yf-st.madr", "yf-lb.madr", "med.fe", "fu.feoh"] {
+        // Expected top examples after the updated ranking rule.
+        let lbFe = try XCTUnwrap(store.runeBlock(for: "yf-lb.fe"))
+        XCTAssertEqual(store.topInscriptions(for: lbFe, limit: 3).map(\.signum), ["Sm 106", "U 795", "Vg 7"])
+
+        let elderFe = try XCTUnwrap(store.runeBlock(for: "elder.fehu"))
+        XCTAssertEqual(store.topInscriptions(for: elderFe, limit: 3).map(\.signum), ["Nä 10", "Ög 178", "U 877"])
+
+        let medFe = try XCTUnwrap(store.runeBlock(for: "med.fe"))
+        XCTAssertEqual(store.topInscriptions(for: medFe, limit: 3).first?.signum, "N 386")
+
+        // N B39 stays in the list and "Show all" index buckets, but is never in any rune's top 3 examples.
+        let nb39 = try XCTUnwrap(store.inscriptionsById["n-b39"])
+        let nb39Scripts = RuneInscriptionIndex.scripts(for: nb39.corpus, runeVariant: nb39.summary.runeVariant)
+        let nb39Runes = RuneInscriptionIndex.extractRunes(from: nb39.summary.runes ?? "").distinct
+        XCTAssertFalse(nb39Runes.isEmpty)
+        for scriptId in nb39Scripts {
+            for ch in nb39Runes {
+                XCTAssertTrue(
+                    idx.inscriptionIDs(scriptId: scriptId, runeChar: String(ch)).contains("n-b39"),
+                    "Expected n-b39 in Show all bucket for \(scriptId) \(ch)"
+                )
+            }
+        }
+        for (_, blk) in store.runeBlocksById {
+            XCTAssertFalse(
+                store.topInscriptions(for: blk, limit: 3).contains(where: { $0.id == "n-b39" }),
+                "n-b39 must not appear in top 3 examples for \(blk.letterId)"
+            )
+        }
+
+        for lid in ["elder.fehu", "elder.pertho", "yf-lb.fe", "yf-st.madr", "yf-lb.madr", "med.fe", "fu.feoh"] {
             if let blk = store.runeBlock(for: lid) {
                 let top = store.topInscriptions(for: blk, limit: 3).map { "\($0.signum)(photo=\($0.hasPhoto))" }
                 print("TOP3 \(lid) [total=\(store.inscriptionCount(for: blk))]: \(top.joined(separator: ", "))")
