@@ -1,13 +1,25 @@
-Runatal is a free, offline reference app and rune keyboard for historical runes, rune poems, and inscriptions.
+Runatal is a free app about historical runes. Look up any rune, read the old rune poems, write in runes, and browse 6,690 real inscriptions. It works offline.
 
-What is inside:
-- Runes: Browse Elder Futhark (24 runes), Younger Futhark (16 runes in long-branch, short-twig, and staveless forms), Medieval runes (29 runes), and Anglo-Saxon runes (31 runes). Each rune shows its name, sound, meanings and scholarly views, real inscriptions that use it, rune poems, kennings, and matching runes in other alphabets.
-- Rune poems: Read all five surviving rune poems (Old English, Norwegian, Icelandic, Swedish, and the Abecedarium Nordmannicum) with original text, English translation, and notes. Tap any rune beside a stanza to open its page. Read text and translation side by side on iPad and Mac.
-- Write: Turn Proto-Germanic, Old Norse (long-branch, short-twig, staveless, and medieval), and Old English words into runes, or read runes back into letters. Includes spelling notes and copy or share-as-image actions. Modern English words are not turned into runes.
-- Inscriptions: Browse and search 6,690 historical inscriptions from Scandinavia, continental Europe, and Anglo-Saxon England by place, number, rune, age, region, or finds with photos. Includes 2,723 offline photos of 2,666 finds (with museum and photographer credits, plus links to archives and drawings where no open photo is available). Swipe between photos and pinch or double-tap to zoom. Includes guided rune lessons on Bø church (N A104), Kylver stone (G 88), and Vadstena bracteate (Ög 178).
-- Rune keyboard (iPhone and iPad): Type Elder, Younger (long-branch and short-twig), Medieval, and Anglo-Saxon runes in any app. Show or hide Latin letter hints, and hold keys with a dot for alternate shapes. Works offline and never asks for full access.
-- Mac and Apple Watch: Includes a Mac app and a standalone Apple Watch app with all four alphabets.
+RUNES
+Four alphabets: Elder Futhark, Younger Futhark (long-branch, short-twig and staveless), Medieval runes and Anglo-Saxon runes. Each rune has a page with its name and sound, the poems about it, and inscriptions where you can see that exact rune. Most runes also have a meaning.
 
-Runatal is a historical reference. It does not offer divination or modern rune meanings.
+RUNE POEMS
+The Old English, Norwegian, Icelandic and Swedish rune poems and the Abecedarium Nordmannicum, all in full, with the original text and an English translation. Tap a rune in a poem to open its page.
 
-Everything works offline with no account, no ads, and no tracking. The download is about 141 MB on iPhone and iPad and 138 MB on Mac because the inscription photos are stored inside the app.
+WRITE
+Turn Proto-Germanic, Old Norse and Old English words into runes, and turn runes back into letters. Copy the result or share it as a picture.
+
+INSCRIPTIONS
+Runestones, bracteates, rune sticks and other finds from Scandinavia, the British Isles and the continent. Search by place, number or text, and filter by age, region or rune. 2,666 inscriptions have photos, each with its creator and licence.
+
+RUNE KEYBOARD
+Type runes in any app on iPhone and iPad. Hold a key for other forms of a rune. Show or hide the Latin letters. The keyboard has no network access and does not ask for full access.
+
+IPAD, MAC AND APPLE WATCH
+On iPad and Mac, lists and pages sit side by side. The Watch app has all four alphabets.
+
+Runatal is based on historical sources. It does not offer fortune-telling or modern rune meanings.
+
+No account, no ads, no tracking. The photos are stored in the app, so the download is about 140 MB.
+
+Some medieval inscriptions contain crude language.
