@@ -47,7 +47,8 @@ public struct MoreView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Runatal 2.0.0")
+                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.0.1"
+                    Text("Runatal \(version)")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
                     Text("Everything works offline. No account and no tracking.")

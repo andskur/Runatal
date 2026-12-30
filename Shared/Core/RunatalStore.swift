@@ -116,6 +116,7 @@ public final class RunatalStore {
     public var inscriptionsPhotoOnly: Bool = false
     public var inscriptionsRuneFilterId: String?
     public var placeholderEnrichmentVersion: Int = 0
+    public private(set) var runeIndexVersion: Int = 0
     public var poemDisplayModes: [String: PoemDisplayMode] = [:]
 
     #if DEBUG
@@ -260,6 +261,7 @@ public final class RunatalStore {
                     RuneInscriptionIndex.build(from: updated)
                 }.value
                 self.runeInscriptionIndex = rebuiltIndex
+                self.runeIndexVersion &+= 1
             }
             fputs(
                 String(
@@ -312,6 +314,7 @@ public final class RunatalStore {
                 }
                 self.inscriptionsById = map
                 self.runeInscriptionIndex = runeIdx
+                self.runeIndexVersion &+= 1
                 if self.selectedInscriptionId == nil {
                     self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
                 }
@@ -399,6 +402,7 @@ public final class RunatalStore {
         self.allInscriptions = indexed
         self.inscriptionsById = map
         self.runeInscriptionIndex = RuneInscriptionIndex.build(from: indexed)
+        self.runeIndexVersion &+= 1
         self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
         self.loadState = .ready
     }

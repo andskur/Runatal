@@ -14,6 +14,7 @@ public struct RuneDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copiedStaveless = false
     @State private var showAllPoems = false
+    @State private var loadedLetterId: String?
     public let block: RuneBlock
 
     public init(block: RuneBlock) {
@@ -63,7 +64,12 @@ public struct RuneDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .task(id: block.letterId) {
-            showAllPoems = false
+            if loadedLetterId != block.letterId {
+                if loadedLetterId != nil {
+                    showAllPoems = false
+                }
+                loadedLetterId = block.letterId
+            }
             await store.ensureInscriptionsLoaded()
         }
     }

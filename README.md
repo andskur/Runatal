@@ -11,6 +11,10 @@ Offline runic reference app and keyboard for iOS, iPadOS, macOS, and watchOS, bu
 - **Rune keyboard**: Standalone UIKit keyboard extension generated from `wurda-alphabet`, with no engine dependency, no bundled data packs, no photos, and no Open Access requirement.
 - **Apple Watch**: Companion app for browsing all four rune alphabets (with the staveless font) and reading rune details offline, with no inscriptions list and no photos.
 
+## Going back and screen state
+
+Going back returns to the exact same place, and a screen does not load again just because it comes back. `InscriptionDetailView` guards loading with `ScreenLoadGate` so returning keeps the loaded inscription and chosen photo, `InscriptionsView` skips filtering again when nothing changed, and `RuneDetailView` resets expanded poems only when the rune changes.
+
 ## Privacy
 
 Everything works offline with no account and no tracking. See [PrivacyPolicy.md](PrivacyPolicy.md).

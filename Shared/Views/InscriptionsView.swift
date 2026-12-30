@@ -14,7 +14,19 @@ public struct InscriptionsView: View {
     @State private var localPhotoOnly = false
     @State private var localRuneFilterId: String?
     @State private var showRunePickerSheet = false
+    private struct FilterSignature: Equatable {
+        let allCount: Int
+        let enrichmentVersion: Int
+        let runeIndexVersion: Int
+        let query: String
+        let age: InscriptionAgeFilter
+        let region: InscriptionRegionFilter
+        let withPhotoOnly: Bool
+        let runeFilterId: String?
+    }
+
     @State private var filtered: [IndexedInscription] = []
+    @State private var lastFilterSignature: FilterSignature?
     @State private var appliedDebugArgs = false
     @FocusState private var isSearchFocused: Bool
 
@@ -172,7 +184,7 @@ public struct InscriptionsView: View {
         .onChange(of: runeFilterId) { _, _ in
             recomputeFilter()
         }
-        .onChange(of: store.runeInscriptionIndex.totalCountByScript) { _, _ in
+        .onChange(of: store.runeIndexVersion) { _, _ in
             recomputeFilter()
         }
         .sheet(isPresented: $showRunePickerSheet) {
@@ -561,27 +573,50 @@ public struct InscriptionsView: View {
         return store.allInscriptions
     }
 
+    private func currentFilterSignature() -> FilterSignature {
+        FilterSignature(
+            allCount: store.allInscriptions.count,
+            enrichmentVersion: store.placeholderEnrichmentVersion,
+            runeIndexVersion: store.runeIndexVersion,
+            query: queryValue,
+            age: activeRuneBlock != nil ? .all : selectedAge,
+            region: selectedRegion,
+            withPhotoOnly: withPhotoOnly,
+            runeFilterId: runeFilterId
+        )
+    }
+
     private func recomputeFilterAsync() async {
+        let signature = currentFilterSignature()
+        if signature == lastFilterSignature {
+            return
+        }
         let items = baseItemsForFilter()
-        let q = queryValue
-        let age = activeRuneBlock != nil ? .all : selectedAge
-        let region = selectedRegion
-        let photoOnly = withPhotoOnly
+        let q = signature.query
+        let age = signature.age
+        let region = signature.region
+        let photoOnly = signature.withPhotoOnly
         let next = await Task.detached(priority: .userInitiated) {
             InscriptionsCatalog.filter(items, query: q, age: age, region: region, withPhotoOnly: photoOnly)
         }.value
         guard !Task.isCancelled else { return }
+        lastFilterSignature = signature
         applyFiltered(next)
     }
 
     private func recomputeFilter() {
+        let signature = currentFilterSignature()
+        if signature == lastFilterSignature {
+            return
+        }
         let next = InscriptionsCatalog.filter(
             baseItemsForFilter(),
-            query: queryValue,
-            age: activeRuneBlock != nil ? .all : selectedAge,
-            region: selectedRegion,
-            withPhotoOnly: withPhotoOnly
+            query: signature.query,
+            age: signature.age,
+            region: signature.region,
+            withPhotoOnly: signature.withPhotoOnly
         )
+        lastFilterSignature = signature
         applyFiltered(next)
     }
 
@@ -603,6 +638,7 @@ public struct InscriptionDetailView: View {
     @State private var inscription: InscriptionResult?
     @State private var photoContent: InscriptionPhotoContent = .none
     @State private var photoLoaded = false
+    @State private var loadGate = ScreenLoadGate<String>()
     @State private var loadError: String?
 
     public init(inscriptionId: String, showInlineTitle: Bool = false) {
@@ -1082,10 +1118,15 @@ public struct InscriptionDetailView: View {
     }
 
     private func load() async {
+        guard loadGate.shouldLoad(for: inscriptionId) else {
+            return
+        }
         loadError = nil
-        inscription = nil
-        photoContent = .none
-        photoLoaded = false
+        if loadGate.shouldClearExistingContent(for: inscriptionId) {
+            inscription = nil
+            photoContent = .none
+            photoLoaded = false
+        }
         do {
             let loaded = try await store.loadInscriptionDetail(inscriptionId)
             guard !Task.isCancelled else { return }
@@ -1097,9 +1138,11 @@ public struct InscriptionDetailView: View {
             if !Task.isCancelled {
                 photoContent = resolvedPhotos
                 photoLoaded = true
+                loadGate.markLoaded(for: inscriptionId)
             }
         } catch {
             if !Task.isCancelled {
+                loadGate.markFailed(for: inscriptionId)
                 loadError = RunatalErrorFormatter.inscriptionDetailMessage(for: error)
             }
         }

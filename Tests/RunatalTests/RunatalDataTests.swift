@@ -1217,4 +1217,21 @@ final class RunatalDataTests: XCTestCase {
         let secondLift = engine.touchEnded(id: 11, at: CGPoint(x: uruz.frame.midX, y: uruz.frame.midY), layout: layout)
         XCTAssertEqual(secondLift, [.cancelHoldTimer, .insert("ᚢ")])
     }
+
+    func testScreenLoadGatePreservesLoadedKeyAndAllowsRetry() {
+        var gate = ScreenLoadGate<String>()
+        XCTAssertTrue(gate.shouldLoad(for: "dr-42"))
+        XCTAssertFalse(gate.shouldClearExistingContent(for: "dr-42"))
+
+        gate.markLoaded(for: "dr-42")
+        XCTAssertFalse(gate.shouldLoad(for: "dr-42"))
+        XCTAssertFalse(gate.shouldClearExistingContent(for: "dr-42"))
+
+        XCTAssertTrue(gate.shouldLoad(for: "g-88"))
+        XCTAssertTrue(gate.shouldClearExistingContent(for: "g-88"))
+
+        gate.markFailed(for: "dr-42")
+        XCTAssertTrue(gate.shouldLoad(for: "dr-42"))
+        XCTAssertFalse(gate.shouldClearExistingContent(for: "dr-42"))
+    }
 }
