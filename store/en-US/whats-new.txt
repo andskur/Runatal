@@ -1,15 +1,12 @@
-Runatal 2.0.0 is rebuilt from the ground up with sourced historical rune texts, poems, and inscriptions.
+Runatal has been rebuilt from the ground up.
 
-- This release is English only for now; the old translations and Russian version were removed so every text has a clear scholarly source, and other languages can return later.
-- Added Younger Futhark (long-branch, short-twig, and staveless), Medieval runes, and Anglo-Saxon runes alongside Elder Futhark, with meanings, real example inscriptions, rune poems, kennings, and links across alphabets.
-- Added all five surviving rune poems, including the Abecedarium Nordmannicum, with original text, English translations, and tappable runes beside every stanza.
-- Added Write to turn words into runes and read runes back into letters for Proto-Germanic, Old Norse, and Old English.
-- Added 6,690 historical inscriptions with search, filters, 2,723 offline photos of 2,666 finds, drawings where no photo is available, and guided rune lessons on Bø church (N A104), Kylver stone (G 88), and Vadstena bracteate (Ög 178).
-- Rebuilt the iPhone and iPad rune keyboard for Elder, Younger, Medieval, and Anglo-Saxon runes, with hold-to-pick alternate shapes, no full access needed, and no internet access.
-- Added a Mac app and updated the standalone Apple Watch app with all four alphabets.
+- Three more alphabets beside Elder Futhark: Younger Futhark (long-branch, short-twig and staveless), Medieval runes and Anglo-Saxon runes.
+- Five rune poems in full, with English translations. Tap a rune in a poem to open its page.
+- 6,690 inscriptions, 2,666 of them with photos.
+- Write: turn Proto-Germanic, Old Norse and Old English words into runes, and runes back into letters.
+- A new rune keyboard for iPhone and iPad. Hold a key for other forms, and show or hide the Latin letters.
+- New layouts for iPad, Mac and Apple Watch.
 
-Download size is about 141 MB on iPhone and iPad and 138 MB on Mac because the inscription photos are stored inside the app.
+Every rune text is new and names its source. The app is in English only for now, so the Russian version is gone.
 
-Requirements: iOS 17, iPadOS 17, macOS 14, or watchOS 27.
-
-When updating from 1.1.7, Runatal cleans up its old app files on first launch and keeps your rune keyboard turned on.
+The inscription photos are stored in the app, so the download is about 140 MB. Runatal now needs iOS 17, macOS 14 or watchOS 27.
