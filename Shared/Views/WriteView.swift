@@ -172,6 +172,12 @@ public struct WriteView: View {
                     preserveInputOnDirectionChange = true
                     direction = .read
                 }
+                if ProcessInfo.processInfo.arguments.contains("--write-focus") {
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .milliseconds(500))
+                        isInputFocused = true
+                    }
+                }
                 inputText = store.debugWriteText ?? debugLang.sampleWord
                 store.debugWriteLanguage = nil
                 store.debugWriteText = nil

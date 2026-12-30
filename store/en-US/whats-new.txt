@@ -1,17 +1,15 @@
-Runatal 2.0.0 is a completely rebuilt app on Wurda.
+Runatal 2.0.0 is rebuilt from the ground up with sourced historical rune texts, poems, and inscriptions.
 
-What changed:
-- Replaced the old unattributed rune texts and translations with sourced, signed Wurda packs.
-- The old translations and Russian localization are removed for now. Version 2.0.0 is English only; the app uses a string catalog so translations can return later.
-- Added Younger Futhark (long-branch, short-twig, and staveless), Medieval runes, and Anglo-Saxon runes alongside Elder Futhark, with a Meaning card on every rune, inscriptions containing that exact sign (including short-twig), linked rune poems across alphabets, kennings, and cross-alphabet links.
-- Added all five rune poems, including the Abecedarium Nordmannicum, with original text, approved English translations, edition details, and tappable runes beside every stanza.
-- Added Write to convert between letters and runes for Proto-Germanic, Old Norse (long-branch, short-twig, staveless, and medieval), and Old English, with typing-form support, plain messages, and easy keyboard dismissal.
-- Added the full Inscriptions tab with 6,690 inscriptions across six signed packs, search, rune, age, region, and With photo filters, default drawings for finds without a photo, complete runes (or transliteration with reason), and 2,723 offline resized photos (2,666 inscriptions with photos, plus 6 Wikimedia-only links) with swipe, swipe-down, pinch, double-tap, and Mac trackpad gestures. Because the photos are stored inside the app, the bundle is about 138 MB on iOS and 137 MB on Mac.
-- Kept in-tab history so Back always returns to the exact previous page on iPhone, iPad, and Mac.
-- Kept the rune lessons on Bø church (N A104), Kylver stone (G 88), and Vadstena bracteate (Ög 178).
-- Rebuilt the iPhone and iPad rune keyboard in UIKit with Elder Futhark, Younger Futhark (long-branch and short-twig), Medieval runes, and Anglo-Saxon runes, native touch feedback, hold-and-slide alternate forms, no Open Access, and no network access.
-- Added a native Mac app (Apple silicon and Intel, sandboxed) and updated the standalone Apple Watch app with all four alphabets and the staveless font.
+- This release is English only for now; the old translations and Russian version were removed so every text has a clear scholarly source, and other languages can return later.
+- Added Younger Futhark (long-branch, short-twig, and staveless), Medieval runes, and Anglo-Saxon runes alongside Elder Futhark, with meanings, real example inscriptions, rune poems, kennings, and links across alphabets.
+- Added all five surviving rune poems, including the Abecedarium Nordmannicum, with original text, English translations, and tappable runes beside every stanza.
+- Added Write to turn words into runes and read runes back into letters for Proto-Germanic, Old Norse, and Old English.
+- Added 6,690 historical inscriptions with search, filters, 2,723 offline photos of 2,666 finds, drawings where no photo is available, and guided rune lessons on Bø church (N A104), Kylver stone (G 88), and Vadstena bracteate (Ög 178).
+- Rebuilt the iPhone and iPad rune keyboard for Elder, Younger, Medieval, and Anglo-Saxon runes, with hold-to-pick alternate shapes, no full access needed, and no internet access.
+- Added a Mac app and updated the standalone Apple Watch app with all four alphabets.
 
-System requirements: iOS 17, iPadOS 17, macOS 14, or watchOS 27.
+Download size is about 141 MB on iPhone and iPad and 138 MB on Mac because the inscription photos are stored inside the app.
 
-When updating from 1.1.7, Runatal automatically removes the old local database files on first launch. Your keyboard stays enabled because the bundle identifiers are unchanged.
+Requirements: iOS 17, iPadOS 17, macOS 14, or watchOS 27.
+
+When updating from 1.1.7, Runatal cleans up its old app files on first launch and keeps your rune keyboard turned on.
