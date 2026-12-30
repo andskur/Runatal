@@ -6,6 +6,7 @@ Runatal has been rebuilt from the ground up.
 - Write: turn Proto-Germanic, Old Norse and Old English words into runes, and runes back into letters.
 - A new rune keyboard for iPhone and iPad. Hold a key for other forms, and show or hide the Latin letters.
 - New layouts for iPad, Mac and Apple Watch.
+- Going back returns you to the same place in a list or page.
 
 Every rune text is new and names its source. The app is in English only for now, so the Russian version is gone.
 
