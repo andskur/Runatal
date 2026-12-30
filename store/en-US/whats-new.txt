@@ -9,4 +9,4 @@ Runatal has been rebuilt from the ground up.
 
 Every rune text is new and names its source. The app is in English only for now, so the Russian version is gone.
 
-The inscription photos are stored in the app, so the download is about 140 MB. Runatal now needs iOS 17, macOS 14 or watchOS 27.
+The inscription photos are stored in the app, so the download is about 125 MB. Runatal now needs iOS 17, macOS 14 or watchOS 27.
