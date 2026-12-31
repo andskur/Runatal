@@ -47,7 +47,7 @@ public struct MoreView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.0.2"
+                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.1.0"
                     Text("Runatal \(version)")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
@@ -149,6 +149,9 @@ public struct MoreSourcesView: View {
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                     Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities, CC BY-SA 4.0).")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
+                    Text("Map outline: Natural Earth (public domain). Places: Rundata (ODbL 1.0 and DbCL 1.0), and Wikidata (CC0) for towns and sites.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                     Text("Names starting with an asterisk (*), such as *fehu, are rebuilt by scholars from later rune names and related languages.")

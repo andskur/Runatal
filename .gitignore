@@ -15,6 +15,10 @@ xcuserdata/
 /LocalPackages/
 /Resources/Packs/
 /Resources/Photos/
+/Resources/Map/
+outline.json
+points.json
+facets.json
 *.wpk
 *.wpk.minisig
 *.avif

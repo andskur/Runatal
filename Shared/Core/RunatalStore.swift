@@ -1,6 +1,9 @@
 import Foundation
 import Observation
 import Wurda
+#if !os(watchOS)
+import WurdaMapUI
+#endif
 
 public enum AppTab: String, CaseIterable, Identifiable, Sendable {
     case runes
@@ -118,6 +121,15 @@ public final class RunatalStore {
     public var placeholderEnrichmentVersion: Int = 0
     public private(set) var runeIndexVersion: Int = 0
     public var poemDisplayModes: [String: PoemDisplayMode] = [:]
+
+    #if !os(watchOS)
+    public var mapState = RunatalInscriptionsMapState()
+    public private(set) var mapGeometryAndPoints: RunatalMapDataStore.GeometryAndPoints?
+    public private(set) var mapGeometryLoadFailed = false
+    public private(set) var mapFacets: InscriptionsFacetsFile?
+    private var mapFacetsLoadTask: Task<InscriptionsFacetsFile?, Never>?
+    private var mapGeometryLoadTask: Task<RunatalMapDataStore.GeometryAndPoints?, Never>?
+    #endif
 
     #if DEBUG
     public var debugWriteLanguage: WriteLanguage?
@@ -240,6 +252,82 @@ public final class RunatalStore {
     }
 
     #if !os(watchOS)
+    public func ensureMapFacetsLoaded(bundle: Bundle = .main) async -> InscriptionsFacetsFile? {
+        if let mapFacets { return mapFacets }
+        if let existing = mapFacetsLoadTask {
+            return await existing.value
+        }
+        let task = Task<InscriptionsFacetsFile?, Never> {
+            await Task.detached(priority: .userInitiated) {
+                RunatalMapDataStore.loadFacets(from: bundle, subdirectory: "Map")
+            }.value
+        }
+        mapFacetsLoadTask = task
+        let loaded = await task.value
+        mapFacetsLoadTask = nil
+        if let loaded {
+            self.mapFacets = loaded
+            self.mapState.updateFacets(loaded)
+        }
+        return loaded
+    }
+
+    public func ensureMapGeometryAndPointsLoaded(bundle: Bundle = .main) async -> RunatalMapDataStore.GeometryAndPoints? {
+        if let mapGeometryAndPoints { return mapGeometryAndPoints }
+        if let existing = mapGeometryLoadTask {
+            return await existing.value
+        }
+        let t0 = CFAbsoluteTimeGetCurrent()
+        let task = Task<RunatalMapDataStore.GeometryAndPoints?, Never> {
+            await Task.detached(priority: .userInitiated) {
+                RunatalMapDataStore.loadGeometryAndPoints(from: bundle, subdirectory: "Map")
+            }.value
+        }
+        mapGeometryLoadTask = task
+        let loaded = await task.value
+        mapGeometryLoadTask = nil
+        if let loaded {
+            self.mapGeometryAndPoints = loaded
+            self.mapGeometryLoadFailed = false
+            self.mapState.updatePoints(loaded.points)
+            let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
+            fputs(String(format: "PERF: map geometry+points ready in %.1f ms\n", ms), stderr)
+        } else {
+            self.mapGeometryLoadFailed = true
+        }
+        return loaded
+    }
+
+    public func openMapForInscription(id: String) {
+        selectedTab = .inscriptions
+        inscriptionsPath = []
+        mapState.requestOpenMapForInscription(id)
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            await self.ensureInscriptionsLoaded()
+            _ = await self.ensureMapFacetsLoaded()
+            _ = await self.ensureMapGeometryAndPointsLoaded()
+        }
+    }
+
+    public func setMapDataForTesting(
+        geometryAndPoints: RunatalMapDataStore.GeometryAndPoints?,
+        facets: InscriptionsFacetsFile?
+    ) {
+        self.mapGeometryAndPoints = geometryAndPoints
+        self.mapGeometryLoadFailed = (geometryAndPoints == nil)
+        self.mapFacets = facets
+        self.mapState.configure(
+            inscriptions: self.allInscriptions,
+            facets: facets,
+            photoIDs: Set(self.photoStore.firstLocalPhotoURLByID.keys),
+            points: geometryAndPoints?.points,
+            forceReindex: true
+        )
+    }
+    #endif
+
+    #if !os(watchOS)
     private func startPhotosLoad(bundle: Bundle) {
         guard !photosLoaded, photoLoadTask == nil else { return }
         photoLoadTask = Task { @MainActor [weak self] in
@@ -327,6 +415,12 @@ public final class RunatalStore {
                 self.inscriptionsById = map
                 self.runeInscriptionIndex = runeIdx
                 self.runeIndexVersion &+= 1
+                self.mapState.configure(
+                    inscriptions: indexed,
+                    facets: self.mapFacets,
+                    photoIDs: Set(photoURLs.keys),
+                    points: self.mapGeometryAndPoints?.points
+                )
                 if self.selectedInscriptionId == nil {
                     self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
                 }
@@ -364,6 +458,7 @@ public final class RunatalStore {
                         }
                         self.allInscriptions = updated
                         self.placeholderEnrichmentVersion &+= 1
+                        self.mapState.refreshItemsOnly(updated)
                     }
                 }
             case .failure(let error):
@@ -1071,6 +1166,15 @@ public final class RunatalStore {
             inscriptionsAge = age
             debugInscriptionsAge = age
         }
+        #if !os(watchOS)
+        if let viewRaw = value(after: "--inscriptions-view"), viewRaw == "map" {
+            mapState.setViewModeTransient(.map)
+        }
+        if let regionSlug = value(after: "--inscriptions-region"), !regionSlug.isEmpty {
+            mapState.filterState.regions = [regionSlug]
+            mapState.recomputeFiltered(bumpFit: true)
+        }
+        #endif
         if let sec = value(after: "--more-section") {
             selectedTab = .more
             debugMoreSection = sec

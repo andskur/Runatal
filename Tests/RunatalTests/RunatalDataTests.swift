@@ -1,6 +1,8 @@
 import CoreText
 import Foundation
 import Wurda
+import WurdaDesign
+import WurdaMapUI
 import XCTest
 
 final class RunatalDataTests: XCTestCase {
@@ -1436,5 +1438,127 @@ final class RunatalDataTests: XCTestCase {
                 XCTAssertFalse(BindruneHelper.hasBindrune(r), "staveless find \(item.id) must not contain ZWJ")
             }
         }
+    }
+
+    @MainActor
+    func testBundledMapDataCountsEasternEuropeRuneFilterNearbyAndSpeed() throws {
+        guard let mapDir = ProcessInfo.processInfo.environment["RUNATAL_MAP_DIR"] else {
+            if ProcessInfo.processInfo.environment["CI"] != nil {
+                XCTFail("RUNATAL_MAP_DIR must be set in CI")
+            }
+            throw XCTSkip("RUNATAL_MAP_DIR not set")
+        }
+        let store = try Self.makeStore(withPhotos: true)
+        let mapURL = URL(fileURLWithPath: mapDir)
+
+        // 1. Measure first open (outline + points + facets load + prepare + spot clustering).
+        let openStart = CFAbsoluteTimeGetCurrent()
+        let gp = try XCTUnwrap(RunatalMapDataStore.loadGeometryAndPoints(fromFolder: mapURL))
+        let facets = try XCTUnwrap(RunatalMapDataStore.loadFacets(fromFolder: mapURL))
+        store.setMapDataForTesting(geometryAndPoints: gp, facets: facets)
+        let openMs = (CFAbsoluteTimeGetCurrent() - openStart) * 1000
+        print(String(format: "RUNATAL_MAP_PERF firstOpen=%.1fms spots=%d", openMs, store.mapState.spots.count))
+        XCTAssertLessThan(openMs, 500.0, "First opening of map with 6,690 finds should take under 500 ms (got \(openMs) ms)")
+
+        // 2. Exact corpus counts: 6,690 total, 6,422 mapped, 268 unmapped.
+        XCTAssertEqual(store.allInscriptions.count, 6690)
+        XCTAssertEqual(store.mapState.pointsByID.count, 6422)
+        XCTAssertEqual(store.mapState.unmappedInscriptions.count, 268)
+        XCTAssertEqual(WurdaMapCopy.missingFromMap(0), "0 finds are not on the map, because we don't know exactly where they were found.")
+        XCTAssertEqual(WurdaMapCopy.missingFromMap(1), "1 find is not on the map, because we don't know exactly where it was found.")
+        XCTAssertEqual(WurdaMapCopy.missingFromMap(268), "268 finds are not on the map, because we don't know exactly where they were found.")
+
+        // 3. Eastern Europe returns 13 finds, including Staraja Ladoga and Novgorod.
+        let filterStart = CFAbsoluteTimeGetCurrent()
+        var eastState = InscriptionsFilterState()
+        eastState.regions = ["eastern-europe"]
+        let eastResult = InscriptionsFilterEngine.evaluate(
+            prepared: store.mapState.preparedInscriptions,
+            state: eastState
+        )
+        let filterMs = (CFAbsoluteTimeGetCurrent() - filterStart) * 1000
+        print(String(format: "RUNATAL_MAP_PERF filterEval=%.1fms easternEurope=%d", filterMs, eastResult.filtered.count))
+        XCTAssertLessThan(filterMs, 100.0, "Filter evaluation should complete within 100 ms (got \(filterMs) ms)")
+        XCTAssertEqual(eastResult.filtered.count, 13, "Expected 13 Eastern Europe finds")
+        let eastPlaces = eastResult.filtered.compactMap { $0.findPlace.place?.lowercased() }.joined(separator: " | ")
+        XCTAssertTrue(eastPlaces.contains("ladoga") || eastResult.filtered.contains(where: { ($0.findPlace.parish ?? "").lowercased().contains("ladoga") }), "Expected Staraja Ladoga in Eastern Europe finds: \(eastPlaces)")
+        XCTAssertTrue(eastPlaces.contains("novgorod") || eastResult.filtered.contains(where: { ($0.findPlace.parish ?? "").lowercased().contains("novgorod") }), "Expected Novgorod in Eastern Europe finds: \(eastPlaces)")
+
+        // 4. Region second level (Sweden -> Uppland narrows to Uppland).
+        var swedenState = InscriptionsFilterState()
+        swedenState.regions = ["sweden/uppland"]
+        let uppland = InscriptionsFilterEngine.evaluate(
+            prepared: store.mapState.preparedInscriptions,
+            state: swedenState
+        )
+        XCTAssertGreaterThan(uppland.filtered.count, 1000)
+
+        // 5. Rune filter works on the map state.
+        let elderFehu = try XCTUnwrap(store.runeBlock(for: "elder.fehu"))
+        let fehuIDs = Set(store.runeInscriptionIndex.inscriptionIDs(scriptId: elderFehu.scriptId, runeChar: elderFehu.char ?? ""))
+        store.mapState.setRuneFilter(id: elderFehu.letterId, inscriptionIDs: fehuIDs)
+        XCTAssertEqual(store.mapState.filteredInscriptions.count, fehuIDs.count)
+        XCTAssertGreaterThan(store.mapState.spots.count, 10)
+        store.mapState.clearAllFiltersAndSearch()
+
+        // 6. Nearby lookup on DR 42 returns 4 mapped neighbours excluding dr-42.
+        let dr42 = try XCTUnwrap(store.inscriptionsById["dr-42"])
+        let dr42Pt = try XCTUnwrap(store.mapState.pointsByID[dr42.id])
+        let others = store.allInscriptions.filter { $0.id != "dr-42" }.compactMap { store.mapState.inputsByID[$0.id] }
+        let nearby = MapNearby.findNearby(
+            selfId: "dr-42",
+            selfPoint: dr42Pt,
+            candidates: others,
+            pointsById: store.mapState.pointsByID,
+            limit: 4
+        )
+        XCTAssertEqual(nearby.count, 4)
+        XCTAssertFalse(nearby.contains(where: { $0.inscription.id == "dr-42" }))
+
+        // 7. Measure 60-frame offscreen CoreGraphics canvas render timing across all 6,422 mapped spots.
+        let w = 390, h = 640
+        let cs = CGColorSpaceCreateDeviceRGB()
+        let ctx = try XCTUnwrap(CGContext(
+            data: nil,
+            width: w * 2,
+            height: h * 2,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: cs,
+            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ))
+        ctx.scaleBy(x: 2, y: 2)
+        let palette = WurdaMapPalette.resolve(isDark: false, accent: .red)
+        let baseCache = MapBaseLayerCache()
+        let spots = store.mapState.spots
+        let baseCam = MapProjection.fitBoundsToCamera(
+            bounds: MapProjection.defaultNordicBounds,
+            width: Double(w),
+            height: Double(h),
+            paddingPx: 20,
+            minSpan: 260,
+            maxZoom: 24,
+            minZoom: 0.08
+        )
+        // Warm cache (frame 0).
+        MapCanvasRenderer.render(
+            in: ctx, width: Double(w), height: Double(h), scale: 2,
+            geometry: gp.geometry, spots: spots, camera: baseCam, palette: palette,
+            selectedSpotKey: nil, highlightedSpotKey: nil, hoveredSpotKey: nil,
+            excludedRects: [], isMini: false, baseCache: baseCache
+        )
+        let renderStart = CFAbsoluteTimeGetCurrent()
+        for i in 0..<60 {
+            let shifted = MapCamera(cx: baseCam.cx + Double(i) * 1.5, cy: baseCam.cy - Double(i) * 0.5, zoom: baseCam.zoom)
+            MapCanvasRenderer.render(
+                in: ctx, width: Double(w), height: Double(h), scale: 2,
+                geometry: gp.geometry, spots: spots, camera: shifted, palette: palette,
+                selectedSpotKey: nil, highlightedSpotKey: nil, hoveredSpotKey: nil,
+                excludedRects: [], isMini: false, baseCache: baseCache
+            )
+        }
+        let renderMs = (CFAbsoluteTimeGetCurrent() - renderStart) * 1000
+        let avgMs = renderMs / 60.0
+        print(String(format: "RUNATAL_MAP_PERF pan60Frames=%.1fms avgFrame=%.2fms impliedFPS=%.1f", renderMs, avgMs, 1000.0 / max(avgMs, 0.01)))
     }
 }

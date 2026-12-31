@@ -70,6 +70,13 @@ jobs:
             exit 1
           fi
 
+      - name: Check no generated map files are committed
+        run: |
+          if git ls-files | grep -E '(^|/)Resources/Map/|(^|/)(outline|points|facets)\.json$'; then
+            echo "::error::Generated map data files must never be committed." >&2
+            exit 1
+          fi
+
       - name: Check generated keyboard tables match wurda-alphabet
         run: |
           git clone --depth 1 --branch "${WURDA_ALPHABET_TAG}" https://github.com/andskur/wurda-alphabet.git /tmp/wa
@@ -99,10 +106,14 @@ jobs:
         if: steps.photos-cache.outputs.cache-hit != 'true'
         run: ./scripts/fetch-photos.sh
 
+      - name: Fetch and verify offline map data
+        run: ./scripts/fetch-map-data.sh
+
       - name: Run macOS unit tests
         env:
           TEST_RUNNER_RUNATAL_PACKS_DIR: ${{ github.workspace }}/Resources/Packs
           TEST_RUNNER_RUNATAL_PHOTOS_DIR: ${{ github.workspace }}/Resources/Photos
+          TEST_RUNNER_RUNATAL_MAP_DIR: ${{ github.workspace }}/Resources/Map
         run: |
           xcodebuild test -project Runatal.xcodeproj -scheme RunatalMac -destination "platform=macOS" CODE_SIGNING_ALLOWED=NO
 
@@ -115,6 +126,9 @@ jobs:
           lipo -info "${APP}/Contents/MacOS/Runatal" | grep -q 'x86_64'
           test -f "${APP}/Contents/Resources/PrivacyInfo.xcprivacy"
           test -f "${APP}/Contents/Resources/Photos/photos.json"
+          test -f "${APP}/Contents/Resources/Map/outline.json"
+          test -f "${APP}/Contents/Resources/Map/points.json"
+          test -f "${APP}/Contents/Resources/Map/facets.json"
           ls "${APP}/Contents/Resources/Packs/"*.wpk
           if grep -q 'com.apple.security.network' Platforms/macOS/RunatalMac.entitlements; then
             echo "::error::macOS app must not request network entitlements." >&2
@@ -146,18 +160,40 @@ jobs:
         if: steps.photos-cache.outputs.cache-hit != 'true'
         run: ./scripts/fetch-photos.sh
 
+      - name: Fetch and verify offline map data
+        run: ./scripts/fetch-map-data.sh
+
       - name: Build generic iOS device target with embedded Keyboard and Watch app
         run: |
           DERIVED="$(mktemp -d)"
           xcodebuild build -project Runatal.xcodeproj -scheme Runatal -destination "generic/platform=iOS" -derivedDataPath "${DERIVED}" CODE_SIGNING_ALLOWED=NO
           APP="${DERIVED}/Build/Products/Debug-iphoneos/Runatal.app"
           test -f "${APP}/Photos/photos.json"
+          test -f "${APP}/Map/outline.json"
+          test -f "${APP}/Map/points.json"
+          test -f "${APP}/Map/facets.json"
           if [[ -e "${APP}/Watch/RunatalWatch.app/Photos" ]]; then
             echo "::error::Watch app must not contain inscription photos." >&2
             exit 1
           fi
+          if [[ -e "${APP}/Watch/RunatalWatch.app/Map" || -e "${APP}/Watch/RunatalWatch.app/outline.json" || -e "${APP}/Watch/RunatalWatch.app/points.json" || -e "${APP}/Watch/RunatalWatch.app/facets.json" ]]; then
+            echo "::error::Watch app must not contain map data." >&2
+            exit 1
+          fi
+          if nm "${APP}/Watch/RunatalWatch.app/RunatalWatch" 2>/dev/null | grep -q 'WurdaMapUI'; then
+            echo "::error::Watch app binary must not reference WurdaMapUI." >&2
+            exit 1
+          fi
           if [[ -e "${APP}/PlugIns/FutharkKeyboard.appex/Photos" ]]; then
             echo "::error::Keyboard extension must not contain inscription photos." >&2
+            exit 1
+          fi
+          if [[ -e "${APP}/PlugIns/FutharkKeyboard.appex/Map" || -e "${APP}/PlugIns/FutharkKeyboard.appex/outline.json" || -e "${APP}/PlugIns/FutharkKeyboard.appex/points.json" || -e "${APP}/PlugIns/FutharkKeyboard.appex/facets.json" ]]; then
+            echo "::error::Keyboard extension must not contain map data." >&2
+            exit 1
+          fi
+          if nm "${APP}/PlugIns/FutharkKeyboard.appex/FutharkKeyboard" 2>/dev/null | grep -q 'WurdaMapUI'; then
+            echo "::error::Keyboard extension binary must not reference WurdaMapUI." >&2
             exit 1
           fi
           rm -rf "${DERIVED}"
@@ -169,6 +205,14 @@ jobs:
           WATCH_APP="${DERIVED}/Build/Products/Debug-watchos/RunatalWatch.app"
           if [[ -e "${WATCH_APP}/Photos" ]]; then
             echo "::error::Watch app must not contain inscription photos." >&2
+            exit 1
+          fi
+          if [[ -e "${WATCH_APP}/Map" || -e "${WATCH_APP}/outline.json" || -e "${WATCH_APP}/points.json" || -e "${WATCH_APP}/facets.json" ]]; then
+            echo "::error::Watch app must not contain map data." >&2
+            exit 1
+          fi
+          if nm "${WATCH_APP}/RunatalWatch" 2>/dev/null | grep -q 'WurdaMapUI'; then
+            echo "::error::Watch app binary must not reference WurdaMapUI." >&2
             exit 1
           fi
           rm -rf "${DERIVED}"
