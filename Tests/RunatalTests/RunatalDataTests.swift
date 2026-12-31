@@ -315,12 +315,21 @@ final class RunatalDataTests: XCTestCase {
             Set(["U+00A4", "U+00D7", "U+00F7", "U+16A4", "U+16B5", "U+16BC", "U+16C2", "U+16CB", "U+2026"])
         )
 
+        let wurdaURL = try XCTUnwrap(findFontURL(named: "WurdaRunes-Regular.ttf"), "Missing WurdaRunes-Regular.ttf")
+        let wurdaFont = try makeCTFont(at: wurdaURL)
+        let missingWurda = missingScalars(in: wurdaFont, from: regularScalars)
+        print("FONT_CHECK WurdaRunes scalars=\(regularScalars.count) missing=\(missingWurda.map { "\($0.0)(\($0.1))" }.joined(separator: ","))")
+
         let notoURL = try XCTUnwrap(findFontURL(named: "NotoSansRunic-Regular.ttf"), "Missing NotoSansRunic-Regular.ttf")
         let notoFont = try makeCTFont(at: notoURL)
         let missingNoto = missingScalars(in: notoFont, from: regularScalars)
         print("FONT_CHECK NotoSansRunic scalars=\(regularScalars.count) missing=\(missingNoto.map { "\($0.0)(\($0.1))" }.joined(separator: ","))")
-        // Zero missing runic signs; only U+00A4 (¤) falls back.
+        // Zero missing runic signs across Wurda Runes + Noto Sans Runic fallback; only U+00A4 (¤) falls back beyond Noto.
         XCTAssertEqual(Set(missingNoto.map(\.0)), Set(["U+00A4"]))
+        // Verify every scalar missing from Wurda Runes (except non-runic signs beyond Noto) is covered by Noto Sans Runic.
+        let wurdaMissingRunicOnly = Set(missingWurda.filter { (0x16A0...0x16FF).contains($0.2) }.map(\.0))
+        print("FONT_CHECK WurdaRunes missing runic (covered by Noto)=\(wurdaMissingRunicOnly.sorted().joined(separator: ","))")
+        XCTAssertTrue(wurdaMissingRunicOnly.isDisjoint(with: Set(missingNoto.map(\.0))))
     }
 
     @MainActor

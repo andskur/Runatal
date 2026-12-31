@@ -47,7 +47,7 @@ public struct MoreView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.0.1"
+                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.0.2"
                     Text("Runatal \(version)")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
@@ -243,10 +243,19 @@ public struct MoreSourcesView: View {
                     }
                     Divider()
                     VStack(alignment: .leading, spacing: 2) {
+                        Text("Wurda Runes")
+                            .font(WurdaTypography.bodySemibold)
+                            .foregroundStyle(WurdaColor.textPrimary)
+                        Text("MIT License — Copyright (c) Wurda contributors")
+                            .font(WurdaTypography.label)
+                            .foregroundStyle(WurdaColor.textMuted)
+                    }
+                    Divider()
+                    VStack(alignment: .leading, spacing: 2) {
                         Text("Noto Sans Runic")
                             .font(WurdaTypography.bodySemibold)
                             .foregroundStyle(WurdaColor.textPrimary)
-                        Text("SIL Open Font License 1.1")
+                        Text("SIL Open Font License 1.1 (fallback for unmapped signs)")
                             .font(WurdaTypography.label)
                             .foregroundStyle(WurdaColor.textMuted)
                     }

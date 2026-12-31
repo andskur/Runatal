@@ -11,6 +11,7 @@ OUT = ROOT / "Runatal.xcodeproj" / "project.pbxproj"
 SHARED_CORE = [
     "InscriptionPhotoStore.swift",
     "InscriptionsCatalog.swift",
+    "ScreenLoadGate.swift",
     "LegacyDatabaseCleaner.swift",
     "PhotoViewerGestureDecider.swift",
     "RuneGlossFormatter.swift",
@@ -86,6 +87,7 @@ def build_pbxproj() -> str:
     watch_app_ref = uid("2012", 1)
     watch_assets_ref = uid("2012", 2)
     kb_font_ref = uid("2013", 1)
+    kb_wurda_font_ref = uid("2013", 3)
     kb_plist_ref = uid("2013", 2)
     test_file_ref = uid("2014", 1)
     test_photo_file_ref = uid("2014", 2)
@@ -101,6 +103,7 @@ def build_pbxproj() -> str:
         f'\t\t{watch_app_ref} /* RunatalWatchApp.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalWatchApp.swift"; sourceTree = "<group>"; }};',
         f'\t\t{watch_assets_ref} /* Assets.xcassets */ = {{isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "WatchApp/Assets.xcassets"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{kb_font_ref} /* NotoSansRunic-Regular.ttf */ = {{isa = PBXFileReference; lastKnownFileType = file; path = "Keyboard/Resources/NotoSansRunic-Regular.ttf"; sourceTree = SOURCE_ROOT; }};',
+        f'\t\t{kb_wurda_font_ref} /* WurdaRunes-Regular.ttf */ = {{isa = PBXFileReference; lastKnownFileType = file; path = "Keyboard/Resources/WurdaRunes-Regular.ttf"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{kb_plist_ref} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "futhark keyboard/Info.plist"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{test_file_ref} /* RunatalDataTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalDataTests.swift"; sourceTree = "<group>"; }};',
         f'\t\t{test_photo_file_ref} /* InscriptionPhotoTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InscriptionPhotoTests.swift"; sourceTree = "<group>"; }};',
@@ -148,7 +151,7 @@ def build_pbxproj() -> str:
     watch_res_bfs = add_bf("1302", [(watch_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])
-    kb_res_bfs = add_bf("1402", [(kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
+    kb_res_bfs = add_bf("1402", [(kb_wurda_font_ref, "WurdaRunes-Regular.ttf"), (kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
 
     test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift"), (test_photo_file_ref, "InscriptionPhotoTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
 
@@ -328,6 +331,7 @@ def build_pbxproj() -> str:
 				{watch_assets_ref},
 				{packs_ref},
 				{photos_ref},
+				{kb_wurda_font_ref},
 				{kb_font_ref},
 				{kb_plist_ref},
 {join_ids([kb_refs[n] for _, n in KEYBOARD_SOURCES])}
@@ -656,11 +660,11 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.0.2;
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -674,10 +678,10 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = YES;
-				CURRENT_PROJECT_VERSION = 8;
+				CURRENT_PROJECT_VERSION = 10;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				MARKETING_VERSION = 2.0.0;
+				MARKETING_VERSION = 2.0.2;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
@@ -925,7 +929,7 @@ def build_pbxproj() -> str:
 			repositoryURL = "https://github.com/andskur/wurda-design.git";
 			requirement = {{
 				kind = exactVersion;
-				version = 0.1.0;
+				version = 0.2.0;
 			}};
 		}};
 /* End XCRemoteSwiftPackageReference section */
