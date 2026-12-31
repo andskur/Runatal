@@ -159,9 +159,11 @@ final class KeyboardViewController: UIInputViewController {
 
     private static let fontOnce: Bool = {
         let bundle = Bundle(for: KeyboardViewController.self)
-        if let url = bundle.url(forResource: "NotoSansRunic-Regular", withExtension: "ttf") {
-            var err: Unmanaged<CFError>?
-            _ = CTFontManagerRegisterFontsForURL(url as CFURL, .process, &err)
+        for fontName in ["WurdaRunes-Regular", "NotoSansRunic-Regular"] {
+            if let url = bundle.url(forResource: fontName, withExtension: "ttf") {
+                var err: Unmanaged<CFError>?
+                _ = CTFontManagerRegisterFontsForURL(url as CFURL, .process, &err)
+            }
         }
         return true
     }()

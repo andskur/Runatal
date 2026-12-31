@@ -22,6 +22,7 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>UIAppFonts</key>
 	<array>
+		<string>WurdaRunes-Regular.ttf</string>
 		<string>NotoSansRunic-Regular.ttf</string>
 	</array>
 	<key>NSExtension</key>

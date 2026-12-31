@@ -1,3 +1,4 @@
+import CoreText
 import UIKit
 
 @MainActor
@@ -900,7 +901,13 @@ final class RuneKeyboardSurfaceView: UIView {
     }
 
     private static func runicFont(size: CGFloat) -> UIFont {
-        UIFont(name: "NotoSansRunic-Regular", size: size) ?? .systemFont(ofSize: size)
+        let fallback = CTFontDescriptorCreateWithNameAndSize("NotoSansRunic-Regular" as CFString, 0)
+        let attrs: [CFString: Any] = [
+            kCTFontNameAttribute: "WurdaRunes-Regular" as CFString,
+            kCTFontCascadeListAttribute: [fallback] as CFArray,
+        ]
+        let descriptor = CTFontDescriptorCreateWithAttributes(attrs as CFDictionary)
+        return UIFont(descriptor: descriptor, size: size)
     }
 }
 
