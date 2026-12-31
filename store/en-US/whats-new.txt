@@ -1,13 +1,1 @@
-Runatal has been rebuilt from the ground up.
-
-- Three more alphabets beside Elder Futhark: Younger Futhark (long-branch, short-twig and staveless), Medieval runes and Anglo-Saxon runes.
-- Five rune poems in full, with English translations. Tap a rune in a poem to open its page.
-- 6,690 inscriptions, 2,666 of them with photos.
-- Write: turn Proto-Germanic, Old Norse and Old English words into runes, and runes back into letters.
-- A new rune keyboard for iPhone and iPad. Hold a key for other forms, and show or hide the Latin letters.
-- New layouts for iPad, Mac and Apple Watch.
-- Going back returns you to the same place in a list or page.
-
-Every rune text is new and names its source. The app is in English only for now, so the Russian version is gone.
-
-The inscription photos are stored in the app, so the download is about 125 MB. Runatal now needs iOS 17, macOS 14 or watchOS 27.
+Going back returns you to the same place in a list or page.
