@@ -9,6 +9,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = ROOT / "Runatal.xcodeproj" / "project.pbxproj"
 
 SHARED_CORE = [
+    "BindruneHelper.swift",
     "InscriptionPhotoStore.swift",
     "InscriptionsCatalog.swift",
     "ScreenLoadGate.swift",
@@ -24,6 +25,7 @@ SHARED_CORE = [
     "StavelessFont.swift",
 ]
 SHARED_VIEWS = [
+    "BindruneViews.swift",
     "InscriptionPhotoViews.swift",
     "InscriptionsView.swift",
     "RunatalFontHelpers.swift",
@@ -42,9 +44,11 @@ SHARED_RESOURCES = [
 ]
 KEYBOARD_SOURCES = [
     ("Keyboard/KeyboardViewController.swift", "KeyboardViewController.swift"),
+    ("Keyboard/RuneBindruneController.swift", "RuneBindruneController.swift"),
     ("Keyboard/RuneKeyboardLayout.swift", "RuneKeyboardLayout.swift"),
     ("Keyboard/RuneKeyboardTouchEngine.swift", "RuneKeyboardTouchEngine.swift"),
     ("Keyboard/RuneKeyboardSurfaceView.swift", "RuneKeyboardSurfaceView.swift"),
+    ("Keyboard/Generated/RuneBindruneTables.swift", "RuneBindruneTables.swift"),
     ("Keyboard/Generated/RuneKeyboardTables.swift", "RuneKeyboardTables.swift"),
 ]
 
@@ -153,7 +157,7 @@ def build_pbxproj() -> str:
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])
     kb_res_bfs = add_bf("1402", [(kb_wurda_font_ref, "WurdaRunes-Regular.ttf"), (kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
 
-    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift"), (test_photo_file_ref, "InscriptionPhotoTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift"), (test_photo_file_ref, "InscriptionPhotoTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneBindruneController.swift"], "RuneBindruneController.swift"), (kb_refs["RuneBindruneTables.swift"], "RuneBindruneTables.swift"), (kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
 
     # Embed Watch & Keyboard in iOS app
     embed_watch_bf = uid("1601", 1)
@@ -660,7 +664,7 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -678,7 +682,7 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = YES;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				MARKETING_VERSION = 2.0.2;
@@ -921,7 +925,7 @@ def build_pbxproj() -> str:
 			repositoryURL = "https://github.com/andskur/wurda-swift.git";
 			requirement = {{
 				kind = exactVersion;
-				version = 0.14.0;
+				version = 0.15.0;
 			}};
 		}};
 		{pkg_design_ref} /* XCRemoteSwiftPackageReference "wurda-design" */ = {{

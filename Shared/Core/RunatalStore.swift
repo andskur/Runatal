@@ -134,6 +134,18 @@ public final class RunatalStore {
     private var photosLoaded = false
     private var inscriptionsLoadTask: Task<Void, Never>?
     private var detailCache: [String: InscriptionResult] = [:]
+    private var bindrunesCache: [String: [BindruneCombination]] = [:]
+
+    public func bindrunes(for scriptId: String) -> [BindruneCombination] {
+        if let cached = bindrunesCache[scriptId] {
+            return cached
+        }
+        guard let result = try? engine?.wurda.bindrunes(scriptId) else {
+            return []
+        }
+        bindrunesCache[scriptId] = result.combinations
+        return result.combinations
+    }
 
     public init() {}
 
@@ -631,7 +643,8 @@ public final class RunatalStore {
     public func write(
         text: String,
         language: WriteLanguage,
-        oldNorseScript: OldNorseWriteScript = .longBranch
+        oldNorseScript: OldNorseWriteScript = .longBranch,
+        bindrunes: Bool = false
     ) throws -> WriteOutput {
         guard let wurda = engine?.wurda else {
             throw RunatalLoadError.missingRuneLorePack
@@ -639,10 +652,12 @@ public final class RunatalStore {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         let primaryPairing = language.primaryPairing(oldNorseScript: oldNorseScript)
         let primaryScriptId = language.primaryScriptId(oldNorseScript: oldNorseScript)
-        let primary = try wurda.write(WriteRequest(textOrId: trimmed, pairing: primaryPairing, trace: true))
+        let useBindrunes = bindrunes && BindruneHelper.supportsBindrunes(scriptId: primaryScriptId)
+        let primary = try wurda.write(WriteRequest(textOrId: trimmed, pairing: primaryPairing, trace: true, bindrunes: useBindrunes))
         var variants: [(label: String, scriptId: String, result: WriteResult)] = []
         for v in language.variantPairings(oldNorseScript: oldNorseScript) {
-            if let vr = try? wurda.write(WriteRequest(textOrId: trimmed, pairing: v.pairingId, trace: false)) {
+            let vBind = bindrunes && BindruneHelper.supportsBindrunes(scriptId: v.scriptId)
+            if let vr = try? wurda.write(WriteRequest(textOrId: trimmed, pairing: v.pairingId, trace: false, bindrunes: vBind)) {
                 variants.append((v.label, v.scriptId, vr))
             }
         }
@@ -681,7 +696,8 @@ public final class RunatalStore {
     public func writeWithRecovery(
         text: String,
         language: WriteLanguage,
-        oldNorseScript: OldNorseWriteScript = .longBranch
+        oldNorseScript: OldNorseWriteScript = .longBranch,
+        bindrunes: Bool = false
     ) -> RunatalPartialWriteOutput {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -691,7 +707,7 @@ public final class RunatalStore {
             return RunatalPartialWriteOutput(output: nil, errorMessage: RunatalErrorFormatter.loadFailedMessage)
         }
         do {
-            let out = try write(text: trimmed, language: language, oldNorseScript: oldNorseScript)
+            let out = try write(text: trimmed, language: language, oldNorseScript: oldNorseScript, bindrunes: bindrunes)
             return RunatalPartialWriteOutput(output: out, errorMessage: nil)
         } catch let we as WurdaError where we.code == .unmappedInput || we.code == .unknownCharacter {
             let msg = RunatalErrorFormatter.writeMessage(for: we)
@@ -709,7 +725,7 @@ public final class RunatalStore {
                 let cleaned = remaining.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !cleaned.isEmpty else { break }
                 do {
-                    recovered = try write(text: cleaned, language: language, oldNorseScript: oldNorseScript)
+                    recovered = try write(text: cleaned, language: language, oldNorseScript: oldNorseScript, bindrunes: bindrunes)
                     break
                 } catch let nextErr as WurdaError where nextErr.code == .unmappedInput || nextErr.code == .unknownCharacter {
                     if let ch = nextErr.details.character, !ch.isEmpty, !unmapped.contains(ch) {

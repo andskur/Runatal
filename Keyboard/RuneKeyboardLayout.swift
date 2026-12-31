@@ -53,6 +53,7 @@ enum KeyboardControlID: Equatable, Hashable, Sendable {
     case globe
     case punctSingle
     case punctDouble
+    case joinBindrune
     case space
     case delete
     case returnKey
@@ -237,20 +238,22 @@ struct RuneKeyboardLayout: Equatable, Sendable {
             }
         }
 
-        // Bottom bar: [optional globe] [᛫] [᛬] [space] [delete] [return]
+        // Bottom bar: [optional globe] [᛫] [᛬] [ᛆ‍ᚱ] [space] [delete] [return]
         let bGap: CGFloat = viewport.isCompactWidth ? 4 : 6
-        let globeW: CGFloat = needsGlobeKey ? (viewport.isCompactWidth ? 38 : 50) : 0
-        let punctW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 42 : 36) : 50
-        let deleteW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 58 : 48) : 68
-        let returnW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 64 : 48) : 78
+        let isVeryNarrow = viewport.isCompactWidth && !viewport.isLandscape && viewport.width < 360
+        let globeW: CGFloat = needsGlobeKey ? (viewport.isCompactWidth ? (isVeryNarrow ? 34 : 38) : 50) : 0
+        let punctW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 42 : (isVeryNarrow ? 32 : 36)) : 50
+        let joinW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 44 : (isVeryNarrow ? 36 : 38)) : 54
+        let deleteW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 58 : (isVeryNarrow ? 44 : 48)) : 68
+        let returnW: CGFloat = viewport.isCompactWidth ? (viewport.isLandscape ? 64 : (isVeryNarrow ? 44 : 48)) : 78
 
-        var fixedW = punctW * 2 + deleteW + returnW
-        var itemCount = 5
+        var fixedW = punctW * 2 + joinW + deleteW + returnW
+        var itemCount = 6
         if needsGlobeKey {
             fixedW += globeW
             itemCount += 1
         }
-        let spaceW = max(contentWidth - fixedW - bGap * CGFloat(itemCount - 1), 40)
+        let spaceW = max(contentWidth - fixedW - bGap * CGFloat(itemCount - 1), 44)
 
         var bx = bottomBarFrame.minX
         if needsGlobeKey {
@@ -261,6 +264,8 @@ struct RuneKeyboardLayout: Equatable, Sendable {
         bx += punctW + bGap
         controls.append(PositionedControl(id: .punctDouble, frame: CGRect(x: bx, y: bottomBarFrame.minY, width: punctW, height: bottomBarHeight)))
         bx += punctW + bGap
+        controls.append(PositionedControl(id: .joinBindrune, frame: CGRect(x: bx, y: bottomBarFrame.minY, width: joinW, height: bottomBarHeight)))
+        bx += joinW + bGap
         controls.append(PositionedControl(id: .space, frame: CGRect(x: bx, y: bottomBarFrame.minY, width: spaceW, height: bottomBarHeight)))
         bx += spaceW + bGap
         controls.append(PositionedControl(id: .delete, frame: CGRect(x: bx, y: bottomBarFrame.minY, width: deleteW, height: bottomBarHeight)))

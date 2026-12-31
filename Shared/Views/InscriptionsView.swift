@@ -813,6 +813,30 @@ public struct InscriptionDetailView: View {
             VStack(alignment: .leading, spacing: WurdaSpace.s2) {
                 if !shownText.isEmpty {
                     if hasRunes {
+                        #if !os(watchOS)
+                        if !isStaveless,
+                           BindruneHelper.hasBindrune(shownText),
+                           let bindruneScript = BindruneHelper.scriptIdForBindrunes(
+                               corpus: ins.corpus ?? "",
+                               runeVariant: ins.runeVariant
+                           ) {
+                            BindruneRuneTextView(
+                                runes: shownText,
+                                combinations: store.bindrunes(for: bindruneScript),
+                                baseSize: 26,
+                                relativeTo: .title2
+                            )
+                        } else {
+                            Text(shownText)
+                                .runatalRunicFont(
+                                    scriptId: isStaveless ? "younger-futhark.staveless" : "elder-futhark",
+                                    baseSize: 26,
+                                    relativeTo: .title2
+                                )
+                                .foregroundStyle(WurdaColor.runePanelFg)
+                                .textSelection(.enabled)
+                        }
+                        #else
                         Text(shownText)
                             .runatalRunicFont(
                                 scriptId: isStaveless ? "younger-futhark.staveless" : "elder-futhark",
@@ -820,9 +844,7 @@ public struct InscriptionDetailView: View {
                                 relativeTo: .title2
                             )
                             .foregroundStyle(WurdaColor.runePanelFg)
-                            #if !os(watchOS)
-                            .textSelection(.enabled)
-                            #endif
+                        #endif
                     } else {
                         Text(shownText)
                             .font(WurdaTypography.lemmaList)

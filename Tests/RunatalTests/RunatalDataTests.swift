@@ -282,7 +282,7 @@ final class RunatalDataTests: XCTestCase {
         func missingScalars(in font: CTFont, from scalars: Set<Unicode.Scalar>) -> [(String, String, Int)] {
             var missing: [(String, String, Int)] = []
             for scalar in scalars.sorted() {
-                if scalar.properties.isWhitespace { continue }
+                if scalar.properties.isWhitespace || scalar.value == 0x200D { continue }
                 let str = String(scalar)
                 var chars = Array(str.utf16)
                 var glyphs = [CGGlyph](repeating: 0, count: chars.count)
@@ -1242,5 +1242,199 @@ final class RunatalDataTests: XCTestCase {
         gate.markFailed(for: "dr-42")
         XCTAssertTrue(gate.shouldLoad(for: "dr-42"))
         XCTAssertFalse(gate.shouldClearExistingContent(for: "dr-42"))
+    }
+
+    func testBindruneKeyboardTablesAndController() throws {
+        let engine = try Self.makeEngine()
+        let mappings: [(scriptId: String, row: RuneKeyboardRow, expectedCount: Int)] = [
+            ("elder-futhark", .elder, 11),
+            ("younger-futhark", .younger, 53),
+            ("medieval-runes", .medieval, 122),
+        ]
+        for (scriptId, row, expectedCount) in mappings {
+            let res = try engine.wurda.bindrunes(scriptId)
+            let engineDrawn = Set(res.combinations.filter(\.drawn).map(\.runes))
+            let tableDrawn = RuneBindruneTables.drawnCombinations(for: row)
+            XCTAssertEqual(tableDrawn.count, expectedCount, "count mismatch for \(scriptId)")
+            XCTAssertEqual(tableDrawn, engineDrawn, "table mismatch vs engine for \(scriptId)")
+        }
+        XCTAssertTrue(RuneBindruneTables.drawnCombinations(for: .angloSaxon).isEmpty)
+
+        // Trailing chain and allowed next runes (2-rune & 3-rune).
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: nil), "")
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: " "), "")
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: "᛬"), "")
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: "a"), "")
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: "ᛆ\u{200D}"), "")
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: "ᛆ\u{200D}ᚱ"), "ᛆᚱ")
+        XCTAssertEqual(RuneBindruneController.trailingRuneChain(in: "ᛆ\u{200D}ᚢ\u{200D}ᚴ"), "ᛆᚢᚴ")
+
+        let afterA = RuneBindruneController.allowedNextRunes(after: "ᛆ", in: .younger)
+        XCTAssertTrue(afterA.contains("ᚱ"))
+        XCTAssertFalse(afterA.contains("ᚦ") && !RuneBindruneTables.younger.contains("ᛆᚦ"))
+        XCTAssertTrue(afterA.contains("ᚢ"))
+        XCTAssertFalse(afterA.contains("ᛁ"))
+
+        let afterAU = RuneBindruneController.allowedNextRunes(after: "ᛆ\u{200D}ᚢ", in: .younger)
+        XCTAssertEqual(afterAU, ["ᚴ"])
+        XCTAssertTrue(RuneBindruneController.allowedNextRunes(after: "ᛆ\u{200D}ᚢ\u{200D}ᚴ", in: .younger).isEmpty)
+        XCTAssertTrue(RuneBindruneController.allowedNextRunes(after: "ᛆ", in: .angloSaxon).isEmpty)
+        XCTAssertTrue(RuneBindruneController.allowedNextRunes(after: "ᛆ ", in: .younger).isEmpty)
+
+        // Touch engine enforces allowedJoinRunes while keeping hold-and-slide alternates working.
+        let vp = KeyboardViewport(width: 393, isPad: false, isLandscape: false, isCompactWidth: true)
+        let layout = RuneKeyboardLayout.compute(viewport: vp, row: .younger, youngerForm: .longBranch, showLatin: true, needsGlobeKey: true)
+        let kaunKey = try XCTUnwrap(layout.runeKeys.first(where: { $0.key.rune == "ᚴ" }))
+        let issKey = try XCTUnwrap(layout.runeKeys.first(where: { $0.key.rune == "ᛁ" }))
+        let arKey = try XCTUnwrap(layout.runeKeys.first(where: { $0.key.rune == "ᛅ" }))
+
+        var te = RuneKeyboardTouchEngine()
+        te.allowedJoinRunes = ["ᚴ"]
+        XCTAssertTrue(te.touchBegan(id: 1, at: CGPoint(x: issKey.frame.midX, y: issKey.frame.midY), layout: layout).isEmpty)
+        XCTAssertFalse(te.touchBegan(id: 2, at: CGPoint(x: kaunKey.frame.midX, y: kaunKey.frame.midY), layout: layout).isEmpty)
+        XCTAssertEqual(te.touchEnded(id: 2, at: CGPoint(x: kaunKey.frame.midX, y: kaunKey.frame.midY), layout: layout), [.cancelHoldTimer, .insert("ᚴ")])
+
+        // When only an alternate form is joinable (e.g. ᛆ on ᛅ key), hold-and-slide inserts ᛆ while quick tap inserts nothing.
+        te.allowedJoinRunes = ["ᛆ"]
+        XCTAssertTrue(RuneBindruneController.canJoinKey(arKey.key, allowed: ["ᛆ"]))
+        _ = te.touchBegan(id: 3, at: CGPoint(x: arKey.frame.midX, y: arKey.frame.midY), layout: layout)
+        XCTAssertEqual(te.touchEnded(id: 3, at: CGPoint(x: arKey.frame.midX, y: arKey.frame.midY), layout: layout), [.cancelHoldTimer])
+        _ = te.touchBegan(id: 4, at: CGPoint(x: arKey.frame.midX, y: arKey.frame.midY), layout: layout)
+        XCTAssertTrue(te.holdTimerFired(touchID: 4, keyID: arKey.key.id, layout: layout))
+        let altIdx = try XCTUnwrap(te.activeAlternates?.options.firstIndex(of: "ᛆ"))
+        let altFrame = try XCTUnwrap(te.activeAlternates?.itemFrames[altIdx])
+        _ = te.touchMoved(id: 4, to: CGPoint(x: altFrame.midX, y: altFrame.midY), layout: layout)
+        XCTAssertEqual(te.touchEnded(id: 4, at: CGPoint(x: altFrame.midX, y: altFrame.midY), layout: layout), [.insert("ᛆ")])
+
+        // Safe delete under scalar-deleting host proxy.
+        var scalarText = "ᛆ\u{200D}ᚢ\u{200D}ᚴ"
+        RuneBindruneController.performDelete(
+            readContext: { scalarText },
+            deleteBackward: {
+                var sv = Array(scalarText.unicodeScalars)
+                if !sv.isEmpty { sv.removeLast() }
+                scalarText = String(String.UnicodeScalarView(sv))
+            },
+            insertText: { scalarText.append($0) }
+        )
+        XCTAssertEqual(scalarText, "ᛆ\u{200D}ᚢ")
+        RuneBindruneController.performDelete(
+            readContext: { scalarText },
+            deleteBackward: {
+                var sv = Array(scalarText.unicodeScalars)
+                if !sv.isEmpty { sv.removeLast() }
+                scalarText = String(String.UnicodeScalarView(sv))
+            },
+            insertText: { scalarText.append($0) }
+        )
+        XCTAssertEqual(scalarText, "ᛆ")
+        XCTAssertFalse(scalarText.unicodeScalars.contains(RuneBindruneController.zwjScalar))
+
+        // Safe delete under grapheme-cluster-deleting host proxy.
+        var clusterText = "ᛆ\u{200D}ᚱ"
+        RuneBindruneController.performDelete(
+            readContext: { clusterText },
+            deleteBackward: {
+                if !clusterText.isEmpty { clusterText.removeLast() }
+            },
+            insertText: { clusterText.append($0) }
+        )
+        XCTAssertEqual(clusterText, "ᛆ")
+        XCTAssertFalse(clusterText.unicodeScalars.contains(RuneBindruneController.zwjScalar))
+
+        // Never leave a stray ZWJ when deleting a trailing ZWJ.
+        var strayText = "ᛆ\u{200D}"
+        RuneBindruneController.performDelete(
+            readContext: { strayText },
+            deleteBackward: {
+                var sv = Array(strayText.unicodeScalars)
+                if !sv.isEmpty { sv.removeLast() }
+                strayText = String(String.UnicodeScalarView(sv))
+            },
+            insertText: { strayText.append($0) }
+        )
+        XCTAssertFalse(strayText.unicodeScalars.last == RuneBindruneController.zwjScalar)
+    }
+
+    func testKeyboardBottomBarWithJoinKeyFitsNarrowestIPhone() throws {
+        let viewports = [
+            KeyboardViewport(width: 320, isPad: false, isLandscape: false, isCompactWidth: true),
+            KeyboardViewport(width: 375, isPad: false, isLandscape: false, isCompactWidth: true),
+            KeyboardViewport(width: 393, isPad: false, isLandscape: false, isCompactWidth: true),
+            KeyboardViewport(width: 667, isPad: false, isLandscape: true, isCompactWidth: true),
+            KeyboardViewport(width: 1032, isPad: true, isLandscape: false, isCompactWidth: false),
+        ]
+        for vp in viewports {
+            let expectedHeight = RuneKeyboardMetrics.height(for: vp)
+            for row in RuneKeyboardRow.allCases {
+                let layout = RuneKeyboardLayout.compute(viewport: vp, row: row, youngerForm: .longBranch, showLatin: true, needsGlobeKey: true)
+                XCTAssertEqual(layout.bounds.height, expectedHeight)
+                let joinCtrl = try XCTUnwrap(layout.controls.first(where: { $0.id == .joinBindrune }))
+                let spaceCtrl = try XCTUnwrap(layout.controls.first(where: { $0.id == .space }))
+                XCTAssertGreaterThanOrEqual(joinCtrl.frame.width, 34)
+                XCTAssertGreaterThanOrEqual(spaceCtrl.frame.width, 44)
+                XCTAssertTrue(layout.bounds.contains(joinCtrl.frame))
+                let bottomControls = layout.controls.filter {
+                    switch $0.id {
+                    case .globe, .punctSingle, .punctDouble, .joinBindrune, .space, .delete, .returnKey: return true
+                    default: return false
+                    }
+                }.sorted { $0.frame.minX < $1.frame.minX }
+                for i in 1..<bottomControls.count {
+                    XCTAssertLessThanOrEqual(bottomControls[i - 1].frame.maxX, bottomControls[i].frame.minX + 0.01, "bottom bar overlap on \(vp.width)")
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func testWriteBindrunesAndReadIgnoresZWJ() throws {
+        let store = try Self.makeStore()
+        let plain = try store.write(text: "Sigurðr ok Arnar", language: .oldNorse, oldNorseScript: .medieval, bindrunes: false)
+        let joined = try store.write(text: "Sigurðr ok Arnar", language: .oldNorse, oldNorseScript: .medieval, bindrunes: true)
+        XCTAssertFalse(BindruneHelper.hasBindrune(plain.primary.text))
+        XCTAssertTrue(BindruneHelper.hasBindrune(joined.primary.text))
+        XCTAssertEqual(BindruneHelper.stripZWJ(joined.primary.text), plain.primary.text)
+        let bindRuns = BindruneHelper.splitRuns(joined.primary.text).filter { $0.kind == .bindrune }.map(\.text)
+        XCTAssertEqual(bindRuns, ["ᚮ\u{200D}ᚴ", "ᛆ\u{200D}ᚱ", "ᛆ\u{200D}ᚱ"])
+
+        // Read ignores U+200D identically.
+        let rPlain = try store.readRunes(input: "ᛆᚱ", language: .oldNorse, oldNorseScript: .medieval)
+        let rJoined = try store.readRunes(input: "ᛆ\u{200D}ᚱ", language: .oldNorse, oldNorseScript: .medieval)
+        XCTAssertEqual(rJoined.plainText, rPlain.plainText)
+
+        // Search filter ignores U+200D.
+        let byPlain = InscriptionsCatalog.filter(store.allInscriptions, query: "ᛆᚱ", age: .all, region: .all, withPhotoOnly: false)
+        let byJoined = InscriptionsCatalog.filter(store.allInscriptions, query: "ᛆ\u{200D}ᚱ", age: .all, region: .all, withPhotoOnly: false)
+        XCTAssertFalse(byPlain.isEmpty)
+        XCTAssertEqual(byJoined.map(\.id), byPlain.map(\.id))
+
+        // RuneInscriptionIndex indexes runes inside bindrunes.
+        let extracted = RuneInscriptionIndex.extractRunes(from: "ᛆ\u{200D}ᚱ", isStaveless: false)
+        XCTAssertEqual(extracted.count, 2)
+        XCTAssertEqual(extracted.distinct, Set(["ᛆ", "ᚱ"]))
+
+        // Snippet formatter highlights the whole bindrune without splitting it.
+        let segsA = RuneSnippetFormatter.segments(runes: "ᛏ ᛆ\u{200D}ᚱ ᚴ", targetChar: "ᛆ", isStaveless: false)
+        XCTAssertEqual(segsA.filter(\.isHighlighted).map(\.text), ["ᛆ\u{200D}ᚱ"])
+        let segsR = RuneSnippetFormatter.segments(runes: "ᛏ ᛆ\u{200D}ᚱ ᚴ", targetChar: "ᚱ", isStaveless: false)
+        XCTAssertEqual(segsR.filter(\.isHighlighted).map(\.text), ["ᛆ\u{200D}ᚱ"])
+    }
+
+    @MainActor
+    func testFindsBindrunesSpotCheck() throws {
+        let store = try Self.makeStore()
+        for id in ["vr-1", "g-100", "g-99", "g-70", "u-592", "sm-50"] {
+            let item = try XCTUnwrap(store.inscriptionsById[id], "missing \(id)")
+            let runes = try XCTUnwrap(item.runesText, "missing runes for \(id)")
+            XCTAssertTrue(BindruneHelper.hasBindrune(runes), "expected ZWJ bindrune in \(id): \(runes)")
+        }
+        let staveless = store.allInscriptions.filter(\.isStaveless)
+        XCTAssertFalse(staveless.isEmpty)
+        for item in staveless {
+            if let r = item.runesText {
+                XCTAssertFalse(BindruneHelper.hasBindrune(r), "staveless find \(item.id) must not contain ZWJ")
+            }
+        }
     }
 }

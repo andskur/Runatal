@@ -34,6 +34,18 @@ struct RuneKeyboardTouchEngine: Equatable, Sendable {
     private(set) var activeBubble: RuneBubbleState?
     private(set) var activeAlternates: RuneAlternatesState?
     private(set) var isSlideCancelled: Bool = false
+    /// When non-nil, join mode is active and only runes in this set can be inserted.
+    var allowedJoinRunes: Set<String>? = nil
+
+    private func isKeyEnabled(_ key: RuneKey) -> Bool {
+        guard let allowed = allowedJoinRunes else { return true }
+        return RuneBindruneController.canJoinKey(key, allowed: allowed)
+    }
+
+    private func isOptionEnabled(_ glyph: String) -> Bool {
+        guard let allowed = allowedJoinRunes else { return true }
+        return allowed.contains(glyph)
+    }
 
     var pressedRuneKeyId: String? {
         if let alts = activeAlternates {
@@ -63,7 +75,7 @@ struct RuneKeyboardTouchEngine: Equatable, Sendable {
             return []
         }
 
-        guard let target = layout.runeKey(at: point) else {
+        guard let target = layout.runeKey(at: point), isKeyEnabled(target.key) else {
             return []
         }
 
@@ -73,7 +85,9 @@ struct RuneKeyboardTouchEngine: Equatable, Sendable {
         // so tapping a second key before releasing the first never loses a letter.
         if let previousKey = activeKey, !isSlideCancelled {
             effects.append(.cancelHoldTimer)
-            effects.append(.insert(previousKey.key.rune))
+            if isOptionEnabled(previousKey.key.rune) {
+                effects.append(.insert(previousKey.key.rune))
+            }
         }
 
         activeTouchID = id
@@ -136,6 +150,15 @@ struct RuneKeyboardTouchEngine: Equatable, Sendable {
             return []
         }
 
+        if !isKeyEnabled(neighbor.key) {
+            if !isSlideCancelled {
+                isSlideCancelled = true
+                activeBubble = nil
+                return [.cancelHoldTimer]
+            }
+            return []
+        }
+
         if !isSlideCancelled && neighbor.key.id == activeKey?.key.id {
             return []
         }
@@ -174,13 +197,14 @@ struct RuneKeyboardTouchEngine: Equatable, Sendable {
 
         let options = [keyPos.key.rune] + keyPos.key.alternates
         let geom = layout.alternatesGeometry(for: keyPos.frame, optionCount: options.count)
+        let initialIndex = options.firstIndex(where: { isOptionEnabled($0) }) ?? 0
         activeBubble = nil
         activeAlternates = RuneAlternatesState(
             touchID: touchID,
             anchorKey: keyPos.key,
             anchorFrame: keyPos.frame,
             options: options,
-            selectedIndex: 0,
+            selectedIndex: initialIndex,
             containerFrame: geom.container,
             itemFrames: geom.itemFrames
         )
@@ -208,14 +232,18 @@ struct RuneKeyboardTouchEngine: Equatable, Sendable {
             activeBubble = nil
             isSlideCancelled = false
             if let idx = chosenIndex, alts.options.indices.contains(idx) {
-                return [.insert(alts.options[idx])]
+                let chosen = alts.options[idx]
+                if isOptionEnabled(chosen) {
+                    return [.insert(chosen)]
+                }
             }
             return []
         }
 
         // Case 2: normal release.
         guard activeTouchID == id else { return [] }
-        let keyToInsert = isSlideCancelled ? nil : activeKey?.key.rune
+        let candidate = isSlideCancelled ? nil : activeKey?.key.rune
+        let keyToInsert = candidate.flatMap { isOptionEnabled($0) ? $0 : nil }
         activeTouchID = nil
         activeKey = nil
         activeBubble = nil

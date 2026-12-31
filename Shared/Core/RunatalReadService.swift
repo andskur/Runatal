@@ -196,7 +196,7 @@ public enum RunatalReadService {
         oldNorseScript: OldNorseWriteScript,
         engineRead: (String, String) throws -> ReadResult
     ) throws -> RunatalReadOutput {
-        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = BindruneHelper.stripZWJ(input).trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return RunatalReadOutput(segments: [], warnings: [], foreignMessage: nil, suggestedSwitch: nil)
         }

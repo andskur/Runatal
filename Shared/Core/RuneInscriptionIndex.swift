@@ -156,21 +156,25 @@ public struct RuneInscriptionIndex: Sendable {
         var braceDepth = 0
 
         let source = isStaveless ? StavelessFont.displayText(text) : text
-        for ch in source {
-            if ch == "<" {
+        for scalar in source.unicodeScalars {
+            if scalar == BindruneHelper.zwjScalar {
+                continue
+            }
+            if scalar == "<" {
                 angleDepth += 1
                 continue
-            } else if ch == ">" {
+            } else if scalar == ">" {
                 angleDepth = max(0, angleDepth - 1)
                 continue
-            } else if ch == "{" {
+            } else if scalar == "{" {
                 braceDepth += 1
                 continue
-            } else if ch == "}" {
+            } else if scalar == "}" {
                 braceDepth = max(0, braceDepth - 1)
                 continue
             }
             guard angleDepth == 0, braceDepth == 0 else { continue }
+            let ch = Character(scalar)
             if isRunicSign(ch) {
                 distinct.insert(ch)
                 count += 1
@@ -325,39 +329,50 @@ public enum RuneSnippetFormatter {
     ) -> [Segment] {
         let display = isStaveless ? StavelessFont.displayText(runes) : runes
         let targetDisplay = isStaveless ? StavelessFont.displayText(targetChar) : targetChar
-        guard let target = targetDisplay.first else {
+        guard let targetScalar = targetDisplay.unicodeScalars.first(where: { $0 != BindruneHelper.zwjScalar }) else {
             return [Segment(text: display, isHighlighted: false)]
         }
 
-        // Find first occurrence of `target` outside `< >` and `{ }`.
+        // Split into indivisible display units so a bindrune (R1+ZWJ+R2[+...]) is never cut in half.
+        var units: [String] = []
+        for run in BindruneHelper.splitRuns(display) {
+            switch run.kind {
+            case .bindrune:
+                units.append(run.text)
+            case .text:
+                for scalar in run.text.unicodeScalars {
+                    units.append(String(scalar))
+                }
+            }
+        }
+
+        // Find first occurrence of `targetScalar` outside `< >` and `{ }`.
         var angleDepth = 0
         var braceDepth = 0
         var firstMatchOffset: Int?
-        for (idx, ch) in display.enumerated() {
-            if ch == "<" { angleDepth += 1; continue }
-            if ch == ">" { angleDepth = max(0, angleDepth - 1); continue }
-            if ch == "{" { braceDepth += 1; continue }
-            if ch == "}" { braceDepth = max(0, braceDepth - 1); continue }
-            if angleDepth == 0 && braceDepth == 0 && ch == target {
+        for (idx, unit) in units.enumerated() {
+            if unit == "<" { angleDepth += 1; continue }
+            if unit == ">" { angleDepth = max(0, angleDepth - 1); continue }
+            if unit == "{" { braceDepth += 1; continue }
+            if unit == "}" { braceDepth = max(0, braceDepth - 1); continue }
+            if angleDepth == 0 && braceDepth == 0 && unit.unicodeScalars.contains(targetScalar) {
                 firstMatchOffset = idx
                 break
             }
         }
 
-        let snippet: String
+        let snippetUnits: [String]
         if let firstMatchOffset, firstMatchOffset > maxVisibleChars / 2 {
-            let desiredStart = max(0, firstMatchOffset - 10)
-            let startIdx = display.index(display.startIndex, offsetBy: desiredStart)
-            var trimIdx = startIdx
-            if let prevSpace = display[..<startIdx].lastIndex(where: { $0.isWhitespace }) {
-                let candidate = display.index(after: prevSpace)
-                if display.distance(from: candidate, to: display.index(display.startIndex, offsetBy: firstMatchOffset)) <= maxVisibleChars / 2 {
+            var trimIdx = max(0, firstMatchOffset - 10)
+            if let prevSpace = units[..<trimIdx].lastIndex(where: { $0.unicodeScalars.allSatisfy({ $0.properties.isWhitespace }) }) {
+                let candidate = prevSpace + 1
+                if (firstMatchOffset - candidate) <= maxVisibleChars / 2 {
                     trimIdx = candidate
                 }
             }
-            snippet = "…" + display[trimIdx...]
+            snippetUnits = ["…"] + Array(units[trimIdx...])
         } else {
-            snippet = display
+            snippetUnits = units
         }
 
         var result: [Segment] = []
@@ -366,17 +381,17 @@ public enum RuneSnippetFormatter {
         angleDepth = 0
         braceDepth = 0
 
-        for ch in snippet {
+        for unit in snippetUnits {
             var highlight = false
-            if ch == "<" {
+            if unit == "<" {
                 angleDepth += 1
-            } else if ch == ">" {
+            } else if unit == ">" {
                 angleDepth = max(0, angleDepth - 1)
-            } else if ch == "{" {
+            } else if unit == "{" {
                 braceDepth += 1
-            } else if ch == "}" {
+            } else if unit == "}" {
                 braceDepth = max(0, braceDepth - 1)
-            } else if angleDepth == 0 && braceDepth == 0 && ch == target {
+            } else if angleDepth == 0 && braceDepth == 0 && unit.unicodeScalars.contains(targetScalar) {
                 highlight = true
             }
 
@@ -385,7 +400,7 @@ public enum RuneSnippetFormatter {
                 buffer = ""
             }
             currentHighlight = highlight
-            buffer.append(ch)
+            buffer.append(unit)
         }
         if !buffer.isEmpty {
             result.append(Segment(text: buffer, isHighlighted: currentHighlight))

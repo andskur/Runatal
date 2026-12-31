@@ -825,7 +825,7 @@ public enum InscriptionsCatalog {
             if let v = summary.titleEn, !v.isEmpty { hayParts.append(v) }
             if let v = summary.titleDe, !v.isEmpty { hayParts.append(v) }
             if let v = summary.objectTypeEn, !v.isEmpty { hayParts.append(v) }
-            if let v = summary.runes, !v.isEmpty { hayParts.append(v) }
+            if let v = summary.runes, !v.isEmpty { hayParts.append(BindruneHelper.stripZWJ(v)) }
             let haystack = hayParts.joined(separator: " ").lowercased()
 
             items.append(
@@ -859,7 +859,7 @@ public enum InscriptionsCatalog {
         region: InscriptionRegionFilter,
         withPhotoOnly: Bool
     ) -> [IndexedInscription] {
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = BindruneHelper.stripZWJ(query).trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         if age == .all && region == .all && !withPhotoOnly && q.isEmpty {
             return items
         }
