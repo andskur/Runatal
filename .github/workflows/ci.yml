@@ -172,6 +172,40 @@ jobs:
           test -f "${APP}/Map/outline.json"
           test -f "${APP}/Map/points.json"
           test -f "${APP}/Map/facets.json"
+          check_no_map_symbols() {
+            local bundle="$1"
+            local bin="$2"
+            local label="$3"
+            for candidate in "${bundle}/${bin}" "${bundle}/${bin}.debug.dylib"; do
+              if [[ -f "${candidate}" ]]; then
+                local matches
+                matches="$(nm "${candidate}" 2>/dev/null | grep -c 'WurdaMapUI' || true)"
+                if [[ "${matches}" -gt 0 ]]; then
+                  echo "::error::${label} (${candidate}) must not reference WurdaMapUI (found ${matches})." >&2
+                  exit 1
+                fi
+              fi
+            done
+          }
+          check_has_map_symbols() {
+            local bundle="$1"
+            local bin="$2"
+            local label="$3"
+            for candidate in "${bundle}/${bin}" "${bundle}/${bin}.debug.dylib"; do
+              if [[ -f "${candidate}" ]]; then
+                local matches
+                matches="$(nm "${candidate}" 2>/dev/null | grep -c 'WurdaMapUI' || true)"
+                if [[ "${matches}" -gt 0 ]]; then
+                  echo "Control check passed: ${label} (${candidate}) has ${matches} WurdaMapUI symbols."
+                  return 0
+                fi
+              fi
+            done
+            echo "::error::Control check failed: ${label} should reference WurdaMapUI." >&2
+            exit 1
+          }
+          # Control check proves our symbol inspection detects WurdaMapUI in Debug builds (including *.debug.dylib).
+          check_has_map_symbols "${APP}" "Runatal" "iOS Runatal.app"
           if [[ -e "${APP}/Watch/RunatalWatch.app/Photos" ]]; then
             echo "::error::Watch app must not contain inscription photos." >&2
             exit 1
@@ -180,10 +214,7 @@ jobs:
             echo "::error::Watch app must not contain map data." >&2
             exit 1
           fi
-          if nm "${APP}/Watch/RunatalWatch.app/RunatalWatch" 2>/dev/null | grep -q 'WurdaMapUI'; then
-            echo "::error::Watch app binary must not reference WurdaMapUI." >&2
-            exit 1
-          fi
+          check_no_map_symbols "${APP}/Watch/RunatalWatch.app" "RunatalWatch" "Embedded Watch app"
           if [[ -e "${APP}/PlugIns/FutharkKeyboard.appex/Photos" ]]; then
             echo "::error::Keyboard extension must not contain inscription photos." >&2
             exit 1
@@ -192,10 +223,7 @@ jobs:
             echo "::error::Keyboard extension must not contain map data." >&2
             exit 1
           fi
-          if nm "${APP}/PlugIns/FutharkKeyboard.appex/FutharkKeyboard" 2>/dev/null | grep -q 'WurdaMapUI'; then
-            echo "::error::Keyboard extension binary must not reference WurdaMapUI." >&2
-            exit 1
-          fi
+          check_no_map_symbols "${APP}/PlugIns/FutharkKeyboard.appex" "FutharkKeyboard" "Keyboard extension"
           rm -rf "${DERIVED}"
 
       - name: Build generic watchOS device target
@@ -211,8 +239,13 @@ jobs:
             echo "::error::Watch app must not contain map data." >&2
             exit 1
           fi
-          if nm "${WATCH_APP}/RunatalWatch" 2>/dev/null | grep -q 'WurdaMapUI'; then
-            echo "::error::Watch app binary must not reference WurdaMapUI." >&2
-            exit 1
-          fi
+          for candidate in "${WATCH_APP}/RunatalWatch" "${WATCH_APP}/RunatalWatch.debug.dylib"; do
+            if [[ -f "${candidate}" ]]; then
+              matches="$(nm "${candidate}" 2>/dev/null | grep -c 'WurdaMapUI' || true)"
+              if [[ "${matches}" -gt 0 ]]; then
+                echo "::error::Watch app (${candidate}) must not reference WurdaMapUI (found ${matches})." >&2
+                exit 1
+              fi
+            fi
+          done
           rm -rf "${DERIVED}"

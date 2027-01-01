@@ -50,9 +50,6 @@ public struct InscriptionsView: View {
             ids = nil
         }
         activeState.setRuneFilter(id: id, inscriptionIDs: ids)
-        if !usesLocalFilters {
-            store.inscriptionsRuneFilterId = id
-        }
     }
 
     private var activeRuneBlock: RuneBlock? {
@@ -65,9 +62,6 @@ public struct InscriptionsView: View {
             get: { activeState.query },
             set: { newVal in
                 activeState.query = newVal
-                if !usesLocalFilters {
-                    store.inscriptionsQuery = newVal
-                }
             }
         )
     }
@@ -443,6 +437,29 @@ public struct InscriptionsView: View {
                         .buttonStyle(.plain)
                     }
                     .padding(.vertical, 4)
+                }
+
+                if store.mapFacetsLoadFailed {
+                    Text("Filter details could not be loaded. Showing basic groups.")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textSecondary)
+                        .padding(.vertical, 2)
+                }
+
+                if let notice = activeState.clearedFiltersNotice {
+                    HStack(spacing: WurdaSpace.s2) {
+                        Text(notice)
+                            .font(WurdaTypography.small)
+                            .foregroundStyle(WurdaColor.textSecondary)
+                        Spacer()
+                        Button("Dismiss") {
+                            activeState.clearedFiltersNotice = nil
+                        }
+                        .font(WurdaTypography.small.weight(.semibold))
+                        .foregroundStyle(WurdaColor.accent)
+                        .buttonStyle(.plain)
+                    }
+                    .padding(.vertical, 2)
                 }
             }
             .padding(.horizontal, WurdaSpace.s4)

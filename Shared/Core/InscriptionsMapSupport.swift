@@ -1,8 +1,11 @@
 import CoreGraphics
 import Foundation
+import OSLog
 import Observation
 import Wurda
 import WurdaMapUI
+
+private let mapDataLogger = Logger(subsystem: "Andskur.Runatal", category: "MapData")
 
 /// Offline loader for Runatal's bundled `outline.json`, `points.json`, and `facets.json`.
 /// Never loaded by the Watch app or keyboard extension.
@@ -21,17 +24,25 @@ public enum RunatalMapDataStore {
         from bundle: Bundle = .main,
         subdirectory: String? = "Map"
     ) -> InscriptionsFacetsFile? {
-        guard let url = resourceURL(named: "facets", ext: "json", subdirectory: subdirectory, in: bundle),
-              let data = try? Data(contentsOf: url) else {
+        guard let url = resourceURL(named: "facets", ext: "json", subdirectory: subdirectory, in: bundle) else {
+            mapDataLogger.error("Missing bundled facets.json in subdirectory \(subdirectory ?? "<root>", privacy: .public)")
             return nil
         }
-        return try? MapDataLoader.loadFacets(from: data)
+        return loadFacets(fromFile: url)
     }
 
     public static func loadFacets(fromFolder folderURL: URL) -> InscriptionsFacetsFile? {
-        let url = folderURL.appendingPathComponent("facets.json")
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? MapDataLoader.loadFacets(from: data)
+        loadFacets(fromFile: folderURL.appendingPathComponent("facets.json"))
+    }
+
+    private static func loadFacets(fromFile url: URL) -> InscriptionsFacetsFile? {
+        do {
+            let data = try Data(contentsOf: url)
+            return try MapDataLoader.loadFacets(from: data)
+        } catch {
+            mapDataLogger.error("Failed to load facets.json: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
     }
 
     public static func loadGeometryAndPoints(
@@ -39,26 +50,31 @@ public enum RunatalMapDataStore {
         subdirectory: String? = "Map"
     ) -> GeometryAndPoints? {
         guard let outlineURL = resourceURL(named: "outline", ext: "json", subdirectory: subdirectory, in: bundle),
-              let pointsURL = resourceURL(named: "points", ext: "json", subdirectory: subdirectory, in: bundle),
-              let outlineData = try? Data(contentsOf: outlineURL),
-              let pointsData = try? Data(contentsOf: pointsURL),
-              let geometry = try? MapDataLoader.loadOutlineGeometry(from: outlineData),
-              let points = try? MapDataLoader.loadPoints(from: pointsData) else {
+              let pointsURL = resourceURL(named: "points", ext: "json", subdirectory: subdirectory, in: bundle) else {
+            mapDataLogger.error("Missing bundled outline.json or points.json in subdirectory \(subdirectory ?? "<root>", privacy: .public)")
             return nil
         }
-        return GeometryAndPoints(geometry: geometry, points: points)
+        return loadGeometryAndPoints(outlineURL: outlineURL, pointsURL: pointsURL)
     }
 
     public static func loadGeometryAndPoints(fromFolder folderURL: URL) -> GeometryAndPoints? {
-        let outlineURL = folderURL.appendingPathComponent("outline.json")
-        let pointsURL = folderURL.appendingPathComponent("points.json")
-        guard let outlineData = try? Data(contentsOf: outlineURL),
-              let pointsData = try? Data(contentsOf: pointsURL),
-              let geometry = try? MapDataLoader.loadOutlineGeometry(from: outlineData),
-              let points = try? MapDataLoader.loadPoints(from: pointsData) else {
+        loadGeometryAndPoints(
+            outlineURL: folderURL.appendingPathComponent("outline.json"),
+            pointsURL: folderURL.appendingPathComponent("points.json")
+        )
+    }
+
+    private static func loadGeometryAndPoints(outlineURL: URL, pointsURL: URL) -> GeometryAndPoints? {
+        do {
+            let outlineData = try Data(contentsOf: outlineURL)
+            let pointsData = try Data(contentsOf: pointsURL)
+            let geometry = try MapDataLoader.loadOutlineGeometry(from: outlineData)
+            let points = try MapDataLoader.loadPoints(from: pointsData)
+            return GeometryAndPoints(geometry: geometry, points: points)
+        } catch {
+            mapDataLogger.error("Failed to load outline.json or points.json: \(error.localizedDescription, privacy: .public)")
             return nil
         }
-        return GeometryAndPoints(geometry: geometry, points: points)
     }
 
     private static func resourceURL(
@@ -91,16 +107,32 @@ public enum RunatalMapInputMapper {
     }
 
     public static func input(from summary: InscriptionSummary) -> MapInscriptionInput {
-        MapInscriptionInput(
+        let featured = InscriptionsFormatting.featuredTitles[summary.id]
+        let combinedTitleEn: String? = {
+            switch (featured, summary.titleEn) {
+            case let (f?, t?) where !t.isEmpty: return "\(f) \(t)"
+            case let (f?, _): return f
+            case let (nil, t?): return t
+            default: return nil
+            }
+        }()
+        let searchableText: String = {
+            var parts = [summary.transliteration]
+            if let runes = summary.runes, !runes.isEmpty {
+                parts.append(BindruneHelper.stripZWJ(runes))
+            }
+            return parts.joined(separator: " ")
+        }()
+        return MapInscriptionInput(
             id: summary.id,
             signum: summary.signum,
             corpus: InscriptionsCatalog.recordCorpus(for: summary),
             findPlace: findPlace(from: summary.findPlace),
             objectTypeEn: summary.objectTypeEn,
-            titleEn: summary.titleEn,
+            titleEn: combinedTitleEn,
             titleDe: summary.titleDe,
             regionLabel: summary.regionLabel,
-            transliteration: summary.transliteration,
+            transliteration: searchableText,
             runeVariant: summary.runeVariant ?? [],
             attestsCount: summary.attestsCount
         )
@@ -181,6 +213,7 @@ public final class RunatalInscriptionsMapState {
     public var lastSheetScrollID: String?
     public var pendingFocusInscriptionID: String?
     public var showingDetailOverMap: Bool = false
+    public var clearedFiltersNotice: String?
 
     public private(set) var allInscriptions: [IndexedInscription] = []
     public private(set) var itemsByID: [String: IndexedInscription] = [:]
@@ -477,14 +510,29 @@ public final class RunatalInscriptionsMapState {
         showUnmappedOnly = false
         selectedSpotKey = nil
         focusSpotKey = nil
-        query = ""
-        filterState.query = ""
-        filterState.clearFacets(keepingPhoto: false)
-        selectedAge = .all
-        runeFilterId = nil
-        activeRuneIDs = nil
-        filterState.word = nil
         focusedJumpBounds = nil
+
+        // Keep existing filters when the target inscription is already visible under them.
+        // Only clear conflicting filters if the target would otherwise be hidden, and inform the user.
+        if !allInscriptions.isEmpty {
+            let currentlyVisible = filteredInscriptions.contains(where: { $0.id == targetID })
+            if !currentlyVisible && hasAnyFilter {
+                let signum = itemsByID[targetID]?.signum ?? targetID
+                query = ""
+                filterState.query = ""
+                filterState.clearFacets(keepingPhoto: false)
+                selectedAge = .all
+                runeFilterId = nil
+                activeRuneIDs = nil
+                filterState.word = nil
+                clearedFiltersNotice = "Cleared filters to show \(signum)."
+            } else {
+                clearedFiltersNotice = nil
+            }
+        } else {
+            clearedFiltersNotice = nil
+        }
+
         pendingFocusInscriptionID = targetID
         recomputeFiltered(bumpFit: true)
         applyPendingFocusIfPossible()

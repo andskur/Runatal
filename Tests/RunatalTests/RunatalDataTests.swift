@@ -1515,7 +1515,43 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertEqual(nearby.count, 4)
         XCTAssertFalse(nearby.contains(where: { $0.inscription.id == "dr-42" }))
 
-        // 7. Measure 60-frame offscreen CoreGraphics canvas render timing across all 6,422 mapped spots.
+        // 7. Search through mapState matches ZWJ-stripped runes and featured titles identically to InscriptionsCatalog.
+        let byPlainCatalog = InscriptionsCatalog.filter(store.allInscriptions, query: "ᛆᚱ", age: .all, region: .all, withPhotoOnly: false)
+        store.mapState.query = "ᛆᚱ"
+        let byPlainMap = store.mapState.filteredInscriptions
+        XCTAssertEqual(byPlainMap.count, byPlainCatalog.count, "mapState search must match rune text identically to InscriptionsCatalog")
+        XCTAssertGreaterThan(byPlainMap.count, 700)
+        store.mapState.query = "ᛆ\u{200D}ᚱ"
+        XCTAssertEqual(store.mapState.filteredInscriptions.map(\.id), byPlainMap.map(\.id), "mapState search must ignore ZWJ inside bindrunes")
+        store.mapState.query = "Kylver stone"
+        XCTAssertTrue(store.mapState.filteredInscriptions.contains(where: { $0.id == "g-88" }), "mapState search must match featured titles")
+        store.mapState.clearAllFiltersAndSearch()
+
+        // 8. Corrupt / missing map files return nil and flag failure cleanly.
+        let tmpBadDir = FileManager.default.temporaryDirectory.appendingPathComponent("runatal-bad-map-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: tmpBadDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tmpBadDir) }
+        XCTAssertNil(RunatalMapDataStore.loadFacets(fromFolder: tmpBadDir))
+        XCTAssertNil(RunatalMapDataStore.loadGeometryAndPoints(fromFolder: tmpBadDir))
+        try Data("{not json".utf8).write(to: tmpBadDir.appendingPathComponent("facets.json"))
+        try Data("{not json".utf8).write(to: tmpBadDir.appendingPathComponent("outline.json"))
+        try Data("{not json".utf8).write(to: tmpBadDir.appendingPathComponent("points.json"))
+        XCTAssertNil(RunatalMapDataStore.loadFacets(fromFolder: tmpBadDir))
+        XCTAssertNil(RunatalMapDataStore.loadGeometryAndPoints(fromFolder: tmpBadDir))
+
+        // 9. Jumping to a find keeps non-conflicting filters and explains when conflicting filters are cleared.
+        store.mapState.selectAge(.viking)
+        store.mapState.requestOpenMapForInscription("dr-42") // Viking Age -> keep filter, no notice
+        XCTAssertEqual(store.mapState.selectedAge, .viking)
+        XCTAssertNil(store.mapState.clearedFiltersNotice)
+        store.mapState.selectAge(.early)
+        store.mapState.requestOpenMapForInscription("dr-42") // Hidden by Early -> clear filter with notice
+        XCTAssertEqual(store.mapState.selectedAge, .all)
+        XCTAssertNotNil(store.mapState.clearedFiltersNotice)
+        store.mapState.clearAllFiltersAndSearch()
+        store.mapState.clearedFiltersNotice = nil
+
+        // 10. Measure 60-frame offscreen CoreGraphics canvas render timing across all 6,422 mapped spots.
         let w = 390, h = 640
         let cs = CGColorSpaceCreateDeviceRGB()
         let ctx = try XCTUnwrap(CGContext(

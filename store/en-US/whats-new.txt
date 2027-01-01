@@ -1,1 +1,1 @@
-See every find on a map, and filter by region, object, material and runes.
+See every find on a map, and filter by region, object, material and runes. Show and write bindrunes, with a join key on the rune keyboard.

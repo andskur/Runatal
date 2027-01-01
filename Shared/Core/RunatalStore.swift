@@ -127,6 +127,7 @@ public final class RunatalStore {
     public private(set) var mapGeometryAndPoints: RunatalMapDataStore.GeometryAndPoints?
     public private(set) var mapGeometryLoadFailed = false
     public private(set) var mapFacets: InscriptionsFacetsFile?
+    public private(set) var mapFacetsLoadFailed = false
     private var mapFacetsLoadTask: Task<InscriptionsFacetsFile?, Never>?
     private var mapGeometryLoadTask: Task<RunatalMapDataStore.GeometryAndPoints?, Never>?
     #endif
@@ -192,8 +193,12 @@ public final class RunatalStore {
                     ?? self.poemSummaries.first?.id
             }
             self.loadState = .ready
+            #if DEBUG
             let readyMs = (CFAbsoluteTimeGetCurrent() - startTime) * 1000
             fputs(String(format: "PERF: core ready in %.1f ms\n", readyMs), stderr)
+            #else
+            _ = startTime
+            #endif
 
             #if !os(watchOS)
             // Start loading photo index and inscriptions off the main thread on iOS/iPadOS/macOS only.
@@ -267,7 +272,10 @@ public final class RunatalStore {
         mapFacetsLoadTask = nil
         if let loaded {
             self.mapFacets = loaded
+            self.mapFacetsLoadFailed = false
             self.mapState.updateFacets(loaded)
+        } else {
+            self.mapFacetsLoadFailed = true
         }
         return loaded
     }
@@ -277,7 +285,9 @@ public final class RunatalStore {
         if let existing = mapGeometryLoadTask {
             return await existing.value
         }
+        #if DEBUG
         let t0 = CFAbsoluteTimeGetCurrent()
+        #endif
         let task = Task<RunatalMapDataStore.GeometryAndPoints?, Never> {
             await Task.detached(priority: .userInitiated) {
                 RunatalMapDataStore.loadGeometryAndPoints(from: bundle, subdirectory: "Map")
@@ -290,8 +300,10 @@ public final class RunatalStore {
             self.mapGeometryAndPoints = loaded
             self.mapGeometryLoadFailed = false
             self.mapState.updatePoints(loaded.points)
+            #if DEBUG
             let ms = (CFAbsoluteTimeGetCurrent() - t0) * 1000
             fputs(String(format: "PERF: map geometry+points ready in %.1f ms\n", ms), stderr)
+            #endif
         } else {
             self.mapGeometryLoadFailed = true
         }
@@ -317,6 +329,7 @@ public final class RunatalStore {
         self.mapGeometryAndPoints = geometryAndPoints
         self.mapGeometryLoadFailed = (geometryAndPoints == nil)
         self.mapFacets = facets
+        self.mapFacetsLoadFailed = (facets == nil)
         self.mapState.configure(
             inscriptions: self.allInscriptions,
             facets: facets,
@@ -363,6 +376,7 @@ public final class RunatalStore {
                 self.runeInscriptionIndex = rebuiltIndex
                 self.runeIndexVersion &+= 1
             }
+            #if DEBUG
             fputs(
                 String(
                     format: "PERF: photos ready count=%d photoIndex=%.1fms\n",
@@ -371,6 +385,9 @@ public final class RunatalStore {
                 ),
                 stderr
             )
+            #else
+            _ = photoMs
+            #endif
         }
     }
 
@@ -424,6 +441,7 @@ public final class RunatalStore {
                 if self.selectedInscriptionId == nil {
                     self.selectedInscriptionId = map["dr-42"]?.id ?? indexed.first?.id
                 }
+                #if DEBUG
                 let totalMs = (CFAbsoluteTimeGetCurrent() - t0) * 1000
                 fputs(
                     String(
@@ -434,16 +452,24 @@ public final class RunatalStore {
                     ),
                     stderr
                 )
+                #else
+                _ = t0
+                _ = indexMs
+                #endif
                 // Enrich placeholder drawings off the main thread using authoritative material metadata
                 // so every photo-less inscription matches its detail page exactly.
                 Task.detached(priority: .utility) { [weak self] in
+                    #if DEBUG
                     let p0 = CFAbsoluteTimeGetCurrent()
+                    #endif
                     let overrides = InscriptionsCatalog.placeholderOverrides(for: indexed, using: wurda)
+                    #if DEBUG
                     let pMs = (CFAbsoluteTimeGetCurrent() - p0) * 1000
                     fputs(
                         String(format: "PERF: placeholder enrichment updated=%d ms=%.1f\n", overrides.count, pMs),
                         stderr
                     )
+                    #endif
                     guard !overrides.isEmpty else { return }
                     await MainActor.run { [weak self] in
                         guard let self else { return }
@@ -1154,10 +1180,12 @@ public final class RunatalStore {
             selectedInscriptionId = insId
             inscriptionsPath = [.inscription(id: insId)]
         }
+        #if DEBUG
         if let q = value(after: "--inscriptions-query") {
             inscriptionsQuery = q
             debugInscriptionsQuery = q
         }
+        #endif
         if args.contains("--inscriptions-photo-only") {
             inscriptionsPhotoOnly = true
             debugInscriptionsPhotoOnly = true

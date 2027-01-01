@@ -178,70 +178,74 @@ public struct RunatalInscriptionsMapPane<RowContent: View>: View {
         }
 
         return VStack(spacing: 0) {
-            // Drag handle + toggle header
-            Button {
-                withAnimation(.easeInOut(duration: 0.22)) {
-                    mapState.sheetExpanded.toggle()
-                }
-            } label: {
-                VStack(spacing: 6) {
-                    Capsule(style: .continuous)
-                        .fill(WurdaColor.border)
-                        .frame(width: 36, height: 4)
-                        .padding(.top, 8)
+            // Drag handle + toggle header (Close button kept as a sibling for VoiceOver and tap isolation).
+            VStack(spacing: 6) {
+                Capsule(style: .continuous)
+                    .fill(WurdaColor.border)
+                    .frame(width: 36, height: 4)
+                    .padding(.top, 8)
 
-                    HStack(alignment: .center, spacing: WurdaSpace.s2) {
-                        VStack(alignment: .leading, spacing: 1) {
-                            if let placeTitle, let spot {
-                                Text(placeTitle)
-                                    .font(WurdaTypography.bodySemibold)
-                                    .foregroundStyle(WurdaColor.textPrimary)
-                                    .lineLimit(1)
-                                Text(WurdaMapCopy.findsHere(spot.activeIds.count))
-                                    .font(WurdaTypography.small)
-                                    .foregroundStyle(WurdaColor.textSecondary)
-                                    .lineLimit(1)
-                            } else {
-                                Text(WurdaMapCopy.findsInView(mapState.inViewInscriptions.count))
-                                    .font(WurdaTypography.bodySemibold)
-                                    .foregroundStyle(WurdaColor.textPrimary)
-                                    .lineLimit(1)
-                                if !mapState.sheetExpanded {
-                                    Text(WurdaMapCopy.tapToSeeList)
+                HStack(alignment: .center, spacing: WurdaSpace.s2) {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.22)) {
+                            mapState.sheetExpanded.toggle()
+                        }
+                    } label: {
+                        HStack(alignment: .center, spacing: WurdaSpace.s2) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                if let placeTitle, let spot {
+                                    Text(placeTitle)
+                                        .font(WurdaTypography.bodySemibold)
+                                        .foregroundStyle(WurdaColor.textPrimary)
+                                        .lineLimit(1)
+                                    Text(WurdaMapCopy.findsHere(spot.activeIds.count))
                                         .font(WurdaTypography.small)
                                         .foregroundStyle(WurdaColor.textSecondary)
                                         .lineLimit(1)
+                                } else {
+                                    Text(WurdaMapCopy.findsInView(mapState.inViewInscriptions.count))
+                                        .font(WurdaTypography.bodySemibold)
+                                        .foregroundStyle(WurdaColor.textPrimary)
+                                        .lineLimit(1)
+                                    if !mapState.sheetExpanded {
+                                        Text(WurdaMapCopy.tapToSeeList)
+                                            .font(WurdaTypography.small)
+                                            .foregroundStyle(WurdaColor.textSecondary)
+                                            .lineLimit(1)
+                                    }
                                 }
                             }
-                        }
-                        Spacer(minLength: WurdaSpace.s2)
-
-                        if spot != nil {
-                            Button {
-                                mapState.clearSelectedSpot()
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .font(.title3)
-                                    .foregroundStyle(WurdaColor.textMuted)
-                                    .frame(width: WurdaLayout.minTouchTarget, height: WurdaLayout.minTouchTarget)
-                                    .contentShape(Rectangle())
+                            Spacer(minLength: WurdaSpace.s2)
+                            if spot == nil {
+                                Image(systemName: mapState.sheetExpanded ? "chevron.down" : "chevron.up")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(WurdaColor.textSecondary)
+                                    .frame(width: 28, height: 28)
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Close selected place")
-                        } else {
-                            Image(systemName: mapState.sheetExpanded ? "chevron.down" : "chevron.up")
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(WurdaColor.textSecondary)
-                                .frame(width: 28, height: 28)
                         }
+                        .contentShape(Rectangle())
                     }
-                    .padding(.horizontal, WurdaSpace.s4)
-                    .padding(.bottom, 10)
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("map-sheet-toggle")
+
+                    if spot != nil {
+                        Button {
+                            mapState.clearSelectedSpot()
+                        } label: {
+                            Image(systemName: "xmark.circle.fill")
+                                .font(.title3)
+                                .foregroundStyle(WurdaColor.textMuted)
+                                .frame(width: WurdaLayout.minTouchTarget, height: WurdaLayout.minTouchTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Close selected place")
+                    }
                 }
-                .contentShape(Rectangle())
+                .padding(.horizontal, WurdaSpace.s4)
+                .padding(.bottom, 10)
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("map-sheet-toggle")
+            .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 8)
                     .onChanged { value in

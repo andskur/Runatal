@@ -151,7 +151,7 @@ public struct MoreSourcesView: View {
                     Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities, CC BY-SA 4.0).")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
-                    Text("Map outline: Natural Earth (public domain). Places: Rundata (ODbL 1.0 and DbCL 1.0), and Wikidata (CC0) for towns and sites.")
+                    Text("Map outline: Natural Earth (public domain). Find places: Rundata (ODbL 1.0 / DbCL 1.0); towns and sites: Wikidata (CC0). Filter data: derived from Rundata (ODbL 1.0 / DbCL 1.0) and RuneS (CC BY-SA 4.0).")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                     Text("Names starting with an asterisk (*), such as *fehu, are rebuilt by scholars from later rune names and related languages.")
