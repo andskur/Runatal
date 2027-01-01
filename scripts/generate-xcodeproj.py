@@ -42,6 +42,12 @@ SHARED_RESOURCES = [
     "Localizable.xcstrings",
     "BabelStoneRunicStaveless.ttf",
 ]
+MAP_CORE = [
+    "InscriptionsMapSupport.swift",
+]
+MAP_VIEWS = [
+    "InscriptionsMapViews.swift",
+]
 KEYBOARD_SOURCES = [
     ("Keyboard/KeyboardViewController.swift", "KeyboardViewController.swift"),
     ("Keyboard/RuneBindruneController.swift", "RuneBindruneController.swift"),
@@ -67,9 +73,17 @@ def build_pbxproj() -> str:
         rid = uid("2001", i)
         core_refs[name] = rid
         fr_lines.append(f'\t\t{rid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "{name}"; sourceTree = "<group>"; }};')
+    for i, name in enumerate(MAP_CORE, 1):
+        rid = uid("2021", i)
+        core_refs[name] = rid
+        fr_lines.append(f'\t\t{rid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "{name}"; sourceTree = "<group>"; }};')
     view_refs = {}
     for i, name in enumerate(SHARED_VIEWS, 1):
         rid = uid("2002", i)
+        view_refs[name] = rid
+        fr_lines.append(f'\t\t{rid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "{name}"; sourceTree = "<group>"; }};')
+    for i, name in enumerate(MAP_VIEWS, 1):
+        rid = uid("2022", i)
         view_refs[name] = rid
         fr_lines.append(f'\t\t{rid} /* {name} */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "{name}"; sourceTree = "<group>"; }};')
     res_refs = {}
@@ -95,8 +109,10 @@ def build_pbxproj() -> str:
     kb_plist_ref = uid("2013", 2)
     test_file_ref = uid("2014", 1)
     test_photo_file_ref = uid("2014", 2)
+    ui_test_file_ref = uid("2014", 3)
     packs_ref = uid("2015", 1)
     photos_ref = uid("2015", 2)
+    map_ref = uid("2015", 3)
     mac_entitlements_ref = uid("2011", 2)
 
     fr_lines += [
@@ -111,8 +127,10 @@ def build_pbxproj() -> str:
         f'\t\t{kb_plist_ref} /* Info.plist */ = {{isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "futhark keyboard/Info.plist"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{test_file_ref} /* RunatalDataTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalDataTests.swift"; sourceTree = "<group>"; }};',
         f'\t\t{test_photo_file_ref} /* InscriptionPhotoTests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InscriptionPhotoTests.swift"; sourceTree = "<group>"; }};',
+        f'\t\t{ui_test_file_ref} /* InscriptionsMapUITests.swift */ = {{isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Tests/RunatalUITests/InscriptionsMapUITests.swift"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{packs_ref} /* Packs */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Packs"; sourceTree = SOURCE_ROOT; }};',
         f'\t\t{photos_ref} /* Photos */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Photos"; sourceTree = SOURCE_ROOT; }};',
+        f'\t\t{map_ref} /* Map */ = {{isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Map"; sourceTree = SOURCE_ROOT; }};',
     ]
 
     kb_refs = {}
@@ -127,6 +145,7 @@ def build_pbxproj() -> str:
     prod_watch = uid("3001", 3)
     prod_kb = uid("3001", 4)
     prod_tests = uid("3001", 5)
+    prod_uitests = uid("3001", 6)
 
     fr_lines += [
         f'\t\t{prod_ios} /* Runatal.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Runatal.app; sourceTree = BUILT_PRODUCTS_DIR; }};',
@@ -134,6 +153,7 @@ def build_pbxproj() -> str:
         f'\t\t{prod_watch} /* RunatalWatch.app */ = {{isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = RunatalWatch.app; sourceTree = BUILT_PRODUCTS_DIR; }};',
         f'\t\t{prod_kb} /* FutharkKeyboard.appex */ = {{isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = FutharkKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; }};',
         f'\t\t{prod_tests} /* RunatalTests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunatalTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};',
+        f'\t\t{prod_uitests} /* RunatalUITests.xctest */ = {{isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = RunatalUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; }};',
     ]
 
     # Build files helper
@@ -145,11 +165,11 @@ def build_pbxproj() -> str:
             bf_lines.append(f'\t\t{bid} /* {comment} */ = {{isa = PBXBuildFile; fileRef = {fid} /* {comment} */; }};')
         return ids
 
-    ios_src_bfs = add_bf("1101", [(ios_app_ref, "RunatalApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
-    ios_res_bfs = add_bf("1102", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
+    ios_src_bfs = add_bf("1101", [(ios_app_ref, "RunatalApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE + MAP_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS + MAP_VIEWS] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    ios_res_bfs = add_bf("1102", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos"), (map_ref, "Map")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
-    mac_src_bfs = add_bf("1201", [(mac_app_ref, "RunatalMacApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
-    mac_res_bfs = add_bf("1202", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
+    mac_src_bfs = add_bf("1201", [(mac_app_ref, "RunatalMacApp.swift")] + [(core_refs[n], n) for n in SHARED_CORE + MAP_CORE] + [(view_refs[n], n) for n in SHARED_VIEWS + MAP_VIEWS] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    mac_res_bfs = add_bf("1202", [(ios_assets_ref, "Assets.xcassets"), (packs_ref, "Packs"), (photos_ref, "Photos"), (map_ref, "Map")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
 
     watch_src_bfs = add_bf("1301", [(watch_app_ref, "RunatalWatchApp.swift"), (view_refs["RunatalFontHelpers.swift"], "RunatalFontHelpers.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
     watch_res_bfs = add_bf("1302", [(watch_assets_ref, "Assets.xcassets"), (packs_ref, "Packs")] + [(res_refs[n], n) for n in SHARED_RESOURCES])
@@ -157,7 +177,8 @@ def build_pbxproj() -> str:
     kb_src_bfs = add_bf("1401", [(kb_refs[n], n) for _, n in KEYBOARD_SOURCES])
     kb_res_bfs = add_bf("1402", [(kb_wurda_font_ref, "WurdaRunes-Regular.ttf"), (kb_font_ref, "NotoSansRunic-Regular.ttf"), (res_refs["PrivacyInfo.xcprivacy"], "PrivacyInfo.xcprivacy")])
 
-    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift"), (test_photo_file_ref, "InscriptionPhotoTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE] + [(kb_refs["RuneBindruneController.swift"], "RuneBindruneController.swift"), (kb_refs["RuneBindruneTables.swift"], "RuneBindruneTables.swift"), (kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    test_src_bfs = add_bf("1501", [(test_file_ref, "RunatalDataTests.swift"), (test_photo_file_ref, "InscriptionPhotoTests.swift")] + [(core_refs[n], n) for n in SHARED_CORE + MAP_CORE] + [(kb_refs["RuneBindruneController.swift"], "RuneBindruneController.swift"), (kb_refs["RuneBindruneTables.swift"], "RuneBindruneTables.swift"), (kb_refs["RuneKeyboardLayout.swift"], "RuneKeyboardLayout.swift"), (kb_refs["RuneKeyboardTouchEngine.swift"], "RuneKeyboardTouchEngine.swift"), (kb_refs["RuneKeyboardTables.swift"], "RuneKeyboardTables.swift")])
+    uitest_src_bfs = add_bf("1701", [(ui_test_file_ref, "InscriptionsMapUITests.swift")])
 
     # Embed Watch & Keyboard in iOS app
     embed_watch_bf = uid("1601", 1)
@@ -178,15 +199,19 @@ def build_pbxproj() -> str:
     ios_w_dep, ios_w_bf = add_pkg_dep("41", pkg_wurda_ref, "Wurda", 1)
     ios_d_dep, ios_d_bf = add_pkg_dep("41", pkg_design_ref, "WurdaDesign", 2)
     ios_du_dep, ios_du_bf = add_pkg_dep("41", pkg_design_ref, "WurdaDesignUI", 3)
+    ios_m_dep, ios_m_bf = add_pkg_dep("41", pkg_design_ref, "WurdaMapUI", 4)
 
     mac_w_dep, mac_w_bf = add_pkg_dep("42", pkg_wurda_ref, "Wurda", 1)
     mac_d_dep, mac_d_bf = add_pkg_dep("42", pkg_design_ref, "WurdaDesign", 2)
     mac_du_dep, mac_du_bf = add_pkg_dep("42", pkg_design_ref, "WurdaDesignUI", 3)
+    mac_m_dep, mac_m_bf = add_pkg_dep("42", pkg_design_ref, "WurdaMapUI", 4)
 
     watch_w_dep, watch_w_bf = add_pkg_dep("43", pkg_wurda_ref, "Wurda", 1)
     watch_d_dep, watch_d_bf = add_pkg_dep("43", pkg_design_ref, "WurdaDesign", 2)
 
     test_w_dep, test_w_bf = add_pkg_dep("44", pkg_wurda_ref, "Wurda", 1)
+    test_d_dep, test_d_bf = add_pkg_dep("44", pkg_design_ref, "WurdaDesign", 2)
+    test_m_dep, test_m_bf = add_pkg_dep("44", pkg_design_ref, "WurdaMapUI", 3)
 
     # Target IDs
     t_ios = uid("5001", 1)
@@ -194,12 +219,15 @@ def build_pbxproj() -> str:
     t_watch = uid("5001", 3)
     t_kb = uid("5001", 4)
     t_tests = uid("5001", 5)
+    t_uitests = uid("5001", 6)
 
-    # Dependencies (iOS embeds Watch and Keyboard)
+    # Dependencies (iOS embeds Watch and Keyboard; UITests targets iOS)
     cp_watch_proxy = uid("5101", 1)
     cp_watch_dep = uid("5101", 2)
     cp_kb_proxy = uid("5101", 3)
     cp_kb_dep = uid("5101", 4)
+    cp_ios_proxy = uid("5101", 5)
+    cp_ios_dep = uid("5101", 6)
 
     # Groups
     g_root = uid("6001", 1)
@@ -244,6 +272,13 @@ def build_pbxproj() -> str:
 			remoteGlobalIDString = {t_kb};
 			remoteInfo = FutharkKeyboard;
 		}};
+		{cp_ios_proxy} /* PBXContainerItemProxy */ = {{
+			isa = PBXContainerItemProxy;
+			containerPortal = {proj_id} /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = {t_ios};
+			remoteInfo = Runatal;
+		}};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -283,6 +318,7 @@ def build_pbxproj() -> str:
 				{ios_w_bf},
 				{ios_d_bf},
 				{ios_du_bf},
+				{ios_m_bf},
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
@@ -293,6 +329,7 @@ def build_pbxproj() -> str:
 				{mac_w_bf},
 				{mac_d_bf},
 				{mac_du_bf},
+				{mac_m_bf},
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
@@ -317,7 +354,15 @@ def build_pbxproj() -> str:
 			buildActionMask = 2147483647;
 			files = (
 				{test_w_bf},
+				{test_d_bf},
+				{test_m_bf},
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
+		{uid("5301", 6)} /* Frameworks */ = {{
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
 /* End PBXFrameworksBuildPhase section */
@@ -335,6 +380,8 @@ def build_pbxproj() -> str:
 				{watch_assets_ref},
 				{packs_ref},
 				{photos_ref},
+				{map_ref},
+				{ui_test_file_ref},
 				{kb_wurda_font_ref},
 				{kb_font_ref},
 				{kb_plist_ref},
@@ -356,7 +403,7 @@ def build_pbxproj() -> str:
 		{g_core} /* Core */ = {{
 			isa = PBXGroup;
 			children = (
-{join_ids([core_refs[n] for n in SHARED_CORE])}
+{join_ids([core_refs[n] for n in SHARED_CORE + MAP_CORE])}
 			);
 			path = Core;
 			sourceTree = "<group>";
@@ -364,7 +411,7 @@ def build_pbxproj() -> str:
 		{g_views} /* Views */ = {{
 			isa = PBXGroup;
 			children = (
-{join_ids([view_refs[n] for n in SHARED_VIEWS])}
+{join_ids([view_refs[n] for n in SHARED_VIEWS + MAP_VIEWS])}
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -419,6 +466,7 @@ def build_pbxproj() -> str:
 				{prod_watch},
 				{prod_kb},
 				{prod_tests},
+				{prod_uitests},
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -446,6 +494,7 @@ def build_pbxproj() -> str:
 				{ios_w_dep},
 				{ios_d_dep},
 				{ios_du_dep},
+				{ios_m_dep},
 			);
 			productName = Runatal;
 			productReference = {prod_ios};
@@ -466,6 +515,7 @@ def build_pbxproj() -> str:
 				{mac_w_dep},
 				{mac_d_dep},
 				{mac_du_dep},
+				{mac_m_dep},
 			);
 			productName = Runatal;
 			productReference = {prod_mac};
@@ -519,10 +569,30 @@ def build_pbxproj() -> str:
 			name = RunatalTests;
 			packageProductDependencies = (
 				{test_w_dep},
+				{test_d_dep},
+				{test_m_dep},
 			);
 			productName = RunatalTests;
 			productReference = {prod_tests};
 			productType = "com.apple.product-type.bundle.unit-test";
+		}};
+		{t_uitests} /* RunatalUITests */ = {{
+			isa = PBXNativeTarget;
+			buildConfigurationList = {uid("8001", 6)};
+			buildPhases = (
+				{uid("5401", 6)} /* Sources */,
+				{uid("5301", 6)} /* Frameworks */,
+				{uid("5501", 6)} /* Resources */,
+			);
+			buildRules = ();
+			dependencies = (
+				{cp_ios_dep},
+			);
+			name = RunatalUITests;
+			packageProductDependencies = ();
+			productName = RunatalUITests;
+			productReference = {prod_uitests};
+			productType = "com.apple.product-type.bundle.ui-testing";
 		}};
 /* End PBXNativeTarget section */
 
@@ -556,6 +626,7 @@ def build_pbxproj() -> str:
 				{t_watch},
 				{t_kb},
 				{t_tests},
+				{t_uitests},
 			);
 		}};
 /* End PBXProject section */
@@ -594,6 +665,12 @@ def build_pbxproj() -> str:
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
 		{uid("5501", 5)} /* Resources */ = {{
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
+		{uid("5501", 6)} /* Resources */ = {{
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = ();
@@ -642,6 +719,14 @@ def build_pbxproj() -> str:
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		}};
+		{uid("5401", 6)} /* Sources */ = {{
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+{join_ids(uitest_src_bfs)}
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		}};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -655,6 +740,11 @@ def build_pbxproj() -> str:
 			target = {t_kb};
 			targetProxy = {cp_kb_proxy};
 		}};
+		{cp_ios_dep} /* PBXTargetDependency */ = {{
+			isa = PBXTargetDependency;
+			target = {t_ios};
+			targetProxy = {cp_ios_proxy};
+		}};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -664,11 +754,11 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				MARKETING_VERSION = 2.0.2;
+				MARKETING_VERSION = 2.1.0;
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -682,10 +772,10 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = YES;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				MARKETING_VERSION = 2.0.2;
+				MARKETING_VERSION = 2.1.0;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
@@ -860,6 +950,34 @@ def build_pbxproj() -> str:
 			}};
 			name = Release;
 		}};
+		{uid("8106", 1)} /* Debug */ = {{
+			isa = XCBuildConfiguration;
+			buildSettings = {{
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Andskur.RunatalUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Runatal;
+			}};
+			name = Debug;
+		}};
+		{uid("8106", 2)} /* Release */ = {{
+			isa = XCBuildConfiguration;
+			buildSettings = {{
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				PRODUCT_BUNDLE_IDENTIFIER = Andskur.RunatalUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Runatal;
+			}};
+			name = Release;
+		}};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -917,6 +1035,15 @@ def build_pbxproj() -> str:
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		}};
+		{uid("8001", 6)} = {{
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				{uid("8106", 1)} /* Debug */,
+				{uid("8106", 2)} /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		}};
 /* End XCConfigurationList section */
 
 /* Begin XCRemoteSwiftPackageReference section */
@@ -933,7 +1060,7 @@ def build_pbxproj() -> str:
 			repositoryURL = "https://github.com/andskur/wurda-design.git";
 			requirement = {{
 				kind = exactVersion;
-				version = 0.2.0;
+				version = 0.3.0;
 			}};
 		}};
 /* End XCRemoteSwiftPackageReference section */
@@ -954,6 +1081,11 @@ def build_pbxproj() -> str:
 			package = {pkg_design_ref};
 			productName = WurdaDesignUI;
 		}};
+		{ios_m_dep} = {{
+			isa = XCSwiftPackageProductDependency;
+			package = {pkg_design_ref};
+			productName = WurdaMapUI;
+		}};
 		{mac_w_dep} = {{
 			isa = XCSwiftPackageProductDependency;
 			package = {pkg_wurda_ref};
@@ -969,6 +1101,11 @@ def build_pbxproj() -> str:
 			package = {pkg_design_ref};
 			productName = WurdaDesignUI;
 		}};
+		{mac_m_dep} = {{
+			isa = XCSwiftPackageProductDependency;
+			package = {pkg_design_ref};
+			productName = WurdaMapUI;
+		}};
 		{watch_w_dep} = {{
 			isa = XCSwiftPackageProductDependency;
 			package = {pkg_wurda_ref};
@@ -983,6 +1120,16 @@ def build_pbxproj() -> str:
 			isa = XCSwiftPackageProductDependency;
 			package = {pkg_wurda_ref};
 			productName = Wurda;
+		}};
+		{test_d_dep} = {{
+			isa = XCSwiftPackageProductDependency;
+			package = {pkg_design_ref};
+			productName = WurdaDesign;
+		}};
+		{test_m_dep} = {{
+			isa = XCSwiftPackageProductDependency;
+			package = {pkg_design_ref};
+			productName = WurdaMapUI;
 		}};
 /* End XCSwiftPackageProductDependency section */
 	}};

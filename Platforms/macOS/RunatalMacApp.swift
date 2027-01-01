@@ -87,7 +87,13 @@ struct RunatalMacApp: App {
             case .ready:
                 if store.selectedTab == .inscriptions || store.selectedTab == .runes {
                     await store.ensureInscriptionsLoaded()
-                    try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    if store.mapState.viewMode == .map {
+                        _ = await store.ensureMapFacetsLoaded()
+                        _ = await store.ensureMapGeometryAndPointsLoaded()
+                        try? await Task.sleep(nanoseconds: 2_000_000_000)
+                    } else {
+                        try? await Task.sleep(nanoseconds: 1_500_000_000)
+                    }
                 } else {
                     try? await Task.sleep(nanoseconds: 600_000_000)
                 }

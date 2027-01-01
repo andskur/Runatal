@@ -10,7 +10,7 @@ WRITE
 Turn Proto-Germanic, Old Norse and Old English words into runes, and turn runes back into letters. Copy the result or share it as a picture.
 
 INSCRIPTIONS
-Runestones, bracteates, rune sticks and other finds from Scandinavia, the British Isles and the continent. Search by place, number or text, and filter by age, region or rune. 2,666 inscriptions have photos, each with its creator and licence.
+Runestones, bracteates, rune sticks and other finds from Scandinavia, the British Isles and the continent. Browse them as a list or on an offline map, with 6,422 finds placed by their find spot. Search by place, number or text, and filter by age, region (with provinces, counties and regions), object, material, runes, and more. 2,666 inscriptions have photos, each with its creator and licence.
 
 RUNE KEYBOARD
 Type runes in any app on iPhone and iPad. Hold a key for other forms of a rune. Show or hide the Latin letters. The keyboard has no network access and does not ask for full access.
