@@ -1037,6 +1037,46 @@ final class RunatalDataTests: XCTestCase {
     }
 
     @MainActor
+    func testRunesToLettersReadsBindrunesRuneByRune() throws {
+        let store = try Self.makeStore()
+        let joined = try store.readRunes(
+            input: "ᚺ\u{200D}ᛚᛒᛁᛃᛖ\u{200D}ᚲᚹᛉᚺᚾᛚ",
+            language: .oldNorse,
+            oldNorseScript: .longBranch
+        )
+        let plain = try store.readRunes(
+            input: "ᚺᛚᛒᛁᛃᛖᚲᚹᛉᚺᚾᛚ",
+            language: .oldNorse,
+            oldNorseScript: .longBranch
+        )
+        XCTAssertEqual(joined, plain)
+        let message = try XCTUnwrap(joined.foreignMessage)
+        XCTAssertEqual(message.filter { $0 == "ᚺ" }.count, 1, message)
+        XCTAssertFalse(message.unicodeScalars.contains(BindruneHelper.zwjScalar))
+        XCTAssertEqual(joined.suggestedSwitch?.label, "Read as Elder Futhark")
+        XCTAssertEqual(joined.suggestedSwitch?.language, .protoGermanic)
+
+        // Runatal has no dictionary, so the engine's note about missing words is not shown.
+        for (language, runes) in [(WriteLanguage.oldNorse, "ᚱᚢᚾᛅᛦ"), (.oldEnglish, "ᚱᚢᚾ"), (.protoGermanic, "ᚱᚢᚾᛟ")] {
+            let read = try store.readRunes(input: runes, language: language, oldNorseScript: .longBranch)
+            XCTAssertFalse(read.warnings.contains { $0.contains("words are installed") }, "\(read.warnings)")
+        }
+    }
+
+    func testRunesQuotedInSentencesAreSplitForTheRuneFont() {
+        XCTAssertEqual(BindruneHelper.scriptRuns(""), [])
+        XCTAssertEqual(BindruneHelper.scriptRuns("plain"), [.init(text: "plain", isRunic: false)])
+        XCTAssertEqual(
+            BindruneHelper.scriptRuns("ᚺ\u{200D}ᛚ, ᛃ are not in"),
+            [
+                .init(text: "ᚺ\u{200D}ᛚ", isRunic: true),
+                .init(text: ", ", isRunic: false),
+                .init(text: "ᛃ", isRunic: true),
+                .init(text: " are not in", isRunic: false),
+            ]
+        )
+    }
+
     func testRunesToLettersTypingFormsForeignSignsDividersAndErrors() throws {
         let store = try Self.makeStore()
 
