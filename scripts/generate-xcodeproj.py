@@ -754,7 +754,7 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
@@ -772,7 +772,7 @@ def build_pbxproj() -> str:
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = YES;
-				CURRENT_PROJECT_VERSION = 13;
+				CURRENT_PROJECT_VERSION = 14;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				MARKETING_VERSION = 2.1.0;
@@ -1060,7 +1060,7 @@ def build_pbxproj() -> str:
 			repositoryURL = "https://github.com/andskur/wurda-design.git";
 			requirement = {{
 				kind = exactVersion;
-				version = 0.3.0;
+				version = 0.3.1;
 			}};
 		}};
 /* End XCRemoteSwiftPackageReference section */

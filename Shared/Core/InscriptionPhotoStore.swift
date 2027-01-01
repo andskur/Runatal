@@ -494,7 +494,45 @@ public final class InscriptionPhotoImageCache: @unchecked Sendable {
             kCGImageSourceShouldCacheImmediately: true,
             kCGImageSourceThumbnailMaxPixelSize: max(64, maxPixelSize),
         ]
-        return CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+        guard let rawImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            return nil
+        }
+        // Materialize on the serial decode queue to detach the CGImage from ImageIO's
+        // lazy IIOImageProviderInfo backing. Otherwise, AVIF/HEIF thumbnails can still
+        // defer decoding until Core Animation / com.apple.SwiftUI.prepare-image calls
+        // copyIOSurface concurrently across threads and deadlock inside AV1SW.videodecoder.
+        return materializeBitmap(rawImage) ?? rawImage
+    }
+
+    private static func materializeBitmap(_ image: CGImage) -> CGImage? {
+        let width = image.width
+        let height = image.height
+        guard width > 0, height > 0 else {
+            return nil
+        }
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let alphaInfo: CGImageAlphaInfo
+        switch image.alphaInfo {
+        case .none, .noneSkipFirst, .noneSkipLast:
+            alphaInfo = .noneSkipFirst
+        default:
+            alphaInfo = .premultipliedFirst
+        }
+        let bitmapInfo = alphaInfo.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ) else {
+            return nil
+        }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage()
     }
 }
 #endif

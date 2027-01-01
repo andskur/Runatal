@@ -205,6 +205,7 @@ public final class RunatalInscriptionsMapState {
 
     public var camera: MapCamera?
     public var viewportSize: CGSize = .zero
+    public var viewportBottomInset: CGFloat = 0
     public var selectedSpotKey: String?
     public var highlightedSpotKey: String?
     public var focusSpotKey: String?
@@ -285,7 +286,8 @@ public final class RunatalInscriptionsMapState {
         let bounds = MapProjection.visibleMapBounds(
             camera: camera,
             width: Double(viewportSize.width),
-            height: Double(viewportSize.height)
+            height: Double(viewportSize.height),
+            bottomInset: Double(viewportBottomInset)
         )
         return filteredInscriptions.filter { item in
             guard let pt = pointsByID[item.id] else { return false }
