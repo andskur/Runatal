@@ -27,7 +27,7 @@ public struct BindruneNoteCardView: View {
                 Text(note.heading)
                     .font(WurdaTypography.bodySemibold)
                     .foregroundStyle(WurdaColor.textPrimary)
-                Text(note.body)
+                RuneAwareText.smallText(note.body)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

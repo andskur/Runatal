@@ -131,7 +131,7 @@ public struct WriteView: View {
                 #endif
 
                 if let errorMessage {
-                    Text(errorMessage)
+                    RuneAwareText.smallText(errorMessage)
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.accent)
                 }
@@ -322,7 +322,7 @@ public struct WriteView: View {
                     if idx > 0 {
                         Divider()
                     }
-                    Text(note)
+                    RuneAwareText.bodyText(note)
                         .font(WurdaTypography.body)
                         .foregroundStyle(WurdaColor.textSecondary)
                 }
@@ -332,14 +332,18 @@ public struct WriteView: View {
 
     private func readResultCard(_ read: RunatalReadOutput) -> some View {
         SectionCard(title: "Spelling") {
-            Text(attributedReadText(read.segments))
+            RuneAwareText(
+                attributedReadText(read.segments),
+                size: WurdaFontMetrics.headwordCompactSize,
+                relativeTo: .largeTitle
+            )
                 .font(WurdaTypography.headwordCompact)
                 .foregroundStyle(WurdaColor.textPrimary)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
 
             if let foreign = read.foreignMessage {
-                Text(foreign)
+                RuneAwareText.smallText(foreign)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -357,7 +361,7 @@ public struct WriteView: View {
             }
 
             ForEach(Array(read.warnings.enumerated()), id: \.offset) { _, msg in
-                Text(msg)
+                RuneAwareText.smallText(msg)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
             }

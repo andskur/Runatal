@@ -940,7 +940,7 @@ public struct InscriptionDetailView: View {
                 : english.text
             let bodyText = InscriptionsFormatting.cleanSideMarkers(rawText)
             SectionCard(title: isNorwegian ? "Norwegian (Rundata)" : "Translation") {
-                Text(bodyText)
+                RuneAwareText.bodyText(bodyText)
                     .font(WurdaTypography.body)
                     .foregroundStyle(WurdaColor.textPrimary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -1064,7 +1064,7 @@ public struct InscriptionDetailView: View {
             )
 
             if let note = trimmedNote, !note.isEmpty {
-                Text(note)
+                RuneAwareText.smallText(note)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)

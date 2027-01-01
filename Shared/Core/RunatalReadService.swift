@@ -196,7 +196,9 @@ public enum RunatalReadService {
         oldNorseScript: OldNorseWriteScript,
         engineRead: (String, String) throws -> ReadResult
     ) throws -> RunatalReadOutput {
-        let trimmed = BindruneHelper.stripZWJ(input).trimmingCharacters(in: .whitespacesAndNewlines)
+        // Bindrunes are read rune by rune, so the joiner is dropped once, for everything below.
+        let plainInput = BindruneHelper.stripZWJ(input)
+        let trimmed = plainInput.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             return RunatalReadOutput(segments: [], warnings: [], foreignMessage: nil, suggestedSwitch: nil)
         }
@@ -225,6 +227,9 @@ public enum RunatalReadService {
                     let result = try engineRead(chunk, pairing)
                     appendTextSegment(result.transliteration, to: &segments)
                     for w in result.warnings {
+                        // Runatal has no dictionary, so the engine's note that no words of
+                        // the language are installed (its subject is the language) says nothing here.
+                        if w.kind == "rule_note" && w.subject == language.rawValue { continue }
                         let msg = w.message.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !msg.isEmpty && seenWarnings.insert(msg).inserted {
                             warnings.append(msg)
@@ -248,7 +253,7 @@ public enum RunatalReadService {
             }
         }
 
-        for ch in input {
+        for ch in plainInput {
             if isSeparator(ch) {
                 try flushRun()
                 if ch == "\n" || ch == "\r\n" || ch == "\r" {
@@ -306,7 +311,7 @@ public enum RunatalReadService {
         )
         let suggestion = unrecognizedChars.isEmpty
             ? nil
-            : findSwitchSuggestion(for: input, excluding: (language, oldNorseScript))
+            : findSwitchSuggestion(for: plainInput, excluding: (language, oldNorseScript))
 
         return RunatalReadOutput(
             segments: segments,

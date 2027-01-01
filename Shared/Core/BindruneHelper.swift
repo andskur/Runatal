@@ -44,6 +44,39 @@ public enum BindruneHelper {
         return (0x16A0...0x16EA).contains(v) || (0x16EE...0x16F8).contains(v)
     }
 
+    /// A stretch of text that is either all runic signs or has none.
+    public struct ScriptRun: Equatable, Sendable {
+        public let text: String
+        public let isRunic: Bool
+
+        public init(text: String, isRunic: Bool) {
+            self.text = text
+            self.isRunic = isRunic
+        }
+    }
+
+    /// Splits a sentence into runic and other stretches, so that runes quoted inside
+    /// it can use the rune font. A joiner stays with the runes around it.
+    public static func scriptRuns(_ text: String) -> [ScriptRun] {
+        var runs: [ScriptRun] = []
+        var buffer = String.UnicodeScalarView()
+        var bufferIsRunic = false
+        for scalar in text.unicodeScalars {
+            let isRunic = (0x16A0...0x16FF).contains(scalar.value)
+                || (scalar == zwjScalar && bufferIsRunic)
+            if isRunic != bufferIsRunic && !buffer.isEmpty {
+                runs.append(ScriptRun(text: String(buffer), isRunic: bufferIsRunic))
+                buffer = String.UnicodeScalarView()
+            }
+            bufferIsRunic = isRunic
+            buffer.append(scalar)
+        }
+        if !buffer.isEmpty {
+            runs.append(ScriptRun(text: String(buffer), isRunic: bufferIsRunic))
+        }
+        return runs
+    }
+
     public static func hasBindrune(_ text: String) -> Bool {
         text.unicodeScalars.contains(zwjScalar)
     }
