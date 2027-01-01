@@ -98,6 +98,9 @@ public struct MoreKeyboardGuideView: View {
                 SectionCard(title: "Tips") {
                     Text("Tap Elder, Younger, Medieval, or Anglo-Saxon at the top to switch rows. In Younger, switch between Long-branch and Short-twig. Tap abc to show or hide Latin letters. Hold keys with a small dot and slide to choose another form.")
                         .font(WurdaTypography.body)
+                    Text("Bindrunes show as one sign in Runatal. Most other apps show the runes one by one.")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textSecondary)
                 }
             }
             .padding(WurdaSpace.s4)

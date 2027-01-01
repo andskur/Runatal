@@ -28,6 +28,7 @@ public struct WriteView: View {
     @State private var copiedFeedback = false
     @State private var copiedStavelessNotice = false
     @State private var copiedVariantId: String?
+    @State private var useBindrunes = false
     @State private var preserveInputOnDirectionChange = false
     @FocusState private var isInputFocused: Bool
 
@@ -258,6 +259,19 @@ public struct WriteView: View {
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
             }
+
+            if canUseBindrunes && useBindrunes {
+                Text(BindruneHelper.copyNotice)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textSecondary)
+            }
+        }
+
+        if canUseBindrunes {
+            BindrunesToggleCard(isOn: $useBindrunes)
+                .onChange(of: useBindrunes) { _, _ in
+                    recompute()
+                }
         }
 
         if !output.variants.isEmpty {
@@ -414,6 +428,10 @@ public struct WriteView: View {
         return notes
     }
 
+    private var canUseBindrunes: Bool {
+        BindruneHelper.supportsBindrunes(scriptId: language.primaryScriptId(oldNorseScript: oldNorseScript))
+    }
+
     private func recompute() {
         let trimmed = inputText.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -427,7 +445,8 @@ public struct WriteView: View {
             let recovered = store.writeWithRecovery(
                 text: trimmed,
                 language: language,
-                oldNorseScript: oldNorseScript
+                oldNorseScript: oldNorseScript,
+                bindrunes: canUseBindrunes && useBindrunes
             )
             writeOutput = recovered.output
             errorMessage = recovered.errorMessage

@@ -28,11 +28,19 @@ final class KeyboardViewController: UIInputViewController {
         guard let container = runeInputView else { return }
         let surface = RuneKeyboardSurfaceView(
             needsGlobeKey: false,
+            readContextBeforeInput: { [weak self] in
+                self?.textDocumentProxy.documentContextBeforeInput
+            },
             onInsert: { [weak self] text in
                 self?.textDocumentProxy.insertText(text)
             },
             onDelete: { [weak self] in
-                self?.textDocumentProxy.deleteBackward()
+                guard let self else { return }
+                RuneBindruneController.performDelete(
+                    readContext: { self.textDocumentProxy.documentContextBeforeInput },
+                    deleteBackward: { self.textDocumentProxy.deleteBackward() },
+                    insertText: { self.textDocumentProxy.insertText($0) }
+                )
             },
             onReturn: { [weak self] in
                 self?.textDocumentProxy.insertText("\n")
@@ -84,6 +92,17 @@ final class KeyboardViewController: UIInputViewController {
             surfaceView?.updateNeedsGlobeKey(currentGlobe)
         }
         syncViewportAndHeight()
+        surfaceView?.updateDocumentContext(textDocumentProxy.documentContextBeforeInput)
+    }
+
+    override func textDidChange(_ textInput: (any UITextInput)?) {
+        super.textDidChange(textInput)
+        surfaceView?.updateDocumentContext(textDocumentProxy.documentContextBeforeInput)
+    }
+
+    override func selectionDidChange(_ textInput: (any UITextInput)?) {
+        super.selectionDidChange(textInput)
+        surfaceView?.updateDocumentContext(textDocumentProxy.documentContextBeforeInput)
     }
 
     override func viewWillLayoutSubviews() {
