@@ -1077,6 +1077,7 @@ final class RunatalDataTests: XCTestCase {
         )
     }
 
+    @MainActor
     func testRunesToLettersTypingFormsForeignSignsDividersAndErrors() throws {
         let store = try Self.makeStore()
 

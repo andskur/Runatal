@@ -229,7 +229,7 @@ public enum RunatalReadService {
                     for w in result.warnings {
                         // Runatal has no dictionary, so the engine's note that no words of
                         // the language are installed (its subject is the language) says nothing here.
-                        if w.kind == .ruleNote && w.subject == language.rawValue { continue }
+                        if w.kind == "rule_note" && w.subject == language.rawValue { continue }
                         let msg = w.message.trimmingCharacters(in: .whitespacesAndNewlines)
                         if !msg.isEmpty && seenWarnings.insert(msg).inserted {
                             warnings.append(msg)
