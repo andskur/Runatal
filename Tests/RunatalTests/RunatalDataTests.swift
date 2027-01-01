@@ -1592,6 +1592,23 @@ final class RunatalDataTests: XCTestCase {
         store.mapState.clearAllFiltersAndSearch()
         store.mapState.clearedFiltersNotice = nil
 
+        // 9b. inViewInscriptions excludes finds positioned behind the closed iPhone bottom sheet.
+        let drPt = try XCTUnwrap(store.mapState.pointsByID["dr-42"])
+        let sheetInset = 68.0
+        let viewW = 390.0
+        let viewH = 600.0
+        let z = 1.0
+        let behindY = drPt.y - ((viewH - sheetInset + 10.0) - viewH / 2.0) / z
+        store.mapState.viewportSize = CGSize(width: viewW, height: viewH)
+        store.mapState.camera = MapCamera(cx: drPt.x, cy: behindY, zoom: z)
+        store.mapState.viewportBottomInset = 0
+        XCTAssertTrue(store.mapState.inViewInscriptions.contains { $0.id == "dr-42" })
+        store.mapState.viewportBottomInset = sheetInset
+        XCTAssertFalse(store.mapState.inViewInscriptions.contains { $0.id == "dr-42" })
+        store.mapState.viewportBottomInset = 0
+        store.mapState.viewportSize = .zero
+        store.mapState.camera = nil
+
         // 10. Measure 60-frame offscreen CoreGraphics canvas render timing across all 6,422 mapped spots.
         let w = 390, h = 640
         let cs = CGColorSpaceCreateDeviceRGB()

@@ -936,5 +936,59 @@ final class InscriptionPhotoTests: XCTestCase {
             .springBack
         )
     }
+
+    func testDecodeThumbnailMaterializesBitmap() throws {
+        let folder = try makeTempFolder()
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let width = 64
+        let height = 48
+        let colorSpace = CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB()
+        let bitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue | CGBitmapInfo.byteOrder32Little.rawValue
+        guard let context = CGContext(
+            data: nil,
+            width: width,
+            height: height,
+            bitsPerComponent: 8,
+            bytesPerRow: 0,
+            space: colorSpace,
+            bitmapInfo: bitmapInfo
+        ) else {
+            XCTFail("Failed to allocate synthetic bitmap context")
+            return
+        }
+        context.setFillColor(CGColor(red: 0.2, green: 0.4, blue: 0.7, alpha: 1.0))
+        context.fill(CGRect(x: 0, y: 0, width: width, height: height))
+        guard let synthetic = context.makeImage() else {
+            XCTFail("Failed to render synthetic CGImage")
+            return
+        }
+
+        let fileURL = folder.appendingPathComponent("synthetic.png")
+        guard let destination = CGImageDestinationCreateWithURL(
+            fileURL as CFURL,
+            UTType.png.identifier as CFString,
+            1,
+            nil
+        ) else {
+            XCTFail("Failed to create CGImageDestination")
+            return
+        }
+        CGImageDestinationAddImage(destination, synthetic, nil)
+        XCTAssertTrue(CGImageDestinationFinalize(destination))
+
+        guard let decoded = InscriptionPhotoImageCache.decodeThumbnail(at: fileURL, maxPixelSize: 64) else {
+            XCTFail("decodeThumbnail returned nil for synthetic PNG")
+            return
+        }
+
+        XCTAssertGreaterThan(decoded.width, 0)
+        XCTAssertLessThanOrEqual(decoded.width, 64)
+        XCTAssertGreaterThan(decoded.height, 0)
+        XCTAssertLessThanOrEqual(decoded.height, 64)
+        XCTAssertEqual(decoded.bitsPerComponent, 8)
+        let data = decoded.dataProvider?.data as Data?
+        XCTAssertGreaterThanOrEqual(data?.count ?? 0, decoded.bytesPerRow * decoded.height)
+    }
     #endif
 }

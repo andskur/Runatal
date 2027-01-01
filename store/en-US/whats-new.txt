@@ -1,1 +1,4 @@
-See every find on a map, and filter by region, object, material and runes. Show and write bindrunes, with a join key on the rune keyboard.
+- See every find on a map, and filter by region, object, material, runes and more.
+- Show and write bindrunes, with a join key on the rune keyboard.
+- New Wurda Runes font across the app and keyboard.
+- Going back returns you to the same place in a list or page.

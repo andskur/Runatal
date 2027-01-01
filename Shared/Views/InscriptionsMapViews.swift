@@ -114,17 +114,25 @@ public struct RunatalInscriptionsMapPane<RowContent: View>: View {
                         selectedSpotKey: mapState.selectedSpotKey,
                         highlightedSpotKey: mapState.highlightedSpotKey,
                         focusSpotKey: mapState.focusSpotKey,
-                        focusBottomOffset: showBottomSheet ? adjustedHeight : 0,
+                        focusBottomOffset: showBottomSheet && mapState.sheetExpanded ? adjustedHeight : 0,
+                        fitBottomInset: showBottomSheet ? collapsedHeight : 0,
                         findsInViewCount: mapState.inViewInscriptions.count,
                         onCameraChange: { cam, size in
                             mapState.camera = cam
                             mapState.viewportSize = size
+                            mapState.viewportBottomInset = showBottomSheet ? collapsedHeight : 0
                         },
                         onSelectSpot: { spot in
                             mapState.selectSpot(spot)
                         }
                     )
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .onAppear {
+                        mapState.viewportBottomInset = showBottomSheet ? collapsedHeight : 0
+                    }
+                    .onChange(of: showBottomSheet) { _, isShown in
+                        mapState.viewportBottomInset = isShown ? collapsedHeight : 0
+                    }
                 } else {
                     VStack(spacing: WurdaSpace.s3) {
                         ProgressView()
