@@ -16,6 +16,7 @@ final class RuneKeyboardSurfaceView: UIView {
     private let onAdvanceInputMode: () -> Void
     private let onConfigureGlobeButton: (UIButton) -> Void
     private let readContextBeforeInput: () -> String?
+    private let readHostShowsWurdaFont: () -> Bool
 
     private var selectedRow: RuneKeyboardRow
     private var youngerForm: RuneKeyboardYoungerForm
@@ -23,12 +24,10 @@ final class RuneKeyboardSurfaceView: UIView {
     private var needsGlobeKey: Bool
     private var viewport: KeyboardViewport
     private var layoutState: RuneKeyboardLayout
-    private var isJoinModeActive: Bool = false
-    private var currentAllowedJoinRunes: Set<String> = []
-    private var lastKnownContext: String = ""
+    private var joinState = RuneBindruneController.JoinState()
 
     private var canActivateJoin: Bool {
-        !currentAllowedJoinRunes.isEmpty
+        joinState.canActivateJoin
     }
 
     private var touchEngine = RuneKeyboardTouchEngine()
@@ -117,6 +116,7 @@ final class RuneKeyboardSurfaceView: UIView {
     init(
         needsGlobeKey: Bool,
         readContextBeforeInput: @escaping () -> String? = { nil },
+        readHostShowsWurdaFont: @escaping () -> Bool = { false },
         onInsert: @escaping (String) -> Void,
         onDelete: @escaping () -> Void,
         onReturn: @escaping () -> Void,
@@ -125,6 +125,7 @@ final class RuneKeyboardSurfaceView: UIView {
     ) {
         self.needsGlobeKey = needsGlobeKey
         self.readContextBeforeInput = readContextBeforeInput
+        self.readHostShowsWurdaFont = readHostShowsWurdaFont
         self.onInsert = onInsert
         self.onDelete = onDelete
         self.onReturn = onReturn
@@ -194,35 +195,35 @@ final class RuneKeyboardSurfaceView: UIView {
         addSubview(alternatesView)
 
         rebuildViews()
-        updateDocumentContext(readContextBeforeInput())
+        updateDocumentContext(readContextBeforeInput(), hostShowsWurdaFont: readHostShowsWurdaFont())
     }
 
-    func updateDocumentContext(_ context: String?) {
-        lastKnownContext = context ?? ""
-        refreshJoinState()
+    func updateDocumentContext(_ context: String?, hostShowsWurdaFont: Bool? = nil) {
+        let wasActive = joinState.isJoinModeActive
+        let changed = joinState.update(
+            contextBeforeInput: context,
+            hostShowsWurdaFont: hostShowsWurdaFont ?? readHostShowsWurdaFont(),
+            row: selectedRow
+        )
+        touchEngine.allowedJoinRunes = joinState.isJoinModeActive ? joinState.allowedJoinRunes : nil
+        if changed {
+            applyControlVisualStates()
+            applyKeyVisualStates()
+            updateOverlays()
+            rebuildAccessibilityElements()
+            if wasActive != joinState.isJoinModeActive {
+                UIAccessibility.post(notification: .layoutChanged, argument: nil)
+            }
+        }
     }
 
     private func refreshJoinState() {
-        let allowed = RuneBindruneController.allowedNextRunes(after: lastKnownContext, in: selectedRow)
-        let changedAllowed = (allowed != currentAllowedJoinRunes)
-        currentAllowedJoinRunes = allowed
-        let wasActive = isJoinModeActive
-        if allowed.isEmpty {
-            isJoinModeActive = false
-        }
-        touchEngine.allowedJoinRunes = isJoinModeActive ? allowed : nil
-        if changedAllowed || wasActive != isJoinModeActive {
-            applyControlVisualStates()
-            applyKeyVisualStates()
-            rebuildAccessibilityElements()
-        }
+        updateDocumentContext(joinState.lastKnownContext, hostShowsWurdaFont: joinState.hostShowsWurdaFont)
     }
 
     private func setJoinModeActive(_ active: Bool) {
-        let next = active && canActivateJoin
-        guard next != isJoinModeActive else { return }
-        isJoinModeActive = next
-        touchEngine.allowedJoinRunes = next ? currentAllowedJoinRunes : nil
+        guard joinState.setJoinModeActive(active) else { return }
+        touchEngine.allowedJoinRunes = joinState.isJoinModeActive ? joinState.allowedJoinRunes : nil
         applyControlVisualStates()
         applyKeyVisualStates()
         updateOverlays()
@@ -231,25 +232,43 @@ final class RuneKeyboardSurfaceView: UIView {
     }
 
     private func insertRuneFromKeyboard(_ rune: String) {
-        if isJoinModeActive {
-            guard currentAllowedJoinRunes.contains(rune) else {
-                setJoinModeActive(false)
+        let hostAllowed = readHostShowsWurdaFont()
+        if joinState.isJoinModeActive {
+            guard hostAllowed, joinState.allowedJoinRunes.contains(rune) else {
+                joinState.endJoinMode()
+                joinState.update(
+                    contextBeforeInput: readContextBeforeInput() ?? joinState.lastKnownContext,
+                    hostShowsWurdaFont: hostAllowed,
+                    row: selectedRow
+                )
+                touchEngine.allowedJoinRunes = nil
+                applyControlVisualStates()
+                applyKeyVisualStates()
+                updateOverlays()
+                rebuildAccessibilityElements()
+                UIAccessibility.post(notification: .layoutChanged, argument: nil)
                 return
             }
             let joined = RuneBindruneController.zwjString + rune
             onInsert(joined)
-            lastKnownContext = readContextBeforeInput() ?? (lastKnownContext + joined)
-            isJoinModeActive = false
+            joinState.endJoinMode()
+            joinState.update(
+                contextBeforeInput: readContextBeforeInput() ?? (joinState.lastKnownContext + joined),
+                hostShowsWurdaFont: hostAllowed,
+                row: selectedRow
+            )
             touchEngine.allowedJoinRunes = nil
-            currentAllowedJoinRunes = RuneBindruneController.allowedNextRunes(after: lastKnownContext, in: selectedRow)
             applyControlVisualStates()
             applyKeyVisualStates()
+            updateOverlays()
             rebuildAccessibilityElements()
             UIAccessibility.post(notification: .layoutChanged, argument: nil)
         } else {
             onInsert(rune)
-            lastKnownContext = readContextBeforeInput() ?? (lastKnownContext + rune)
-            refreshJoinState()
+            updateDocumentContext(
+                readContextBeforeInput() ?? (joinState.lastKnownContext + rune),
+                hostShowsWurdaFont: hostAllowed
+            )
         }
     }
 
@@ -347,11 +366,12 @@ final class RuneKeyboardSurfaceView: UIView {
             showLatin: showLatin,
             needsGlobeKey: needsGlobeKey
         )
-        currentAllowedJoinRunes = RuneBindruneController.allowedNextRunes(after: lastKnownContext, in: selectedRow)
-        if currentAllowedJoinRunes.isEmpty {
-            isJoinModeActive = false
-        }
-        touchEngine.allowedJoinRunes = isJoinModeActive ? currentAllowedJoinRunes : nil
+        joinState.update(
+            contextBeforeInput: joinState.lastKnownContext,
+            hostShowsWurdaFont: joinState.hostShowsWurdaFont,
+            row: selectedRow
+        )
+        touchEngine.allowedJoinRunes = joinState.isJoinModeActive ? joinState.allowedJoinRunes : nil
         if rebuildKeyCaps || keyCapViews.count != layoutState.runeKeys.count || controlViews.count != expectedNonGlobeControlCount() {
             rebuildViews()
         } else {
@@ -533,7 +553,7 @@ final class RuneKeyboardSurfaceView: UIView {
                 )
             case .joinBindrune:
                 let enabled = canActivateJoin
-                let active = isJoinModeActive && enabled
+                let active = joinState.isJoinModeActive && enabled
                 let fill: UIColor
                 let textCol: UIColor
                 let borderCol: UIColor
@@ -623,7 +643,7 @@ final class RuneKeyboardSurfaceView: UIView {
 
         for pos in layoutState.runeKeys {
             guard let cap = keyCapViews[pos.key.id] else { continue }
-            let isEnabled = !isJoinModeActive || RuneBindruneController.canJoinKey(pos.key, allowed: currentAllowedJoinRunes)
+            let isEnabled = !joinState.isJoinModeActive || RuneBindruneController.canJoinKey(pos.key, allowed: joinState.allowedJoinRunes)
             let isAnchor = (pos.key.id == anchorID)
             let isPressed = isEnabled && (pos.key.id == pressedID) && (!viewport.usesKeyBubbles || isAnchor)
             cap.configure(
@@ -662,8 +682,8 @@ final class RuneKeyboardSurfaceView: UIView {
             let localItemFrames = alts.itemFrames.map {
                 $0.offsetBy(dx: -alts.containerFrame.minX, dy: -alts.containerFrame.minY)
             }
-            let enabledIndices: Set<Int>? = isJoinModeActive
-                ? Set(alts.options.enumerated().compactMap { currentAllowedJoinRunes.contains($0.element) ? $0.offset : nil })
+            let enabledIndices: Set<Int>? = joinState.isJoinModeActive
+                ? Set(alts.options.enumerated().compactMap { joinState.allowedJoinRunes.contains($0.element) ? $0.offset : nil })
                 : nil
             alternatesView.configure(
                 options: alts.options,
@@ -813,7 +833,7 @@ final class RuneKeyboardSurfaceView: UIView {
         let defaults = UserDefaults.standard
         switch id {
         case .alphabet(let row):
-            isJoinModeActive = false
+            joinState.endJoinMode()
             touchEngine.allowedJoinRunes = nil
             guard row != selectedRow else {
                 refreshJoinState()
@@ -823,7 +843,7 @@ final class RuneKeyboardSurfaceView: UIView {
             defaults.set(row.rawValue, forKey: Self.rowKey)
             recomputeLayout(rebuildKeyCaps: true)
         case .youngerForm(let form):
-            isJoinModeActive = false
+            joinState.endJoinMode()
             touchEngine.allowedJoinRunes = nil
             guard form != youngerForm else {
                 refreshJoinState()
@@ -839,40 +859,40 @@ final class RuneKeyboardSurfaceView: UIView {
             applyKeyVisualStates()
             rebuildAccessibilityElements()
         case .joinBindrune:
+            let hostAllowed = readHostShowsWurdaFont()
+            if hostAllowed != joinState.hostShowsWurdaFont {
+                updateDocumentContext(readContextBeforeInput() ?? joinState.lastKnownContext, hostShowsWurdaFont: hostAllowed)
+            }
             guard canActivateJoin else { return }
-            setJoinModeActive(!isJoinModeActive)
+            setJoinModeActive(!joinState.isJoinModeActive)
         case .punctSingle:
-            if isJoinModeActive {
+            if joinState.isJoinModeActive {
                 setJoinModeActive(false)
                 return
             }
             onInsert("᛫")
-            lastKnownContext = readContextBeforeInput() ?? (lastKnownContext + "᛫")
-            refreshJoinState()
+            updateDocumentContext(readContextBeforeInput() ?? (joinState.lastKnownContext + "᛫"), hostShowsWurdaFont: readHostShowsWurdaFont())
         case .punctDouble:
-            if isJoinModeActive {
+            if joinState.isJoinModeActive {
                 setJoinModeActive(false)
                 return
             }
             onInsert("᛬")
-            lastKnownContext = readContextBeforeInput() ?? (lastKnownContext + "᛬")
-            refreshJoinState()
+            updateDocumentContext(readContextBeforeInput() ?? (joinState.lastKnownContext + "᛬"), hostShowsWurdaFont: readHostShowsWurdaFont())
         case .space:
-            if isJoinModeActive {
+            if joinState.isJoinModeActive {
                 setJoinModeActive(false)
                 return
             }
             onInsert(" ")
-            lastKnownContext = readContextBeforeInput() ?? (lastKnownContext + " ")
-            refreshJoinState()
+            updateDocumentContext(readContextBeforeInput() ?? (joinState.lastKnownContext + " "), hostShowsWurdaFont: readHostShowsWurdaFont())
         case .returnKey:
-            if isJoinModeActive {
+            if joinState.isJoinModeActive {
                 setJoinModeActive(false)
                 return
             }
             onReturn()
-            lastKnownContext = readContextBeforeInput() ?? (lastKnownContext + "\n")
-            refreshJoinState()
+            updateDocumentContext(readContextBeforeInput() ?? (joinState.lastKnownContext + "\n"), hostShowsWurdaFont: readHostShowsWurdaFont())
         case .delete, .globe:
             break
         }
@@ -922,13 +942,12 @@ final class RuneKeyboardSurfaceView: UIView {
     }
 
     private func performSingleDelete() {
-        if isJoinModeActive {
-            isJoinModeActive = false
+        if joinState.isJoinModeActive {
+            joinState.endJoinMode()
             touchEngine.allowedJoinRunes = nil
         }
         onDelete()
-        lastKnownContext = readContextBeforeInput() ?? ""
-        refreshJoinState()
+        updateDocumentContext(readContextBeforeInput() ?? "", hostShowsWurdaFont: readHostShowsWurdaFont())
     }
 
     private func beginDeleteRepeat(for objID: ObjectIdentifier) {
@@ -997,11 +1016,11 @@ final class RuneKeyboardSurfaceView: UIView {
                 label = "Double punctuation dot"
                 traits = .keyboardKey
             case .joinBindrune:
-                label = "Join bindrune"
+                label = joinState.accessibilityLabel
                 traits = .button
                 if !canActivateJoin {
                     traits.insert(.notEnabled)
-                } else if isJoinModeActive {
+                } else if joinState.isJoinModeActive {
                     traits.insert(.selected)
                 }
             case .space:
@@ -1031,14 +1050,14 @@ final class RuneKeyboardSurfaceView: UIView {
                 return true
             }
             if ctrl.id == .joinBindrune && canActivateJoin {
-                el.accessibilityValue = isJoinModeActive ? "On" : "Off"
+                el.accessibilityValue = joinState.isJoinModeActive ? "On" : "Off"
             }
             elements.append(el)
         }
 
         for pos in layoutState.runeKeys {
             let key = pos.key
-            let isEnabled = !isJoinModeActive || RuneBindruneController.canJoinKey(key, allowed: currentAllowedJoinRunes)
+            let isEnabled = !joinState.isJoinModeActive || RuneBindruneController.canJoinKey(key, allowed: joinState.allowedJoinRunes)
             let cleanName = key.spokenName.replacingOccurrences(of: "*", with: "")
             let label = showLatin ? "\(cleanName), \(key.latin)" : cleanName
             var traits: UIAccessibilityTraits = .keyboardKey
@@ -1051,8 +1070,8 @@ final class RuneKeyboardSurfaceView: UIView {
                 self.insertRuneFromKeyboard(key.rune)
                 return true
             }
-            let availableAlts = isJoinModeActive
-                ? key.alternates.filter { currentAllowedJoinRunes.contains($0) }
+            let availableAlts = joinState.isJoinModeActive
+                ? key.alternates.filter { joinState.allowedJoinRunes.contains($0) }
                 : key.alternates
             if !availableAlts.isEmpty {
                 el.accessibilityHint = "Actions available for other forms"

@@ -1,7 +1,7 @@
 Runatal is an offline reference app and keyboard for historical runes, rune poems and runic inscriptions. No account or sign-in is needed.
 
 RUNE KEYBOARD
-Open Settings > General > Keyboard > Keyboards > Add New Keyboard > Runatal. Then switch to it with the globe key in any text field, for example in Notes. The keyboard does not ask for full access, has no network access, and does not record or send what is typed.
+Open Settings > General > Keyboard > Keyboards > Add New Keyboard > Runatal. Then switch to it with the globe key in any text field, for example in Notes. The keyboard does not ask for full access, has no network access, and does not record or send what is typed. The join key for bindrunes works in Runatal, Old Norse Dictionary and Proto-Germanic Dictionary, and is intentionally grey (disabled) in other apps because joined runes require the bundled Wurda Runes font.
 
 NETWORK AND PRIVACY
 The app makes no network requests. All texts and photos are inside the app. Links to sources, museums and licences open in the system browser only when tapped. There are no ads, no analytics and no third-party SDKs.

@@ -5,6 +5,68 @@ import Foundation
 enum RuneBindruneController {
     static let zwjScalar = Unicode.Scalar(0x200D)!
     static let zwjString = "\u{200D}"
+    static let supportedHostContentTypeRawValue = "net.wurda.runes"
+
+    static func hostShowsWurdaFont(contentTypeRawValue: String?) -> Bool {
+        contentTypeRawValue == supportedHostContentTypeRawValue
+    }
+
+    static func joinKeyAccessibilityLabel(hostShowsWurdaFont: Bool) -> String {
+        hostShowsWurdaFont ? "Join bindrune" : "Join bindrune, works only in Wurda apps"
+    }
+
+    /// Pure state model for the keyboard's bindrune join key, shared between
+    /// `RuneKeyboardSurfaceView` and unit tests.
+    struct JoinState: Equatable {
+        private(set) var hostShowsWurdaFont: Bool = false
+        private(set) var isJoinModeActive: Bool = false
+        private(set) var allowedJoinRunes: Set<String> = []
+        private(set) var lastKnownContext: String = ""
+
+        var canActivateJoin: Bool {
+            hostShowsWurdaFont && !allowedJoinRunes.isEmpty
+        }
+
+        var accessibilityLabel: String {
+            RuneBindruneController.joinKeyAccessibilityLabel(hostShowsWurdaFont: hostShowsWurdaFont)
+        }
+
+        /// Updates context and host signal; ends join mode immediately if either disappears.
+        /// Returns `true` if any visual or accessibility-relevant state changed.
+        @discardableResult
+        mutating func update(
+            contextBeforeInput: String?,
+            hostShowsWurdaFont: Bool,
+            row: RuneKeyboardRow
+        ) -> Bool {
+            let oldHost = self.hostShowsWurdaFont
+            let oldAllowed = self.allowedJoinRunes
+            let oldActive = self.isJoinModeActive
+
+            self.lastKnownContext = contextBeforeInput ?? ""
+            self.hostShowsWurdaFont = hostShowsWurdaFont
+            self.allowedJoinRunes = RuneBindruneController.allowedNextRunes(after: lastKnownContext, in: row)
+            if !canActivateJoin {
+                self.isJoinModeActive = false
+            }
+
+            return oldHost != self.hostShowsWurdaFont
+                || oldAllowed != self.allowedJoinRunes
+                || oldActive != self.isJoinModeActive
+        }
+
+        @discardableResult
+        mutating func setJoinModeActive(_ active: Bool) -> Bool {
+            let next = active && canActivateJoin
+            guard next != isJoinModeActive else { return false }
+            isJoinModeActive = next
+            return true
+        }
+
+        mutating func endJoinMode() {
+            isJoinModeActive = false
+        }
+    }
 
     /// Matches Unicode runic letters excluding punctuation dividers (`U+16EB`–`U+16ED`).
     static func isRuneLetter(_ scalar: Unicode.Scalar) -> Bool {

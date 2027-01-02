@@ -1399,6 +1399,105 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertFalse(strayText.unicodeScalars.last == RuneBindruneController.zwjScalar)
     }
 
+    func testJoinKeyHostSignalGatingAndDeleteEverywhere() {
+        let disabledLabel = "Join bindrune, works only in Wurda apps"
+        let enabledLabel = "Join bindrune"
+
+        // 1. No signal (nil): join stays off even after a joinable rune.
+        var state = RuneBindruneController.JoinState()
+        XCTAssertFalse(RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: nil))
+        state.update(
+            contextBeforeInput: "ᛆ",
+            hostShowsWurdaFont: RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: nil),
+            row: .younger
+        )
+        XCTAssertFalse(state.hostShowsWurdaFont)
+        XCTAssertFalse(state.allowedJoinRunes.isEmpty)
+        XCTAssertFalse(state.canActivateJoin)
+        XCTAssertFalse(state.setJoinModeActive(true))
+        XCTAssertFalse(state.isJoinModeActive)
+        XCTAssertEqual(state.accessibilityLabel, disabledLabel)
+
+        // 2. Unknown value: join stays off.
+        for unknown in ["", "net.other.runes", "URL", "net.wurda.runes "] {
+            XCTAssertFalse(RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: unknown), "expected false for \(unknown)")
+            state.update(
+                contextBeforeInput: "ᛆ",
+                hostShowsWurdaFont: RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: unknown),
+                row: .younger
+            )
+            XCTAssertFalse(state.canActivateJoin)
+            XCTAssertFalse(state.isJoinModeActive)
+            XCTAssertEqual(state.accessibilityLabel, disabledLabel)
+        }
+
+        // 3. Our signal ("net.wurda.runes"): join turns on and can activate.
+        XCTAssertTrue(RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: "net.wurda.runes"))
+        let changedToWurda = state.update(
+            contextBeforeInput: "ᛆ",
+            hostShowsWurdaFont: RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: "net.wurda.runes"),
+            row: .younger
+        )
+        XCTAssertTrue(changedToWurda)
+        XCTAssertTrue(state.hostShowsWurdaFont)
+        XCTAssertTrue(state.canActivateJoin)
+        XCTAssertEqual(state.accessibilityLabel, enabledLabel)
+        XCTAssertTrue(state.setJoinModeActive(true))
+        XCTAssertTrue(state.isJoinModeActive)
+
+        // 4. Signal goes away while join mode is on: join mode ends immediately.
+        let changedOnLeave = state.update(
+            contextBeforeInput: "ᛆ",
+            hostShowsWurdaFont: RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: nil),
+            row: .younger
+        )
+        XCTAssertTrue(changedOnLeave)
+        XCTAssertFalse(state.hostShowsWurdaFont)
+        XCTAssertFalse(state.canActivateJoin)
+        XCTAssertFalse(state.isJoinModeActive)
+        XCTAssertEqual(state.accessibilityLabel, disabledLabel)
+
+        // Returning to a Wurda field re-enables the key without auto-re-entering join mode.
+        let changedOnReturn = state.update(
+            contextBeforeInput: "ᛆ",
+            hostShowsWurdaFont: RuneBindruneController.hostShowsWurdaFont(contentTypeRawValue: "net.wurda.runes"),
+            row: .younger
+        )
+        XCTAssertTrue(changedOnReturn)
+        XCTAssertTrue(state.canActivateJoin)
+        XCTAssertFalse(state.isJoinModeActive)
+
+        // 5. Delete after a joined pair works identically without the host signal.
+        state.update(
+            contextBeforeInput: "ᛆ\u{200D}ᚱ",
+            hostShowsWurdaFont: false,
+            row: .younger
+        )
+        XCTAssertFalse(state.canActivateJoin)
+
+        var scalarPair = "ᛆ\u{200D}ᚱ"
+        RuneBindruneController.performDelete(
+            readContext: { scalarPair },
+            deleteBackward: {
+                var sv = Array(scalarPair.unicodeScalars)
+                if !sv.isEmpty { sv.removeLast() }
+                scalarPair = String(String.UnicodeScalarView(sv))
+            },
+            insertText: { scalarPair.append($0) }
+        )
+        XCTAssertEqual(scalarPair, "ᛆ")
+
+        var clusterPair = "ᛆ\u{200D}ᚱ"
+        RuneBindruneController.performDelete(
+            readContext: { clusterPair },
+            deleteBackward: {
+                if !clusterPair.isEmpty { clusterPair.removeLast() }
+            },
+            insertText: { clusterPair.append($0) }
+        )
+        XCTAssertEqual(clusterPair, "ᛆ")
+    }
+
     func testKeyboardBottomBarWithJoinKeyFitsNarrowestIPhone() throws {
         let viewports = [
             KeyboardViewport(width: 320, isPad: false, isLandscape: false, isCompactWidth: true),

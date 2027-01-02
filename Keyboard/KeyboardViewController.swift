@@ -31,6 +31,9 @@ final class KeyboardViewController: UIInputViewController {
             readContextBeforeInput: { [weak self] in
                 self?.textDocumentProxy.documentContextBeforeInput
             },
+            readHostShowsWurdaFont: { [weak self] in
+                self?.hostShowsWurdaFont ?? false
+            },
             onInsert: { [weak self] text in
                 self?.textDocumentProxy.insertText(text)
             },
@@ -84,6 +87,19 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
+    private var hostShowsWurdaFont: Bool {
+        RuneBindruneController.hostShowsWurdaFont(
+            contentTypeRawValue: textDocumentProxy.textContentType?.rawValue
+        )
+    }
+
+    private func syncHostContext() {
+        surfaceView?.updateDocumentContext(
+            textDocumentProxy.documentContextBeforeInput,
+            hostShowsWurdaFont: hostShowsWurdaFont
+        )
+    }
+
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         let currentGlobe = needsInputModeSwitchKey
@@ -92,17 +108,22 @@ final class KeyboardViewController: UIInputViewController {
             surfaceView?.updateNeedsGlobeKey(currentGlobe)
         }
         syncViewportAndHeight()
-        surfaceView?.updateDocumentContext(textDocumentProxy.documentContextBeforeInput)
+        syncHostContext()
+    }
+
+    override func textWillChange(_ textInput: (any UITextInput)?) {
+        super.textWillChange(textInput)
+        syncHostContext()
     }
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
-        surfaceView?.updateDocumentContext(textDocumentProxy.documentContextBeforeInput)
+        syncHostContext()
     }
 
     override func selectionDidChange(_ textInput: (any UITextInput)?) {
         super.selectionDidChange(textInput)
-        surfaceView?.updateDocumentContext(textDocumentProxy.documentContextBeforeInput)
+        syncHostContext()
     }
 
     override func viewWillLayoutSubviews() {
