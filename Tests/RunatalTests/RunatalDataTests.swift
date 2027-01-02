@@ -1886,12 +1886,36 @@ final class RunatalDataTests: XCTestCase {
         XCTAssertTrue(angloPres.manuscriptRows.isEmpty)
         XCTAssertFalse(angloPres.kenningRows.contains { $0.phrase == "frænda róg" })
 
-        // 5. Rune without phrases produces empty presentation (no section shown).
+        // 5. Synthetic checks for ᛒ (lítit tré) and ᛇ / OE ēoh (hyrde fȳres).
+        let bjorkMed = makeBlock("med.bjork", script: "medieval-runes")
+        let eihwazElder = makeBlock("elder.eihwaz", script: "elder-futhark", related: [
+            RuneLinkSummary(letterId: "fu.eoh", scriptId: "anglo-frisian-futhorc", char: "ᛇ", name: "ēoh", kind: .same, direction: .outgoing, sources: [], note: nil),
+        ])
+        let eohAnglo = makeBlock("fu.eoh", script: "anglo-frisian-futhorc", related: [
+            RuneLinkSummary(letterId: "elder.eihwaz", scriptId: "elder-futhark", char: "ᛇ", name: "*ī(h)waz", kind: .same, direction: .incoming, sources: [], note: nil),
+        ])
+        let extraBlocks = ["med.bjork": bjorkMed, "elder.eihwaz": eihwazElder, "fu.eoh": eohAnglo]
+        let extraKennings: [String: [LoreKenning]] = [
+            "med.bjork": [
+                makeKenning(id: "icelandic.13.1", sourceKind: "poem_stanza", letterId: "med.bjork", phrase: "lítit tré", meaning: "small tree", kind: "description", stanzaId: "icelandic.13"),
+            ],
+            "fu.eoh": [
+                makeKenning(id: "old-english.13.1", sourceKind: "poem_stanza", letterId: "fu.eoh", phrase: "hyrde fȳres", meaning: "keeper of fire", kind: "kenning", stanzaId: "old-english.13"),
+            ],
+        ]
+        let bjorkSynth = RuneKenningsPresenter.present(for: bjorkMed, in: extraBlocks, kenningsByLetterId: extraKennings, worksById: works)
+        XCTAssertTrue(bjorkSynth.descriptionRows.contains { $0.phrase == "lítit tré" }, "ᛒ must show lítit tré")
+        let eihwazSynth = RuneKenningsPresenter.present(for: eihwazElder, in: extraBlocks, kenningsByLetterId: extraKennings, worksById: works)
+        XCTAssertTrue(eihwazSynth.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "ᛇ must show hyrde fȳres")
+        let eohSynth = RuneKenningsPresenter.present(for: eohAnglo, in: extraBlocks, kenningsByLetterId: extraKennings, worksById: works)
+        XCTAssertTrue(eohSynth.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "OE ēoh must show hyrde fȳres")
+
+        // 6. Rune without phrases produces empty presentation (no section shown).
         let emptyBlock = makeBlock("fu.thorn", script: "anglo-frisian-futhorc")
         let emptyPres = RuneKenningsPresenter.present(for: emptyBlock, in: ["fu.thorn": emptyBlock], kenningsByLetterId: kenningsMap, worksById: works)
         XCTAssertTrue(emptyPres.isEmpty)
 
-        // 6. Real-pack checks (if RUNATAL_PACKS_DIR is set with the updated rune-lore pack).
+        // 7. Real-pack checks (if RUNATAL_PACKS_DIR is set).
         if let store = try? Self.makeStore() {
             let bjork = try XCTUnwrap(store.runeBlock(for: "med.bjork"))
             let bjorkPres = store.presentedKennings(for: bjork)
@@ -1901,13 +1925,21 @@ final class RunatalDataTests: XCTestCase {
             let elderBPres = store.presentedKennings(for: elderB)
             XCTAssertTrue(elderBPres.descriptionRows.contains { $0.phrase == "lítit tré" }, "Elder ᛒ must show lítit tré")
 
-            let eihwaz = try XCTUnwrap(store.runeBlock(for: "elder.eihwaz"))
-            let eihwazPres = store.presentedKennings(for: eihwaz)
-            XCTAssertTrue(eihwazPres.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "Elder ᛇ must show hyrde fȳres")
+            let elderF = try XCTUnwrap(store.runeBlock(for: "elder.fehu"))
+            let elderFPres = store.presentedKennings(for: elderF)
+            XCTAssertEqual(elderFPres.kenningRows.filter { $0.phrase == "frænda róg" }.count, 1, "ᚠ must show frænda róg once")
 
-            let oeEoh = try XCTUnwrap(store.runeBlock(for: "fu.eoh"))
-            let oeEohPres = store.presentedKennings(for: oeEoh)
-            XCTAssertTrue(oeEohPres.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "OE ēoh must show hyrde fȳres")
+            // Old English phrases arrive with the rune-lore release newer than 2026.12.27-1.
+            // Remove this guard when pinning the new signed release.
+            if store.coreInfo?.runeLorePack?.dataVersion != "2026.12.27-1" {
+                let eihwaz = try XCTUnwrap(store.runeBlock(for: "elder.eihwaz"))
+                let eihwazPres = store.presentedKennings(for: eihwaz)
+                XCTAssertTrue(eihwazPres.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "Elder ᛇ must show hyrde fȳres")
+
+                let oeEoh = try XCTUnwrap(store.runeBlock(for: "fu.eoh"))
+                let oeEohPres = store.presentedKennings(for: oeEoh)
+                XCTAssertTrue(oeEohPres.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "OE ēoh must show hyrde fȳres")
+            }
 
             // No Anglo-Saxon page may show a Nordic phrase or manuscript phrase.
             for blk in store.runeBlocksById.values where blk.scriptId == "anglo-frisian-futhorc" {
