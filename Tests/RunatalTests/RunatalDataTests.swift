@@ -1754,4 +1754,169 @@ final class RunatalDataTests: XCTestCase {
         let avgMs = renderMs / 60.0
         print(String(format: "RUNATAL_MAP_PERF pan60Frames=%.1fms avgFrame=%.2fms impliedFPS=%.1f", renderMs, avgMs, 1000.0 / max(avgMs, 0.01)))
     }
+
+    @MainActor
+    func testKenningsPresentationRulesAcrossScriptsAndWatch() throws {
+        // Synthetic check for manuscript deduplication, "Show all" expansion, and Watch exclusion.
+        let sampleWorkJS = LoreWork(
+            id: "js-43-4to",
+            title: "JS 43 4to",
+            author: "Unknown",
+            year: "1660-1680",
+            publication: "National and University Library of Iceland",
+            url: "https://handrit.is/manuscript/view/is/JS04-0043",
+            licence: "Public domain",
+            opened: true,
+            notes: nil
+        )
+        let sampleWorkIBR = LoreWork(
+            id: "ibr-23-8vo",
+            title: "ÍBR 23 8vo",
+            author: "Unknown",
+            year: "18th-19th c.",
+            publication: "National and University Library of Iceland",
+            url: "https://handrit.is/manuscript/view/is/IBR08-0023",
+            licence: "Public domain",
+            opened: true,
+            notes: nil
+        )
+        func makeKenning(
+            id: String,
+            sourceKind: String,
+            letterId: String,
+            phrase: String,
+            meaning: String,
+            kind: String,
+            stanzaId: String? = nil,
+            manuscript: String? = nil,
+            workId: String = "js-43-4to"
+        ) -> LoreKenning {
+            LoreKenning(
+                id: id,
+                sourceKind: sourceKind,
+                stanzaId: stanzaId,
+                inscriptionId: nil,
+                inscriptionSignum: nil,
+                letterId: letterId,
+                unmappedReason: nil,
+                runeValueNote: nil,
+                edition: phrase,
+                normalised: phrase,
+                manuscript: manuscript,
+                kind: kind,
+                kindDoubtful: false,
+                kindNote: nil,
+                readingUncertain: false,
+                uncertaintyNote: nil,
+                translations: ["en": LoreKenningTranslation(literal: meaning, status: "unreviewed_wurda_translation", reviewedBy: nil, reviewedDate: nil, note: nil)],
+                words: [],
+                sources: [LoreSourceRef(workId: workId, locator: manuscript, citedVia: nil, note: nil)]
+            )
+        }
+        func makeBlock(_ id: String, script: String, related: [RuneLinkSummary] = []) -> RuneBlock {
+            RuneBlock(
+                scriptId: script,
+                scriptName: script,
+                letterId: id,
+                char: "ᚠ",
+                forms: [],
+                translit: "f",
+                sounds: ["f"],
+                names: [],
+                meaning: nil,
+                meaningScriptId: nil,
+                stanzas: [],
+                kennings: [],
+                inscriptions: [],
+                relatedRunes: related
+            )
+        }
+        let feElder = makeBlock("elder.fehu", script: "elder-futhark", related: [
+            RuneLinkSummary(letterId: "med.fe", scriptId: "medieval-runes", char: "ᚠ", name: "fé", kind: .same, direction: .outgoing, sources: [], note: nil),
+            RuneLinkSummary(letterId: "fu.feoh", scriptId: "anglo-frisian-futhorc", char: "ᚠ", name: "feoh", kind: .same, direction: .outgoing, sources: [], note: nil),
+        ])
+        let feMed = makeBlock("med.fe", script: "medieval-runes", related: [
+            RuneLinkSummary(letterId: "elder.fehu", scriptId: "elder-futhark", char: "ᚠ", name: "*fehu", kind: .same, direction: .incoming, sources: [], note: nil),
+        ])
+        let feAnglo = makeBlock("fu.feoh", script: "anglo-frisian-futhorc", related: [
+            RuneLinkSummary(letterId: "elder.fehu", scriptId: "elder-futhark", char: "ᚠ", name: "*fehu", kind: .same, direction: .incoming, sources: [], note: nil),
+        ])
+        let blocks = ["elder.fehu": feElder, "med.fe": feMed, "fu.feoh": feAnglo]
+        let works = ["js-43-4to": sampleWorkJS, "ibr-23-8vo": sampleWorkIBR]
+        let kenningsMap: [String: [LoreKenning]] = [
+            "med.fe": [
+                makeKenning(id: "icelandic.1.1", sourceKind: "poem_stanza", letterId: "med.fe", phrase: "frænda róg", meaning: "strife of kinsfolk", kind: "kenning", stanzaId: "icelandic.1"),
+                makeKenning(id: "norwegian.1.1", sourceKind: "poem_stanza", letterId: "med.fe", phrase: "frænda róg", meaning: "strife of kinsfolk", kind: "kenning", stanzaId: "norwegian.1"),
+                makeKenning(id: "icelandic.1.2", sourceKind: "poem_stanza", letterId: "med.fe", phrase: "flæðar viti", meaning: "beacon of the flood-tide", kind: "kenning", stanzaId: "icelandic.1"),
+                makeKenning(id: "icelandic.1.3", sourceKind: "poem_stanza", letterId: "med.fe", phrase: "grafseiðs gata", meaning: "path of the grave-fish", kind: "kenning", stanzaId: "icelandic.1"),
+                makeKenning(id: "icelandic.1.4", sourceKind: "poem_stanza", letterId: "med.fe", phrase: "extra phrase", meaning: "fourth poem phrase", kind: "description", stanzaId: "icelandic.1"),
+                makeKenning(id: "js43.1", sourceKind: "manuscript", letterId: "med.fe", phrase: "hesta högg", meaning: "blow of horses", kind: "kenning", manuscript: "JS 43 4to, 194v", workId: "js-43-4to"),
+                makeKenning(id: "ibr23.1", sourceKind: "manuscript", letterId: "med.fe", phrase: "hesta högg", meaning: "blow of horses", kind: "kenning", manuscript: "ÍBR 23 8vo, p. 131", workId: "ibr-23-8vo"),
+                makeKenning(id: "js43.2", sourceKind: "manuscript", letterId: "med.fe", phrase: "aura tala", meaning: "count of coins", kind: "kenning", manuscript: "JS 43 4to, 194v", workId: "js-43-4to"),
+                makeKenning(id: "js43.3", sourceKind: "manuscript", letterId: "med.fe", phrase: "manns töf", meaning: "what keeps a man busy", kind: "kenning", manuscript: "JS 43 4to, 195r", workId: "js-43-4to"),
+                makeKenning(id: "js43.4", sourceKind: "manuscript", letterId: "med.fe", phrase: "vinur höfðingja", meaning: "friend of chieftains", kind: "kenning", manuscript: "JS 43 4to, 195r", workId: "js-43-4to"),
+            ],
+            "fu.feoh": [
+                makeKenning(id: "old-english.1.1", sourceKind: "poem_stanza", letterId: "fu.feoh", phrase: "frōfur fīra gehwylcum", meaning: "comfort to every person", kind: "kenning", stanzaId: "old-english.1"),
+            ],
+        ]
+
+        // 1. ᚠ shows `frænda róg` once with both poem sources, and Elder includes Anglo-Saxon.
+        let elderPres = RuneKenningsPresenter.present(for: feElder, in: blocks, kenningsByLetterId: kenningsMap, worksById: works)
+        XCTAssertTrue(elderPres.isElderOnlyRelated)
+        XCTAssertEqual(elderPres.kenningRows.filter { $0.phrase == "frænda róg" }.count, 1)
+        XCTAssertEqual(elderPres.kenningRows.first(where: { $0.phrase == "frænda róg" })?.sources.count, 2)
+        XCTAssertTrue(elderPres.kenningRows.contains { $0.phrase == "frōfur fīra gehwylcum" })
+
+        // 2. "Show all" reveals every manuscript phrase; duplicate across JS 43 + ÍBR 23 is one row with both sources.
+        XCTAssertEqual(elderPres.manuscriptRows.count, 4)
+        XCTAssertEqual(elderPres.visibleManuscriptRows(showAll: false).count, 3)
+        XCTAssertEqual(elderPres.visibleManuscriptRows(showAll: true).count, 4)
+        XCTAssertEqual(elderPres.manuscriptRows.first(where: { $0.phrase == "hesta högg" })?.sources.count, 2)
+
+        // 3. Watch shows at most 3 poem phrases and 0 manuscript phrases.
+        let watchRows = elderPres.watchRows(limit: 3)
+        XCTAssertEqual(watchRows.count, 3)
+        XCTAssertFalse(watchRows.contains { $0.phrase == "hesta högg" })
+        XCTAssertFalse(watchRows.contains { $0.phrase == "vinur höfðingja" })
+
+        // 4. Anglo-Saxon shows ONLY Old English phrases and NEVER Nordic or manuscript phrases.
+        let angloPres = RuneKenningsPresenter.present(for: feAnglo, in: blocks, kenningsByLetterId: kenningsMap, worksById: works)
+        XCTAssertEqual(angloPres.kenningRows.map(\.phrase), ["frōfur fīra gehwylcum"])
+        XCTAssertTrue(angloPres.manuscriptRows.isEmpty)
+        XCTAssertFalse(angloPres.kenningRows.contains { $0.phrase == "frænda róg" })
+
+        // 5. Rune without phrases produces empty presentation (no section shown).
+        let emptyBlock = makeBlock("fu.thorn", script: "anglo-frisian-futhorc")
+        let emptyPres = RuneKenningsPresenter.present(for: emptyBlock, in: ["fu.thorn": emptyBlock], kenningsByLetterId: kenningsMap, worksById: works)
+        XCTAssertTrue(emptyPres.isEmpty)
+
+        // 6. Real-pack checks (if RUNATAL_PACKS_DIR is set with the updated rune-lore pack).
+        if let store = try? Self.makeStore() {
+            let bjork = try XCTUnwrap(store.runeBlock(for: "med.bjork"))
+            let bjorkPres = store.presentedKennings(for: bjork)
+            XCTAssertTrue(bjorkPres.descriptionRows.contains { $0.phrase == "lítit tré" }, "ᛒ must show lítit tré")
+
+            let elderB = try XCTUnwrap(store.runeBlock(for: "elder.berkanan"))
+            let elderBPres = store.presentedKennings(for: elderB)
+            XCTAssertTrue(elderBPres.descriptionRows.contains { $0.phrase == "lítit tré" }, "Elder ᛒ must show lítit tré")
+
+            let eihwaz = try XCTUnwrap(store.runeBlock(for: "elder.eihwaz"))
+            let eihwazPres = store.presentedKennings(for: eihwaz)
+            XCTAssertTrue(eihwazPres.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "Elder ᛇ must show hyrde fȳres")
+
+            let oeEoh = try XCTUnwrap(store.runeBlock(for: "fu.eoh"))
+            let oeEohPres = store.presentedKennings(for: oeEoh)
+            XCTAssertTrue(oeEohPres.kenningRows.contains { $0.phrase == "hyrde fȳres" }, "OE ēoh must show hyrde fȳres")
+
+            // No Anglo-Saxon page may show a Nordic phrase or manuscript phrase.
+            for blk in store.runeBlocksById.values where blk.scriptId == "anglo-frisian-futhorc" {
+                let p = store.presentedKennings(for: blk)
+                XCTAssertTrue(p.manuscriptRows.isEmpty, "\(blk.letterId) must not show manuscript phrases")
+                for row in p.kenningRows + p.descriptionRows {
+                    XCTAssertFalse(row.sources.contains { $0.label == "Icelandic" || $0.label == "Norwegian" || $0.label == "Swedish" }, "\(blk.letterId) showed Nordic phrase \(row.phrase)")
+                }
+            }
+        }
+    }
 }

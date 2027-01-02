@@ -85,6 +85,8 @@ public final class RunatalStore {
     public var scriptsById: [String: ScriptSummary] = [:]
     public var runeBlocksById: [String: RuneBlock] = [:]
     public var runeSourcesById: [String: [LoreWork]] = [:]
+    public var kenningsByLetterId: [String: [LoreKenning]] = [:]
+    public var kenningWorksById: [String: LoreWork] = [:]
     public var poemSummaries: [LorePoemSummary] = []
     public var loadedPoems: [String: LorePoem] = [:]
     public var poemSources: [LoreWork] = []
@@ -175,6 +177,8 @@ public final class RunatalStore {
             self.scriptsById = snapshot.scriptsById
             self.runeBlocksById = snapshot.runeBlocksById
             self.runeSourcesById = snapshot.runeSourcesById
+            self.kenningsByLetterId = snapshot.kenningsByLetterId
+            self.kenningWorksById = snapshot.kenningWorksById
             self.poemSummaries = snapshot.poemSummaries
             self.loadedPoems = snapshot.loadedPoems
             self.poemSources = snapshot.poemSources
@@ -521,6 +525,8 @@ public final class RunatalStore {
         self.scriptsById = snapshot.scriptsById
         self.runeBlocksById = snapshot.runeBlocksById
         self.runeSourcesById = snapshot.runeSourcesById
+        self.kenningsByLetterId = snapshot.kenningsByLetterId
+        self.kenningWorksById = snapshot.kenningWorksById
         self.poemSummaries = snapshot.poemSummaries
         self.loadedPoems = snapshot.loadedPoems
         self.poemSources = snapshot.poemSources
@@ -590,6 +596,15 @@ public final class RunatalStore {
 
     public func resolvedKennings(for block: RuneBlock) -> (own: [LoreKenning], related: [LoreKenning]) {
         RuneRelationsResolver.resolvedKennings(for: block, in: runeBlocksById)
+    }
+
+    public func presentedKennings(for block: RuneBlock) -> RuneKenningsPresentation {
+        RuneKenningsPresenter.present(
+            for: block,
+            in: runeBlocksById,
+            kenningsByLetterId: kenningsByLetterId,
+            worksById: kenningWorksById
+        )
     }
 
     public func derivedOriginLink(for block: RuneBlock) -> (link: RuneLinkSummary, base: RuneBlock)? {
@@ -914,6 +929,8 @@ public final class RunatalStore {
         let scriptsById: [String: ScriptSummary]
         let runeBlocksById: [String: RuneBlock]
         let runeSourcesById: [String: [LoreWork]]
+        let kenningsByLetterId: [String: [LoreKenning]]
+        let kenningWorksById: [String: LoreWork]
         let poemSummaries: [LorePoemSummary]
         let loadedPoems: [String: LorePoem]
         let poemSources: [LoreWork]
@@ -938,6 +955,8 @@ public final class RunatalStore {
         // and cross-alphabet link traversal (including short-twig, staveless, medieval).
         var blocks: [String: RuneBlock] = [:]
         var runeSources: [String: [LoreWork]] = [:]
+        var kenningsByLetter: [String: [LoreKenning]] = [:]
+        var kenningWorks: [String: LoreWork] = [:]
         var referencedInscriptionIDs = Set<String>()
         for sid in RuneRelationsResolver.preferredScripts {
             guard let script = scriptsById[sid] else { continue }
@@ -949,6 +968,15 @@ public final class RunatalStore {
                     }
                     for ref in blk.inscriptions {
                         referencedInscriptionIDs.insert(ref.inscriptionId)
+                    }
+                }
+                if let kRes = try? wurda.kennings(letter.id, script: sid, all: true) {
+                    let matching = kRes.items.filter { $0.letterId == letter.id }
+                    if !matching.isEmpty {
+                        kenningsByLetter[letter.id] = matching
+                    }
+                    for w in kRes.sources {
+                        kenningWorks[w.id] = w
                     }
                 }
             }
@@ -1039,6 +1067,9 @@ public final class RunatalStore {
 
         let poemSourcesSorted = allWorksById.values.sorted { $0.id < $1.id }
         var combinedWorksById = allWorksById
+        for w in kenningWorks.values {
+            combinedWorksById[w.id] = w
+        }
         for works in runeSources.values {
             for w in works {
                 combinedWorksById[w.id] = w
@@ -1064,6 +1095,8 @@ public final class RunatalStore {
             scriptsById: scriptsById,
             runeBlocksById: blocks,
             runeSourcesById: runeSources,
+            kenningsByLetterId: kenningsByLetter,
+            kenningWorksById: kenningWorks,
             poemSummaries: sortedSummaries,
             loadedPoems: loadedPoems,
             poemSources: poemSourcesSorted,
