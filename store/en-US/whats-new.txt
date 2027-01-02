@@ -1,4 +1,4 @@
 - See every find on a map, and filter by region, object, material, runes and more.
-- Show and write bindrunes, with a join key on the rune keyboard.
+- Show and write bindrunes. The join key on the rune keyboard works in Runatal and in our two dictionary apps.
 - New Wurda Runes font across the app and keyboard.
 - Going back returns you to the same place in a list or page.

@@ -105,6 +105,8 @@ public struct WriteView: View {
                             isInputFocused = false
                         }
                         #if !os(macOS)
+                        .textContentType(direction == .read ? UITextContentType(rawValue: "net.wurda.runes") : nil)
+                        .id(direction)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         #endif
