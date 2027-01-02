@@ -27,7 +27,7 @@ from typing import Any
 from PIL import Image, features
 
 ARCHIVE_URL = (
-    "https://github.com/andskur/wurda-inscriptions/releases/download/"
+    "https://github.com/wurdanet/wurda-inscriptions/releases/download/"
     "photos-2026.12.28-2/wurda-inscription-photos-2026.12.28-2.tar"
 )
 ARCHIVE_FILENAME = "wurda-inscription-photos-2026.12.28-2.tar"

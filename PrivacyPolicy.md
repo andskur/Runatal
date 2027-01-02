@@ -16,7 +16,7 @@ The Runatal rune keyboard extension does not request Open Access (`RequestsOpenA
 
 ## External Links
 
-The More tab includes optional links to source editions, the Wurda web dictionary (`app.wurda.net`), and the Runatal GitHub issue tracker (`https://github.com/andskur/Runatal/issues`). Inscription pages also include optional links to photo sources, licences, museum archives, and source records. No remote images are loaded automatically. Those links open only if you tap them, in your default browser, and are governed by their own privacy policies.
+The More tab includes optional links to source editions, the Wurda web dictionary (`app.wurda.net`), and the Runatal GitHub issue tracker (`https://github.com/wurdanet/Runatal/issues`). Inscription pages also include optional links to photo sources, licences, museum archives, and source records. No remote images are loaded automatically. Those links open only if you tap them, in your default browser, and are governed by their own privacy policies.
 
 ## Children's Privacy
 
@@ -24,4 +24,4 @@ Because Runatal does not collect any personal information from anyone, it does n
 
 ## Contact
 
-If you have questions about this privacy policy, please open an issue at https://github.com/andskur/Runatal/issues or email a.skurlatov@gmail.com.
+If you have questions about this privacy policy, please open an issue at https://github.com/wurdanet/Runatal/issues or email a.skurlatov@gmail.com.

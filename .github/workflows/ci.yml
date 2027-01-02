@@ -79,7 +79,7 @@ jobs:
 
       - name: Check generated keyboard tables match wurda-alphabet
         run: |
-          git clone --depth 1 --branch "${WURDA_ALPHABET_TAG}" https://github.com/andskur/wurda-alphabet.git /tmp/wa
+          git clone --depth 1 --branch "${WURDA_ALPHABET_TAG}" https://github.com/wurdanet/wurda-alphabet.git /tmp/wa
           python3 scripts/generate-keyboard-tables.py --alphabet /tmp/wa --check
 
   macos-build-and-test:
