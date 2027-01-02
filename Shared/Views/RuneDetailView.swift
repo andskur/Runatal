@@ -14,6 +14,7 @@ public struct RuneDetailView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copiedStaveless = false
     @State private var showAllPoems = false
+    @State private var showAllManuscriptKennings = false
     @State private var loadedLetterId: String?
     public let block: RuneBlock
 
@@ -24,7 +25,7 @@ public struct RuneDetailView: View {
     public var body: some View {
         let name = RunatalStore.primaryName(for: block)
         let stanzaGroups = store.resolvedStanzas(for: block)
-        let kenningGroups = store.resolvedKennings(for: block)
+        let kennings = store.presentedKennings(for: block)
         let otherLinks = store.otherAlphabetLinks(for: block)
         let totalInscriptions = store.inscriptionCount(for: block)
         let exampleInscriptions = store.topInscriptions(for: block, limit: 3)
@@ -48,8 +49,8 @@ public struct RuneDetailView: View {
                     runePoemsSection(own: stanzaGroups.own, related: stanzaGroups.related)
                 }
 
-                if !kenningGroups.own.isEmpty || !kenningGroups.related.isEmpty {
-                    kenningsSection(own: kenningGroups.own, related: kenningGroups.related)
+                if !kennings.isEmpty {
+                    kenningsSection(kennings)
                 }
 
                 if !otherLinks.isEmpty {
@@ -67,6 +68,7 @@ public struct RuneDetailView: View {
             if loadedLetterId != block.letterId {
                 if loadedLetterId != nil {
                     showAllPoems = false
+                    showAllManuscriptKennings = false
                 }
                 loadedLetterId = block.letterId
             }
@@ -391,36 +393,125 @@ public struct RuneDetailView: View {
         }
     }
 
-    private func kenningsSection(own: [LoreKenning], related: [LoreKenning]) -> some View {
-        let items = own + related
-        let isElderOnlyRelated = block.scriptId == "elder-futhark" && own.isEmpty && !related.isEmpty
+    private func kenningsSection(_ presentation: RuneKenningsPresentation) -> some View {
+        let visibleManuscripts = presentation.visibleManuscriptRows(showAll: showAllManuscriptKennings, limit: 3)
 
         return SectionCard(title: "Kennings") {
-            if isElderOnlyRelated {
-                Text("About the later forms of this rune")
+            if presentation.isElderOnlyRelated {
+                Text(RuneKenningsPresentation.elderLaterFormsSubtitle)
                     .font(WurdaTypography.small)
                     .foregroundStyle(WurdaColor.textSecondary)
             }
-            ForEach(Array(items.enumerated()), id: \.element.id) { idx, k in
+
+            ForEach(Array(presentation.kenningRows.enumerated()), id: \.element.id) { idx, row in
                 if idx > 0 {
                     Divider()
                 }
-                HStack(alignment: .top, spacing: WurdaSpace.s3) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(k.normalised)
-                            .font(WurdaTypography.bodySemibold)
-                            .foregroundStyle(WurdaColor.textPrimary)
-                        if let lit = k.translations["en"]?.literal {
-                            Text(lit)
-                                .font(WurdaTypography.small)
-                                .foregroundStyle(WurdaColor.textSecondary)
-                        }
-                    }
-                    Spacer()
-                    Text(kenningSourceLabel(k))
-                        .font(WurdaTypography.small)
-                        .foregroundStyle(WurdaColor.textMuted)
+                kenningRowView(row, isVariant: false)
+                ForEach(row.variants) { variant in
+                    kenningRowView(variant, isVariant: true)
                 }
+            }
+
+            if !presentation.descriptionRows.isEmpty {
+                if !presentation.kenningRows.isEmpty {
+                    Divider()
+                }
+                Text("Descriptions")
+                    .font(WurdaTypography.label)
+                    .foregroundStyle(WurdaColor.textMuted)
+                    .textCase(.uppercase)
+                    .accessibilityAddTraits(.isHeader)
+                ForEach(Array(presentation.descriptionRows.enumerated()), id: \.element.id) { idx, row in
+                    if idx > 0 {
+                        Divider()
+                    }
+                    kenningRowView(row, isVariant: false)
+                    ForEach(row.variants) { variant in
+                        kenningRowView(variant, isVariant: true)
+                    }
+                }
+            }
+
+            if !presentation.manuscriptRows.isEmpty {
+                if presentation.hasPoemOrInscriptionRows {
+                    Divider()
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Later manuscripts")
+                        .font(WurdaTypography.bodySemibold)
+                        .foregroundStyle(WurdaColor.textPrimary)
+                        .accessibilityAddTraits(.isHeader)
+                    Text(RuneKenningsPresentation.laterManuscriptsSubtitle)
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textSecondary)
+                }
+                ForEach(Array(visibleManuscripts.enumerated()), id: \.element.id) { idx, row in
+                    if idx > 0 {
+                        Divider()
+                    }
+                    kenningRowView(row, isVariant: false)
+                }
+                if presentation.totalManuscriptCount > 3 {
+                    Button(showAllManuscriptKennings ? "Show fewer" : "Show all \(presentation.totalManuscriptCount)") {
+                        showAllManuscriptKennings.toggle()
+                    }
+                    .font(WurdaTypography.bodySemibold)
+                    .foregroundStyle(WurdaColor.accent)
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func kenningRowView(_ row: PresentedKenningRow, isVariant: Bool) -> some View {
+        HStack(alignment: .top, spacing: WurdaSpace.s3) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.phrase)
+                    .font(isVariant ? WurdaTypography.small.weight(.semibold) : WurdaTypography.bodySemibold)
+                    .foregroundStyle(isVariant ? WurdaColor.textSecondary : WurdaColor.textPrimary)
+                if let meaning = row.meaning, !meaning.isEmpty {
+                    Text(meaning)
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textSecondary)
+                }
+            }
+            Spacer(minLength: WurdaSpace.s2)
+            VStack(alignment: .trailing, spacing: 2) {
+                ForEach(row.sources) { source in
+                    kenningSourceLinkView(source)
+                }
+            }
+        }
+        .padding(.leading, isVariant ? WurdaSpace.s3 : 0)
+    }
+
+    @ViewBuilder
+    private func kenningSourceLinkView(_ source: KenningSourceLink) -> some View {
+        switch source {
+        case .poem(let poemId, let stanzaId, let label):
+            Button(label) {
+                store.openPoem(id: poemId, stanzaId: stanzaId)
+            }
+            .font(WurdaTypography.small)
+            .foregroundStyle(WurdaColor.accent)
+            .buttonStyle(.plain)
+        case .inscription(let id, let label):
+            Button(label) {
+                store.openInscription(id: id)
+            }
+            .font(WurdaTypography.small)
+            .foregroundStyle(WurdaColor.accent)
+            .buttonStyle(.plain)
+        case .manuscript(let urlString, let label):
+            if let url = URL(string: urlString), !urlString.isEmpty {
+                Link(label, destination: url)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.accent)
+            } else {
+                Text(label)
+                    .font(WurdaTypography.small)
+                    .foregroundStyle(WurdaColor.textMuted)
             }
         }
     }
@@ -468,14 +559,5 @@ public struct RuneDetailView: View {
         #else
         UIPasteboard.general.string = text
         #endif
-    }
-
-    private func kenningSourceLabel(_ k: LoreKenning) -> String {
-        if let sid = k.stanzaId {
-            if sid.hasPrefix("icelandic.") { return "Icelandic" }
-            if sid.hasPrefix("norwegian.") { return "Norwegian" }
-            if sid.hasPrefix("old-english.") { return "Old English" }
-        }
-        return k.inscriptionSignum ?? ""
     }
 }

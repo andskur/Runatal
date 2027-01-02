@@ -47,7 +47,7 @@ public struct MoreView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.1.0"
+                    let version = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "2.1.1"
                     Text("Runatal \(version)")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
@@ -119,7 +119,10 @@ public struct MoreKenningsGuideView: View {
                 SectionCard {
                     Text("A kenning is a poetic two-part phrase that names a thing indirectly. In the Icelandic rune poem, wealth (fé) is called flæðar viti (beacon of the flood-tide) and grafseiðs gata (path of the grave-fish).")
                         .font(WurdaTypography.body)
-                    Text("Plain descriptions from poems or inscriptions are kept separate from kennings.")
+                    Text("Each rune page shows kennings first, followed by plain descriptions from the rune poems and inscriptions under Descriptions. Younger and medieval runes show Nordic phrases; Anglo-Saxon runes show Old English phrases; Elder runes gather phrases from their later forms.")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textSecondary)
+                    Text("When present, phrases from the later Icelandic manuscripts JS 43 4to (1660 to 1680) and ÍBR 23 8vo (18th to 19th century) appear separately below under Later manuscripts.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textSecondary)
                 }
@@ -149,6 +152,9 @@ public struct MoreSourcesView: View {
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                     Text("Continental early runic and Old English records come from RuneS-Datenbank (Göttingen Academy of Sciences and Humanities, CC BY-SA 4.0).")
+                        .font(WurdaTypography.small)
+                        .foregroundStyle(WurdaColor.textMuted)
+                    Text("Later Icelandic manuscript kenning witnesses (when included): JS 43 4to (1660 to 1680) and ÍBR 23 8vo (18th to 19th century), preserved at the National and University Library of Iceland (handrit.is). No manuscript page images are bundled.")
                         .font(WurdaTypography.small)
                         .foregroundStyle(WurdaColor.textMuted)
                     Text("Map outline: Natural Earth (public domain). Find places: Rundata (ODbL 1.0 / DbCL 1.0); towns and sites: Wikidata (CC0). Filter data: derived from Rundata (ODbL 1.0 / DbCL 1.0) and RuneS (CC BY-SA 4.0).")

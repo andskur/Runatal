@@ -16,26 +16,27 @@
 		110100000000000000000007 /* PhotoViewerGestureDecider.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000006 /* PhotoViewerGestureDecider.swift */; };
 		110100000000000000000008 /* RuneGlossFormatter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000007 /* RuneGlossFormatter.swift */; };
 		110100000000000000000009 /* RuneInscriptionIndex.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000008 /* RuneInscriptionIndex.swift */; };
-		11010000000000000000000A /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneRelationsResolver.swift */; };
-		11010000000000000000000B /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RunatalEngine.swift */; };
-		11010000000000000000000C /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalErrorFormatter.swift */; };
-		11010000000000000000000D /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalReadService.swift */; };
-		11010000000000000000000E /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalStore.swift */; };
-		11010000000000000000000F /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* StavelessFont.swift */; };
-		110100000000000000000010 /* InscriptionsMapSupport.swift */ = {isa = PBXBuildFile; fileRef = 202100000000000000000001 /* InscriptionsMapSupport.swift */; };
-		110100000000000000000011 /* BindruneViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000001 /* BindruneViews.swift */; };
-		110100000000000000000012 /* InscriptionPhotoViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000002 /* InscriptionPhotoViews.swift */; };
-		110100000000000000000013 /* InscriptionsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000003 /* InscriptionsView.swift */; };
-		110100000000000000000014 /* RunatalFontHelpers.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000004 /* RunatalFontHelpers.swift */; };
-		110100000000000000000015 /* RunatalNavigation.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000005 /* RunatalNavigation.swift */; };
-		110100000000000000000016 /* RunatalRootView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000006 /* RunatalRootView.swift */; };
-		110100000000000000000017 /* RunesView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000007 /* RunesView.swift */; };
-		110100000000000000000018 /* RuneDetailView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000008 /* RuneDetailView.swift */; };
-		110100000000000000000019 /* PoemsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000009 /* PoemsView.swift */; };
-		11010000000000000000001A /* WriteView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000A /* WriteView.swift */; };
-		11010000000000000000001B /* MoreView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000B /* MoreView.swift */; };
-		11010000000000000000001C /* InscriptionsMapViews.swift */ = {isa = PBXBuildFile; fileRef = 202200000000000000000001 /* InscriptionsMapViews.swift */; };
-		11010000000000000000001D /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
+		11010000000000000000000A /* RuneKenningsPresenter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneKenningsPresenter.swift */; };
+		11010000000000000000000B /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RuneRelationsResolver.swift */; };
+		11010000000000000000000C /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalEngine.swift */; };
+		11010000000000000000000D /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalErrorFormatter.swift */; };
+		11010000000000000000000E /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalReadService.swift */; };
+		11010000000000000000000F /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* RunatalStore.swift */; };
+		110100000000000000000010 /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000F /* StavelessFont.swift */; };
+		110100000000000000000011 /* InscriptionsMapSupport.swift */ = {isa = PBXBuildFile; fileRef = 202100000000000000000001 /* InscriptionsMapSupport.swift */; };
+		110100000000000000000012 /* BindruneViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000001 /* BindruneViews.swift */; };
+		110100000000000000000013 /* InscriptionPhotoViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000002 /* InscriptionPhotoViews.swift */; };
+		110100000000000000000014 /* InscriptionsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000003 /* InscriptionsView.swift */; };
+		110100000000000000000015 /* RunatalFontHelpers.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000004 /* RunatalFontHelpers.swift */; };
+		110100000000000000000016 /* RunatalNavigation.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000005 /* RunatalNavigation.swift */; };
+		110100000000000000000017 /* RunatalRootView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000006 /* RunatalRootView.swift */; };
+		110100000000000000000018 /* RunesView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000007 /* RunesView.swift */; };
+		110100000000000000000019 /* RuneDetailView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000008 /* RuneDetailView.swift */; };
+		11010000000000000000001A /* PoemsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000009 /* PoemsView.swift */; };
+		11010000000000000000001B /* WriteView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000A /* WriteView.swift */; };
+		11010000000000000000001C /* MoreView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000B /* MoreView.swift */; };
+		11010000000000000000001D /* InscriptionsMapViews.swift */ = {isa = PBXBuildFile; fileRef = 202200000000000000000001 /* InscriptionsMapViews.swift */; };
+		11010000000000000000001E /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
 		110200000000000000000001 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 201000000000000000000002 /* Assets.xcassets */; };
 		110200000000000000000002 /* Packs */ = {isa = PBXBuildFile; fileRef = 201500000000000000000001 /* Packs */; };
 		110200000000000000000003 /* Photos */ = {isa = PBXBuildFile; fileRef = 201500000000000000000002 /* Photos */; };
@@ -52,26 +53,27 @@
 		120100000000000000000007 /* PhotoViewerGestureDecider.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000006 /* PhotoViewerGestureDecider.swift */; };
 		120100000000000000000008 /* RuneGlossFormatter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000007 /* RuneGlossFormatter.swift */; };
 		120100000000000000000009 /* RuneInscriptionIndex.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000008 /* RuneInscriptionIndex.swift */; };
-		12010000000000000000000A /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneRelationsResolver.swift */; };
-		12010000000000000000000B /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RunatalEngine.swift */; };
-		12010000000000000000000C /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalErrorFormatter.swift */; };
-		12010000000000000000000D /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalReadService.swift */; };
-		12010000000000000000000E /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalStore.swift */; };
-		12010000000000000000000F /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* StavelessFont.swift */; };
-		120100000000000000000010 /* InscriptionsMapSupport.swift */ = {isa = PBXBuildFile; fileRef = 202100000000000000000001 /* InscriptionsMapSupport.swift */; };
-		120100000000000000000011 /* BindruneViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000001 /* BindruneViews.swift */; };
-		120100000000000000000012 /* InscriptionPhotoViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000002 /* InscriptionPhotoViews.swift */; };
-		120100000000000000000013 /* InscriptionsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000003 /* InscriptionsView.swift */; };
-		120100000000000000000014 /* RunatalFontHelpers.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000004 /* RunatalFontHelpers.swift */; };
-		120100000000000000000015 /* RunatalNavigation.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000005 /* RunatalNavigation.swift */; };
-		120100000000000000000016 /* RunatalRootView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000006 /* RunatalRootView.swift */; };
-		120100000000000000000017 /* RunesView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000007 /* RunesView.swift */; };
-		120100000000000000000018 /* RuneDetailView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000008 /* RuneDetailView.swift */; };
-		120100000000000000000019 /* PoemsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000009 /* PoemsView.swift */; };
-		12010000000000000000001A /* WriteView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000A /* WriteView.swift */; };
-		12010000000000000000001B /* MoreView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000B /* MoreView.swift */; };
-		12010000000000000000001C /* InscriptionsMapViews.swift */ = {isa = PBXBuildFile; fileRef = 202200000000000000000001 /* InscriptionsMapViews.swift */; };
-		12010000000000000000001D /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
+		12010000000000000000000A /* RuneKenningsPresenter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneKenningsPresenter.swift */; };
+		12010000000000000000000B /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RuneRelationsResolver.swift */; };
+		12010000000000000000000C /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalEngine.swift */; };
+		12010000000000000000000D /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalErrorFormatter.swift */; };
+		12010000000000000000000E /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalReadService.swift */; };
+		12010000000000000000000F /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* RunatalStore.swift */; };
+		120100000000000000000010 /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000F /* StavelessFont.swift */; };
+		120100000000000000000011 /* InscriptionsMapSupport.swift */ = {isa = PBXBuildFile; fileRef = 202100000000000000000001 /* InscriptionsMapSupport.swift */; };
+		120100000000000000000012 /* BindruneViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000001 /* BindruneViews.swift */; };
+		120100000000000000000013 /* InscriptionPhotoViews.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000002 /* InscriptionPhotoViews.swift */; };
+		120100000000000000000014 /* InscriptionsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000003 /* InscriptionsView.swift */; };
+		120100000000000000000015 /* RunatalFontHelpers.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000004 /* RunatalFontHelpers.swift */; };
+		120100000000000000000016 /* RunatalNavigation.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000005 /* RunatalNavigation.swift */; };
+		120100000000000000000017 /* RunatalRootView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000006 /* RunatalRootView.swift */; };
+		120100000000000000000018 /* RunesView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000007 /* RunesView.swift */; };
+		120100000000000000000019 /* RuneDetailView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000008 /* RuneDetailView.swift */; };
+		12010000000000000000001A /* PoemsView.swift */ = {isa = PBXBuildFile; fileRef = 200200000000000000000009 /* PoemsView.swift */; };
+		12010000000000000000001B /* WriteView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000A /* WriteView.swift */; };
+		12010000000000000000001C /* MoreView.swift */ = {isa = PBXBuildFile; fileRef = 20020000000000000000000B /* MoreView.swift */; };
+		12010000000000000000001D /* InscriptionsMapViews.swift */ = {isa = PBXBuildFile; fileRef = 202200000000000000000001 /* InscriptionsMapViews.swift */; };
+		12010000000000000000001E /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
 		120200000000000000000001 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 201000000000000000000002 /* Assets.xcassets */; };
 		120200000000000000000002 /* Packs */ = {isa = PBXBuildFile; fileRef = 201500000000000000000001 /* Packs */; };
 		120200000000000000000003 /* Photos */ = {isa = PBXBuildFile; fileRef = 201500000000000000000002 /* Photos */; };
@@ -89,13 +91,14 @@
 		130100000000000000000008 /* PhotoViewerGestureDecider.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000006 /* PhotoViewerGestureDecider.swift */; };
 		130100000000000000000009 /* RuneGlossFormatter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000007 /* RuneGlossFormatter.swift */; };
 		13010000000000000000000A /* RuneInscriptionIndex.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000008 /* RuneInscriptionIndex.swift */; };
-		13010000000000000000000B /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneRelationsResolver.swift */; };
-		13010000000000000000000C /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RunatalEngine.swift */; };
-		13010000000000000000000D /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalErrorFormatter.swift */; };
-		13010000000000000000000E /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalReadService.swift */; };
-		13010000000000000000000F /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalStore.swift */; };
-		130100000000000000000010 /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* StavelessFont.swift */; };
-		130100000000000000000011 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
+		13010000000000000000000B /* RuneKenningsPresenter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneKenningsPresenter.swift */; };
+		13010000000000000000000C /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RuneRelationsResolver.swift */; };
+		13010000000000000000000D /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalEngine.swift */; };
+		13010000000000000000000E /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalErrorFormatter.swift */; };
+		13010000000000000000000F /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalReadService.swift */; };
+		130100000000000000000010 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* RunatalStore.swift */; };
+		130100000000000000000011 /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000F /* StavelessFont.swift */; };
+		130100000000000000000012 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
 		130200000000000000000001 /* Assets.xcassets */ = {isa = PBXBuildFile; fileRef = 201200000000000000000002 /* Assets.xcassets */; };
 		130200000000000000000002 /* Packs */ = {isa = PBXBuildFile; fileRef = 201500000000000000000001 /* Packs */; };
 		130200000000000000000003 /* PrivacyInfo.xcprivacy */ = {isa = PBXBuildFile; fileRef = 200300000000000000000001 /* PrivacyInfo.xcprivacy */; };
@@ -121,18 +124,19 @@
 		150100000000000000000008 /* PhotoViewerGestureDecider.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000006 /* PhotoViewerGestureDecider.swift */; };
 		150100000000000000000009 /* RuneGlossFormatter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000007 /* RuneGlossFormatter.swift */; };
 		15010000000000000000000A /* RuneInscriptionIndex.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000008 /* RuneInscriptionIndex.swift */; };
-		15010000000000000000000B /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneRelationsResolver.swift */; };
-		15010000000000000000000C /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RunatalEngine.swift */; };
-		15010000000000000000000D /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalErrorFormatter.swift */; };
-		15010000000000000000000E /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalReadService.swift */; };
-		15010000000000000000000F /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalStore.swift */; };
-		150100000000000000000010 /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* StavelessFont.swift */; };
-		150100000000000000000011 /* InscriptionsMapSupport.swift */ = {isa = PBXBuildFile; fileRef = 202100000000000000000001 /* InscriptionsMapSupport.swift */; };
-		150100000000000000000012 /* RuneBindruneController.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneBindruneController.swift */; };
-		150100000000000000000013 /* RuneBindruneTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000006 /* RuneBindruneTables.swift */; };
-		150100000000000000000014 /* RuneKeyboardLayout.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardLayout.swift */; };
-		150100000000000000000015 /* RuneKeyboardTouchEngine.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardTouchEngine.swift */; };
-		150100000000000000000016 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
+		15010000000000000000000B /* RuneKenningsPresenter.swift */ = {isa = PBXBuildFile; fileRef = 200100000000000000000009 /* RuneKenningsPresenter.swift */; };
+		15010000000000000000000C /* RuneRelationsResolver.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000A /* RuneRelationsResolver.swift */; };
+		15010000000000000000000D /* RunatalEngine.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000B /* RunatalEngine.swift */; };
+		15010000000000000000000E /* RunatalErrorFormatter.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000C /* RunatalErrorFormatter.swift */; };
+		15010000000000000000000F /* RunatalReadService.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000D /* RunatalReadService.swift */; };
+		150100000000000000000010 /* RunatalStore.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000E /* RunatalStore.swift */; };
+		150100000000000000000011 /* StavelessFont.swift */ = {isa = PBXBuildFile; fileRef = 20010000000000000000000F /* StavelessFont.swift */; };
+		150100000000000000000012 /* InscriptionsMapSupport.swift */ = {isa = PBXBuildFile; fileRef = 202100000000000000000001 /* InscriptionsMapSupport.swift */; };
+		150100000000000000000013 /* RuneBindruneController.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000002 /* RuneBindruneController.swift */; };
+		150100000000000000000014 /* RuneBindruneTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000006 /* RuneBindruneTables.swift */; };
+		150100000000000000000015 /* RuneKeyboardLayout.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000003 /* RuneKeyboardLayout.swift */; };
+		150100000000000000000016 /* RuneKeyboardTouchEngine.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000004 /* RuneKeyboardTouchEngine.swift */; };
+		150100000000000000000017 /* RuneKeyboardTables.swift */ = {isa = PBXBuildFile; fileRef = 201600000000000000000007 /* RuneKeyboardTables.swift */; };
 		170100000000000000000001 /* InscriptionsMapUITests.swift */ = {isa = PBXBuildFile; fileRef = 201400000000000000000003 /* InscriptionsMapUITests.swift */; };
 		160100000000000000000001 /* RunatalWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 300100000000000000000003 /* RunatalWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		160100000000000000000002 /* FutharkKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 300100000000000000000004 /* FutharkKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
@@ -209,12 +213,13 @@
 		200100000000000000000006 /* PhotoViewerGestureDecider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PhotoViewerGestureDecider.swift"; sourceTree = "<group>"; };
 		200100000000000000000007 /* RuneGlossFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneGlossFormatter.swift"; sourceTree = "<group>"; };
 		200100000000000000000008 /* RuneInscriptionIndex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneInscriptionIndex.swift"; sourceTree = "<group>"; };
-		200100000000000000000009 /* RuneRelationsResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneRelationsResolver.swift"; sourceTree = "<group>"; };
-		20010000000000000000000A /* RunatalEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalEngine.swift"; sourceTree = "<group>"; };
-		20010000000000000000000B /* RunatalErrorFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalErrorFormatter.swift"; sourceTree = "<group>"; };
-		20010000000000000000000C /* RunatalReadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalReadService.swift"; sourceTree = "<group>"; };
-		20010000000000000000000D /* RunatalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalStore.swift"; sourceTree = "<group>"; };
-		20010000000000000000000E /* StavelessFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StavelessFont.swift"; sourceTree = "<group>"; };
+		200100000000000000000009 /* RuneKenningsPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneKenningsPresenter.swift"; sourceTree = "<group>"; };
+		20010000000000000000000A /* RuneRelationsResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RuneRelationsResolver.swift"; sourceTree = "<group>"; };
+		20010000000000000000000B /* RunatalEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalEngine.swift"; sourceTree = "<group>"; };
+		20010000000000000000000C /* RunatalErrorFormatter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalErrorFormatter.swift"; sourceTree = "<group>"; };
+		20010000000000000000000D /* RunatalReadService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalReadService.swift"; sourceTree = "<group>"; };
+		20010000000000000000000E /* RunatalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RunatalStore.swift"; sourceTree = "<group>"; };
+		20010000000000000000000F /* StavelessFont.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "StavelessFont.swift"; sourceTree = "<group>"; };
 		202100000000000000000001 /* InscriptionsMapSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InscriptionsMapSupport.swift"; sourceTree = "<group>"; };
 		200200000000000000000001 /* BindruneViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BindruneViews.swift"; sourceTree = "<group>"; };
 		200200000000000000000002 /* InscriptionPhotoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "InscriptionPhotoViews.swift"; sourceTree = "<group>"; };
@@ -374,6 +379,7 @@
 				20010000000000000000000C,
 				20010000000000000000000D,
 				20010000000000000000000E,
+				20010000000000000000000F,
 				202100000000000000000001,
 			);
 			path = Core;
@@ -714,6 +720,7 @@
 				11010000000000000000001B,
 				11010000000000000000001C,
 				11010000000000000000001D,
+				11010000000000000000001E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -750,6 +757,7 @@
 				12010000000000000000001B,
 				12010000000000000000001C,
 				12010000000000000000001D,
+				12010000000000000000001E,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -774,6 +782,7 @@
 				13010000000000000000000F,
 				130100000000000000000010,
 				130100000000000000000011,
+				130100000000000000000012,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -817,6 +826,7 @@
 				150100000000000000000014,
 				150100000000000000000015,
 				150100000000000000000016,
+				150100000000000000000017,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -855,11 +865,11 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				GCC_OPTIMIZATION_LEVEL = 0;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.1.1;
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
@@ -873,10 +883,10 @@
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
 				COPY_PHASE_STRIP = YES;
-				CURRENT_PROJECT_VERSION = 15;
+				CURRENT_PROJECT_VERSION = 16;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				MARKETING_VERSION = 2.1.0;
+				MARKETING_VERSION = 2.1.1;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;

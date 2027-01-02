@@ -202,6 +202,7 @@ struct WatchRuneDetailView: View {
         let cleanedGloss = RuneGlossFormatter.clean(block.meaning?.meanings["en"]?.gloss)
         let stanzaGroups = store.resolvedStanzas(for: block)
         let stanza = stanzaGroups.own.first ?? stanzaGroups.related.first
+        let watchKennings = store.presentedKennings(for: block).watchRows(limit: 3)
         let derivedOrigin = store.derivedOriginLink(for: block)
         let glyph = StavelessFont.isStavelessScript(block.scriptId)
             ? StavelessFont.displayText(block.char ?? "")
@@ -261,6 +262,26 @@ struct WatchRuneDetailView: View {
                         Text(tr)
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                    }
+                }
+
+                if !watchKennings.isEmpty {
+                    Divider()
+                    Text("Kennings")
+                        .font(WurdaTypography.small.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .accessibilityAddTraits(.isHeader)
+                    ForEach(watchKennings) { item in
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(item.phrase)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            if let meaning = item.meaning, !meaning.isEmpty {
+                                Text(meaning)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
                     }
                 }
             }
