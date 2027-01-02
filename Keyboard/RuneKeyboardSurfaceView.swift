@@ -235,6 +235,7 @@ final class RuneKeyboardSurfaceView: UIView {
         let hostAllowed = readHostShowsWurdaFont()
         if joinState.isJoinModeActive {
             guard hostAllowed, joinState.allowedJoinRunes.contains(rune) else {
+                joinState.endJoinMode()
                 joinState.update(
                     contextBeforeInput: readContextBeforeInput() ?? joinState.lastKnownContext,
                     hostShowsWurdaFont: hostAllowed,
