@@ -1049,15 +1049,15 @@ def build_pbxproj() -> str:
 /* Begin XCRemoteSwiftPackageReference section */
 		{pkg_wurda_ref} /* XCRemoteSwiftPackageReference "wurda-swift" */ = {{
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/andskur/wurda-swift.git";
+			repositoryURL = "https://github.com/wurdanet/wurda-swift.git";
 			requirement = {{
 				kind = exactVersion;
-				version = 0.15.0;
+				version = 0.15.1;
 			}};
 		}};
 		{pkg_design_ref} /* XCRemoteSwiftPackageReference "wurda-design" */ = {{
 			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/andskur/wurda-design.git";
+			repositoryURL = "https://github.com/wurdanet/wurda-design.git";
 			requirement = {{
 				kind = exactVersion;
 				version = 0.3.1;

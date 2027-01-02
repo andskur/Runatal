@@ -27,7 +27,7 @@ public struct MoreView: View {
                     }
                     .buttonStyle(.plain)
                     Divider()
-                    if let reportURL = URL(string: "https://github.com/andskur/Runatal/issues/new") {
+                    if let reportURL = URL(string: "https://github.com/wurdanet/Runatal/issues/new") {
                         Link(destination: reportURL) {
                             moreRow("Report a mistake", subtitle: "Opens an issue form in your browser")
                         }
@@ -203,7 +203,7 @@ public struct MoreSourcesView: View {
                                     .foregroundStyle(WurdaColor.accent)
                                     .multilineTextAlignment(.leading)
                             }
-                            if let url = URL(string: "https://github.com/andskur/wurda-inscriptions/releases/tag/photos-2026.12.28-2") {
+                            if let url = URL(string: "https://github.com/wurdanet/wurda-inscriptions/releases/tag/photos-2026.12.28-2") {
                                 Link("Photo collection (photos-2026.12.28-2)", destination: url)
                                     .font(WurdaTypography.label)
                                     .foregroundStyle(WurdaColor.accent)

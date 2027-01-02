@@ -12,17 +12,17 @@ CACHE_DIR="${WURDA_MAP_CACHE:-${REPO_ROOT}/.build/map-cache}"
 EXPECTED_INSCRIPTIONS=6690
 
 POINTS_TAG="points-2026.12.30-1"
-POINTS_URL="https://github.com/andskur/wurda-inscriptions/releases/download/${POINTS_TAG}/points.json"
+POINTS_URL="https://github.com/wurdanet/wurda-inscriptions/releases/download/${POINTS_TAG}/points.json"
 POINTS_SIZE=191756
 POINTS_SHA256="f4af07e9817c8f71b074f5fb89e1540a1f59a89287fcd6b16b8987eb6843072f"
 
 FACETS_TAG="facets-2026.12.31-1"
-FACETS_URL="https://github.com/andskur/wurda-inscriptions/releases/download/${FACETS_TAG}/facets.json"
+FACETS_URL="https://github.com/wurdanet/wurda-inscriptions/releases/download/${FACETS_TAG}/facets.json"
 FACETS_SIZE=152386
 FACETS_SHA256="fdb53665930cd5a6d1e04271ed99983f489145a63a2767aa68f61fddce94a7c5"
 
 OUTLINE_REF="e5aaad7"
-OUTLINE_URL="https://raw.githubusercontent.com/andskur/wurda-web/${OUTLINE_REF}/public/map/outline.json"
+OUTLINE_URL="https://raw.githubusercontent.com/wurdanet/wurda-web/${OUTLINE_REF}/public/map/outline.json"
 OUTLINE_SIZE=449571
 OUTLINE_SHA256="e94beb61f0b9819a7f89b6dc13912ff5c7441a0fc70c83415fa5b2b346029f46"
 
